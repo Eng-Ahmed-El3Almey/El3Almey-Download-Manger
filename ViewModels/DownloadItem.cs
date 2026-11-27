@@ -35,6 +35,7 @@ public partial class DownloadItem : ObservableObject
     public bool CanOpenPlaylist => IsPlaylistRepresentative;
     public bool CanTrackPlaylist => IsPlaylistRepresentative;
     public bool CanShowPrimaryAction => IsPlaylistRepresentative ? PlaylistCompletedCount < PlaylistCount : Status != DownloadStatus.Failed;
+    public bool CanOpenFolder => !string.IsNullOrWhiteSpace(OutputFolder) || !string.IsNullOrWhiteSpace(FilePath);
     public string PlaylistTotalSizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? $"Total {Fmt.Bytes(PlaylistTotalBytes)}" : "";
     public long PlaylistTotalBytes { get; private set; }
     public TimeSpan? PlaylistTotalDuration { get; private set; }
@@ -118,7 +119,7 @@ public partial class DownloadItem : ObservableObject
         OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText));
         OnPropertyChanged(nameof(DisplayStatusText)); OnPropertyChanged(nameof(DisplayStatusFg));
         OnPropertyChanged(nameof(PlaylistTotalSizeText)); OnPropertyChanged(nameof(HistorySizeText)); OnPropertyChanged(nameof(CanOpenPlaylist)); OnPropertyChanged(nameof(HoverInfo));
-        OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip));
+        OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip));
     }
     public bool WantsStart { get; set; }
     public DateTime AddedAt { get; set; } = DateTime.Now;
@@ -142,7 +143,6 @@ public partial class DownloadItem : ObservableObject
     public string TotalSizeText => TotalBytes <= 0 ? "—" : Fmt.Bytes(TotalBytes);
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
-    public bool CanOpenFolder => Status != DownloadStatus.Failed;
     public bool IsCompleted => Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
