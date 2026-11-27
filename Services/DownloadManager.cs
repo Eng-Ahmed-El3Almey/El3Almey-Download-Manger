@@ -232,6 +232,12 @@ public class DownloadManager
             // Both immediate downloads and queued downloads respect the concurrency limit.
             it.WantsStart = startNow || (respectAutoStart && S.AutoStartQueue);
         }
+
+        // Initialize playlist aggregate state immediately, including queued-only playlists.
+        // This prevents an empty status badge before the first child progress/status event.
+        foreach (var group in Items.Where(i => i.IsPlaylist).GroupBy(i => i.PlaylistGroupId))
+            group.FirstOrDefault(i => i.IsPlaylistRepresentative)?.UpdatePlaylistSummary(group.ToList());
+
         ScheduleSave();
         Changed?.Invoke();
         Pump();
