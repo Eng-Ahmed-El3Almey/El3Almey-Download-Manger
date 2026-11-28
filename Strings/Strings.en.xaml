@@ -39,6 +39,8 @@
   <sys:String x:Key="S.CustomNamePlaylistHint">Enter the name to use for the playlist and its folder.</sys:String>
   <sys:String x:Key="S.PlaylistHint">Playlist options are enabled when a playlist link is detected.</sys:String>
   <sys:String x:Key="S.Cancel">Cancel</sys:String>
+  <sys:String x:Key="S.EmbedVideoThumbnail">Embed YouTube thumbnail</sys:String>
+  <sys:String x:Key="S.EmbedVideoThumbnailDesc">Use the original YouTube thumbnail as the video cover. Each playlist video gets its own thumbnail.</sys:String>
   <sys:String x:Key="S.AddToQueue">Add to Queue</sys:String>
   <sys:String x:Key="S.DownloadNow">Download Now</sys:String>
   <sys:String x:Key="S.QualityPreview">Quality Preview</sys:String>
