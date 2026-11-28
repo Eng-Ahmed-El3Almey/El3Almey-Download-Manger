@@ -125,6 +125,7 @@
   <sys:String x:Key="S.FfmpegMissing">لم يتم العثور على FFmpeg — مطلوب لـ MP3 وللفيديو فوق 720p</sys:String>
   <sys:String x:Key="S.FfmpegAuto">يتولى البرنامج تجهيز FFmpeg تلقائيًا عند أول تنزيل يحتاج إليه. لا تحتاج إلى تثبيت أي برنامج يدويًا؛ يلزم اتصال بالإنترنت لهذه الخطوة الأولى فقط.</sys:String>
   <sys:String x:Key="S.BackupSection">النسخ الاحتياطي والنقل</sys:String>
+  <sys:String x:Key="S.BackupRestoreNav">النسخ الاحتياطي والاستعادة</sys:String>
   <sys:String x:Key="S.BackupTitle">النسخ الاحتياطي ونقل البيانات</sys:String>
   <sys:String x:Key="S.BackupSubtitle">انقل بيانات البرنامج إلى تثبيت Windows آخر أو جهاز جديد.</sys:String>
   <sys:String x:Key="S.BackupExport">تصدير</sys:String>
