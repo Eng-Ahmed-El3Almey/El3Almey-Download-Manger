@@ -131,10 +131,12 @@ public partial class ThumbnailEmbedderView : UserControl
 
             int completed = 0;
             var usedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in selected)
+            bool playlistOrderIsReliable = selected.Count == entries.Count;
+            for (int fileIndex = 0; fileIndex < selected.Count; fileIndex++)
             {
+                var file = selected[fileIndex];
                 token.ThrowIfCancellationRequested();
-                var match = MatchEntry(file, entries.Where(entry => !usedEntries.Contains(entry.Id)).ToList());
+                var match = MatchEntry(file, entries.Where(entry => !usedEntries.Contains(entry.Id)).ToList(), fileIndex, playlistOrderIsReliable);
                 if (match == null)
                 {
                     file.Status = "No matching YouTube title";
@@ -220,17 +222,34 @@ public partial class ThumbnailEmbedderView : UserControl
     private static string GetString(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-    private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries)
+    private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries, int fileIndex, bool playlistOrderIsReliable)
     {
-        string local = Normalize(Path.GetFileNameWithoutExtension(file.FilePath));
-        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local || Path.GetFileNameWithoutExtension(file.FilePath).Contains(e.Id, StringComparison.OrdinalIgnoreCase));
+        string fileName = Path.GetFileNameWithoutExtension(file.FilePath);
+        string local = Normalize(fileName);
+        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local || fileName.Contains(e.Id, StringComparison.OrdinalIgnoreCase));
         if (exact != null) return exact;
+
         var candidates = entries.Where(e =>
         {
             string title = Normalize(e.Title);
             return title.Length >= 8 && (local.Contains(title, StringComparison.Ordinal) || title.Contains(local, StringComparison.Ordinal));
         }).ToList();
-        return candidates.Count == 1 ? candidates[0] : null;
+        if (candidates.Count == 1) return candidates[0];
+
+        // Many downloaded courses keep the original playlist numbering in filenames (01, 02, ...).
+        // Use that stable position only after title matching fails.
+        var numberMatch = Regex.Match(fileName, @"^\s*(\d{1,4})\s*[-_.)]");
+        if (numberMatch.Success && int.TryParse(numberMatch.Groups[1].Value, out int playlistNumber))
+        {
+            int index = playlistNumber - 1;
+            if (index >= 0 && index < entries.Count) return entries[index];
+        }
+
+        // If every selected local file corresponds one-to-one with the playlist, retain playlist order.
+        if (playlistOrderIsReliable && fileIndex >= 0 && fileIndex < entries.Count)
+            return entries[fileIndex];
+
+        return null;
     }
 
     private static string Normalize(string value)
