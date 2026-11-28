@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
@@ -10,9 +12,20 @@ using System.Windows.Controls;
 
 namespace El3Almey.Wpf.Views;
 
-public sealed class ThumbnailMediaFile
+public sealed class ThumbnailMediaFile : INotifyPropertyChanged
 {
-    public bool IsSelected { get; set; } = true;
+    private bool _isSelected = true;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
     public string FilePath { get; init; } = "";
     public string FileName => Path.GetFileName(FilePath);
     public string MediaType => Path.GetExtension(FilePath).TrimStart('.').ToUpperInvariant();
@@ -28,7 +41,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
-    private bool _isProcessing;
+    private bool _isProcessing;\n    private bool _isUpdatingMediaFilter;
 
     public ThumbnailEmbedderView()
     {
@@ -47,6 +60,8 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private void MediaType_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (MediaTypeBox == null || _isUpdatingMediaFilter) return;
+        if (_files.Count > 0) ApplyMediaFilter();
         if (_outputFolderManuallyChanged || OutputFolderBox == null) return;
         string library = MediaTypeBox.SelectedIndex == 2
             ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
@@ -66,6 +81,28 @@ public partial class ThumbnailEmbedderView : UserControl
     private void FileSelection_Changed(object sender, RoutedEventArgs e)
     {
         Dispatcher.BeginInvoke(new Action(UpdateCount), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void ApplyMediaFilter()
+    {
+        _isUpdatingMediaFilter = true;
+        try
+        {
+            foreach (var file in _files)
+            {
+                bool isVideo = VideoExtensions.Contains(Path.GetExtension(file.FilePath));
+                bool isAudio = AudioExtensions.Contains(Path.GetExtension(file.FilePath));
+                file.Status = MediaTypeBox.SelectedIndex switch
+                {
+                    1 when !isVideo => "Filtered: Audio",
+                    2 when !isAudio => "Filtered: Video",
+                    _ => file.Status.StartsWith("Filtered:", StringComparison.Ordinal) ? "Ready" : file.Status
+                };
+            }
+            FilesGrid.Items.Refresh();
+            UpdateCount();
+        }
+        finally { _isUpdatingMediaFilter = false; }
     }
 
     private void UpdateCount()
@@ -136,8 +173,17 @@ public partial class ThumbnailEmbedderView : UserControl
             if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
             if (!File.Exists(ffmpeg)) throw new FileNotFoundException("FFmpeg was not found. Check the application tool setup or Settings.");
 
-            var entries = await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            var catalog = await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            var entries = catalog.Entries;
             if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
+            string playlistOutput = output;
+            if (catalog.IsPlaylist)
+            {
+                string folderName = SanitizeFolderName(catalog.PlaylistTitle);
+                if (string.IsNullOrWhiteSpace(folderName)) folderName = "YouTube Playlist";
+                playlistOutput = Path.Combine(output, folderName);
+                Directory.CreateDirectory(playlistOutput);
+            }
             WorkProgress.IsIndeterminate = false;
             WorkProgress.Value = 0;
             ProgressText.Text = $"0 / {selected.Count}";
@@ -169,7 +215,7 @@ public partial class ThumbnailEmbedderView : UserControl
                     string thumbnail = await DownloadThumbnailAsync(match.Thumbnail, token);
                     try
                     {
-                        string destination = GetUniqueOutputPath(output, file.FilePath);
+                        string destination = GetUniqueOutputPath(playlistOutput, file.FilePath);
                         await EmbedAsync(ffmpeg, file.FilePath, thumbnail, destination, token);
                         file.Status = "Completed";
                     }
@@ -202,16 +248,19 @@ public partial class ThumbnailEmbedderView : UserControl
     }
 
     private sealed record YoutubeEntry(string Id, string Title, string Thumbnail);
+    private sealed record YoutubeCatalog(List<YoutubeEntry> Entries, string PlaylistTitle, bool IsPlaylist);
 
-    private static async Task<List<YoutubeEntry>> ReadYoutubeEntriesAsync(string exe, string url, CancellationToken ct)
+    private static async Task<YoutubeCatalog> ReadYoutubeEntriesAsync(string exe, string url, CancellationToken ct)
     {
         var args = new List<string> { "--dump-single-json", "--no-warnings", "--skip-download", url };
         string json = await RunCaptureAsync(exe, args, ct);
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var result = new List<YoutubeEntry>();
+        bool isPlaylist = root.TryGetProperty("entries", out var entries) && entries.ValueKind == JsonValueKind.Array;
+        string playlistTitle = isPlaylist ? GetString(root, "title") : "";
 
-        if (root.TryGetProperty("entries", out var entries) && entries.ValueKind == JsonValueKind.Array)
+        if (isPlaylist)
         {
             foreach (var item in entries.EnumerateArray())
             {
@@ -230,6 +279,14 @@ public partial class ThumbnailEmbedderView : UserControl
             if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
         }
         return result;
+    }
+
+    private static string SanitizeFolderName(string value)
+    {
+        foreach (char invalid in Path.GetInvalidFileNameChars())
+            value = value.Replace(invalid, '_');
+        value = Regex.Replace(value, @"\s+", " ").Trim().TrimEnd('.');
+        return value.Length > 100 ? value[..100].Trim() : value;
     }
 
     private static string GetString(JsonElement element, string name) =>
