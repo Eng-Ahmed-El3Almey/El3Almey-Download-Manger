@@ -111,6 +111,7 @@ public partial class ThumbnailEmbedderView : UserControl
         var info = new FileInfo(dialog.FileName);
         SingleFileDetailsText.Text = $"{FormatSize(info.Length)}  •  {ext.TrimStart('.').ToUpperInvariant()}";
         SingleFileCard.Visibility = Visibility.Visible;
+        UpdateCount();
         SetStatus("File selected. Paste its YouTube URL and load the preview.");
     }
 
@@ -246,15 +247,15 @@ public partial class ThumbnailEmbedderView : UserControl
         _workCts = new CancellationTokenSource();
         var token = _workCts.Token;
         _isProcessing = true;
-        ScanButton.IsEnabled = ProcessButton.IsEnabled = false;
-        CancelButton.Visibility = Visibility.Visible;
-        Directory.CreateDirectory(output);
+        SetProcessingUi(true);
+        WorkProgress.Value = 0;
         WorkProgress.IsIndeterminate = true;
         ProgressText.Text = "Preparing";
-        SetStatus("Reading YouTube video information...");
+        SetStatus("Preparing thumbnail embedding...");
 
         try
         {
+            Directory.CreateDirectory(output);
             string ytDlp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "Tools", "yt-dlp.exe");
             string ffmpeg = ResolveFfmpeg();
             if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
@@ -332,9 +333,27 @@ public partial class ThumbnailEmbedderView : UserControl
             _isProcessing = false;
             WorkProgress.IsIndeterminate = false;
             CancelButton.Visibility = Visibility.Collapsed;
-            ScanButton.IsEnabled = true;
-            ProcessButton.IsEnabled = _isPlaylistMode ? _files.Count > 0 : !string.IsNullOrWhiteSpace(_singleFilePath);
+            SetProcessingUi(false);
+            UpdateCount();
+            _workCts?.Dispose();
+            _workCts = null;
         }
+    }
+
+    private void SetProcessingUi(bool processing)
+    {
+        SingleModeButton.IsEnabled = !processing;
+        PlaylistModeButton.IsEnabled = !processing;
+        SelectSingleFileButton.IsEnabled = !processing;
+        BrowseSourceButton.IsEnabled = !processing;
+        ScanButton.IsEnabled = !processing;
+        UrlBox.IsEnabled = !processing;
+        LoadPreviewButton.IsEnabled = !processing;
+        OutputFolderBox.IsEnabled = !processing;
+        BrowseOutputButton.IsEnabled = !processing;
+        ProcessButton.IsEnabled = !processing && (_isPlaylistMode ? _files.Any(f => f.IsSelected) : !string.IsNullOrWhiteSpace(_singleFilePath));
+        ProcessButton.Content = processing ? "Embedding..." : "Embed Thumbnail";
+        CancelButton.Visibility = processing ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private sealed record YoutubeEntry(string Id, string Title, string Thumbnail, string Duration);
