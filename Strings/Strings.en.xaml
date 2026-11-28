@@ -153,4 +153,5 @@
   <sys:String x:Key="S.BackupExportSuccess">Backup created successfully.</sys:String>
   <sys:String x:Key="S.BackupRestoreSuccess">Backup restored successfully.</sys:String>
   <sys:String x:Key="S.BackupRestartNotice">The application will restart to load the restored data.</sys:String>
+  <sys:String x:Key="S.BackupPartialNeedsDatabase">Resume files require the download database. Select both categories or turn off resume data.</sys:String>
 </ResourceDictionary>
