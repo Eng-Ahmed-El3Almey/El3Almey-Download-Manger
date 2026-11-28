@@ -43,6 +43,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
     private bool _isProcessing;
+    private ICollectionView? _filesView;
 
     public ThumbnailEmbedderView()
     {
