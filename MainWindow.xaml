@@ -67,6 +67,7 @@
       <Border x:Name="SidebarPanel" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,1,0">
         <Grid Margin="16,18,16,16">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel>
             <TextBlock Text="DISCOVER" FontSize="11" FontWeight="Bold" Style="{StaticResource Muted}" Margin="14,8,0,8"/>
             <RadioButton x:Name="NavYouTube" GroupName="nav" IsChecked="True" Style="{StaticResource NavItem}" Click="NavYouTube_Click" ToolTip="Ctrl + 1  |  Alt + Y">
@@ -111,7 +112,16 @@
             <RadioButton x:Name="NavShortcuts" GroupName="nav" Style="{StaticResource NavItem}" Click="NavShortcuts_Click" ToolTip="Ctrl + 0  |  Alt + K">
               <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" Width="26" FontSize="18"/><TextBlock FontSize="15" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center">Keyboard Shortcuts</TextBlock></StackPanel>
             </RadioButton>
+            <Border Height="1" Background="{StaticResource CardBorder}" Margin="8,10,8,8"/>
+            <TextBlock Text="{DynamicResource S.BackupSection}" FontSize="11" FontWeight="Bold" Style="{StaticResource Muted}" Margin="14,4,0,8"/>
+            <Button Style="{StaticResource GhostBtn}" Height="40" Margin="0,2" HorizontalContentAlignment="Left" Click="ExportBackup_Click">
+              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" Width="26" FontSize="17"/><TextBlock Text="{DynamicResource S.BackupExport}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource GhostBtn}" Height="40" Margin="0,2" HorizontalContentAlignment="Left" Click="ImportBackup_Click">
+              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;" Width="26" FontSize="17"/><TextBlock Text="{DynamicResource S.BackupImport}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel>
+            </Button>
           </StackPanel>
+          </ScrollViewer>
 
           <StackPanel Grid.Row="2">
             <StackPanel Orientation="Horizontal" Margin="4,0,0,14">
