@@ -389,6 +389,12 @@
                   <CheckBox Style="{StaticResource PlaylistOptionSwitch}" IsChecked="{Binding IncludeChapters}" IsEnabled="{Binding HasContent}" Margin="0,14,0,0">
                     <TextBlock Text="Embed YouTube chapters" FontSize="14" TextWrapping="Wrap"/>
                   </CheckBox>
+                  <CheckBox Style="{StaticResource PlaylistOptionSwitch}" IsChecked="{Binding AddThumbnail}" IsEnabled="{Binding IsVideo}" Margin="0,14,0,0">
+                    <StackPanel>
+                      <TextBlock Text="{DynamicResource S.EmbedVideoThumbnail}" FontSize="14" TextWrapping="Wrap"/>
+                      <TextBlock Text="{DynamicResource S.EmbedVideoThumbnailDesc}" FontSize="11" Foreground="#8193B4" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </CheckBox>
                   <CheckBox Style="{StaticResource PlaylistOptionSwitch}" IsChecked="{Binding TrackPlaylistEnabled, Mode=TwoWay}" IsEnabled="{Binding IsPlaylistMode}" Margin="0,14,0,0">
                     <StackPanel>
                       <TextBlock Text="Track this playlist" FontSize="14" FontWeight="SemiBold"/>
