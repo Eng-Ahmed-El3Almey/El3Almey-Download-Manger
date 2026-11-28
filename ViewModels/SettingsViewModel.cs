@@ -71,6 +71,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _numberItems;
     [ObservableProperty] private bool _enableCustomNaming;
     [ObservableProperty] private bool _includeChaptersByDefault;
+    [ObservableProperty] private bool _addThumbnailToVideo;
     [ObservableProperty] private int _maxConcurrent;
     [ObservableProperty] private bool _autoStart;
     [ObservableProperty] private bool _autoCheckTrackedPlaylists;
@@ -106,6 +107,7 @@ public partial class SettingsViewModel : ObservableObject
         _numberItems = S.NumberPlaylistItems;
         _enableCustomNaming = S.EnableCustomNaming;
         _includeChaptersByDefault = S.IncludeChaptersByDefault;
+        _addThumbnailToVideo = S.AddThumbnailToVideo;
         _maxConcurrent = S.MaxConcurrent;
         _autoStart = S.AutoStartQueue;
         _autoCheckTrackedPlaylists = S.AutoCheckTrackedPlaylists;
@@ -130,6 +132,7 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnNumberItemsChanged(bool value) => Commit(() => S.NumberPlaylistItems = value);
     partial void OnEnableCustomNamingChanged(bool value) => Commit(() => S.EnableCustomNaming = value);
     partial void OnIncludeChaptersByDefaultChanged(bool value) => Commit(() => S.IncludeChaptersByDefault = value);
+    partial void OnAddThumbnailToVideoChanged(bool value) => Commit(() => S.AddThumbnailToVideo = value);
     partial void OnMaxConcurrentChanged(int value) => Commit(() => S.MaxConcurrent = value);
     partial void OnAutoStartChanged(bool value) => Commit(() => S.AutoStartQueue = value);
     partial void OnAutoCheckTrackedPlaylistsChanged(bool value) => Commit(() => S.AutoCheckTrackedPlaylists = value);
