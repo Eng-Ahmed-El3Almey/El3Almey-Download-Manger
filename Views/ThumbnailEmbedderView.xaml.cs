@@ -99,6 +99,13 @@ public partial class ThumbnailEmbedderView : UserControl
         _previewCatalog = null;
         _previewUrl = "";
         SingleYoutubeCard.Visibility = Visibility.Collapsed;
+        if (!_outputFolderManuallyChanged)
+        {
+            string library = AudioExtensions.Contains(ext)
+                ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
+                : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            OutputFolderBox.Text = Path.Combine(library, "El3Almey Download Manager Thumbnail");
+        }
         SingleFileNameText.Text = Path.GetFileName(dialog.FileName);
         SingleFileTypeText.Text = AudioExtensions.Contains(ext) ? "AUDIO FILE" : "VIDEO FILE";
         var info = new FileInfo(dialog.FileName);
