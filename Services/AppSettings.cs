@@ -11,6 +11,7 @@ public class AppSettings
     public int DefaultVideoHeight { get; set; } = 1080;
     public int DefaultAudioKbps { get; set; } = 192;
     public bool AddThumbnailToMp3 { get; set; } = true;
+    public bool AddThumbnailToVideo { get; set; } = true;
     public bool CreatePlaylistSubfolder { get; set; } = true;
     public bool NumberPlaylistItems { get; set; } = false;
     public bool EnableCustomNaming { get; set; } = true;
