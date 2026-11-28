@@ -10,7 +10,7 @@
       <TextBlock Text="{DynamicResource S.BackupTitle}" FontSize="23" FontWeight="Bold"/>
       <TextBlock Text="{DynamicResource S.BackupSubtitle}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,18" TextWrapping="Wrap"/>
     </StackPanel>
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Row="0" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto">
       <StackPanel>
         <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,14">
           <StackPanel>
@@ -41,7 +41,7 @@
             <TextBlock Text="{DynamicResource S.BackupDestination}" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,12,0,5"/>
             <DockPanel>
               <Button DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Width="112" Height="38" Margin="10,0,0,0" Click="BrowseFolder_Click" Content="{DynamicResource S.Browse}"/>
-              <TextBox x:Name="DestinationBox" Height="38" VerticalContentAlignment="Center" Padding="10,0" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}" Text="{Binding ImportDestination, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox x:Name="DestinationBox" Height="38" VerticalContentAlignment="Center" Padding="10,0" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}"/>
             </DockPanel>
             <Button Style="{StaticResource BtnBase}" Height="44" Margin="0,16,0,0" Click="Import_Click">
               <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;" Margin="0,0,8,0"/><TextBlock Text="{DynamicResource S.BackupRestore}"/></StackPanel>
