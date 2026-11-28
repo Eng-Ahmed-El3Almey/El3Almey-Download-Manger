@@ -26,6 +26,7 @@ public sealed class TrackedPlaylist : INotifyPropertyChanged
     public string AudioTrackLanguage { get; set; } = "default";
     public string SubtitleTrackLanguage { get; set; } = "none";
     public bool IncludeChapters { get; set; } = true;
+    public bool AddThumbnail { get; set; } = true;
     public string OutputFolder { get; set; } = "";
     public bool CreateSubfolder { get; set; } = true;
     public bool NumberItems { get; set; }
