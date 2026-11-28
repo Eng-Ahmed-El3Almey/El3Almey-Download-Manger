@@ -119,6 +119,7 @@ public static class BackupService
                 if (item.Status == DownloadStatus.Completed)
                 {
                     item.Status = DownloadStatus.Failed;
+                    item.Progress = 0;
                     item.Error = "The completed media file was not included in this backup. Retry the download to restore it on this device.";
                 }
                 else if (item.Status is DownloadStatus.Downloading or DownloadStatus.Queued)
@@ -157,12 +158,17 @@ public static class BackupService
         var safetySnapshot = CreateSafetySnapshot();
         try
         {
-            if (settingsEntry != null && mode == BackupImportMode.Replace)
+            if (mode == BackupImportMode.Replace && (settingsEntry != null || importedDownloads != null))
             {
-                var settings = JsonSerializer.Deserialize<AppSettings>(await ReadTextAsync(settingsEntry, cancellationToken))
-                    ?? throw new InvalidDataException("The settings data in this backup is invalid.");
+                var settings = settingsEntry != null
+                    ? JsonSerializer.Deserialize<AppSettings>(await ReadTextAsync(settingsEntry, cancellationToken))
+                        ?? throw new InvalidDataException("The settings data in this backup is invalid.")
+                    : SettingsStore.Current;
                 settings.DownloadFolder = destinationFolder;
                 settings.AudioDownloadFolder = destinationFolder;
+                if (!string.IsNullOrWhiteSpace(settings.FfmpegPath)
+                    && !File.Exists(settings.FfmpegPath) && !Directory.Exists(settings.FfmpegPath))
+                    settings.FfmpegPath = "";
                 Directory.CreateDirectory(SettingsStore.DataDir);
                 await File.WriteAllTextAsync(Path.Combine(SettingsStore.DataDir, "settings.json"), JsonSerializer.Serialize(settings, JsonOptions), cancellationToken);
             }
