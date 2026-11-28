@@ -419,7 +419,7 @@
                  BorderThickness="1" Padding="5" HasDropShadow="True"
                  SnapsToDevicePixels="True" UseLayoutRounding="True">
       <MenuItem Header="Undo" Command="ApplicationCommands.Undo" InputGestureText="Ctrl+Z"/>
-      <Separator/>
+      <Separator Style="{StaticResource AppContextMenuSeparatorStyle}"/>
       <MenuItem Header="Cut" Command="ApplicationCommands.Cut" InputGestureText="Ctrl+X"/>
       <MenuItem Header="Copy" Command="ApplicationCommands.Copy" InputGestureText="Ctrl+C"/>
       <MenuItem Header="Paste" Command="ApplicationCommands.Paste" InputGestureText="Ctrl+V"/>
@@ -483,19 +483,21 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <Style TargetType="{x:Type Separator}">
-      <Setter Property="Margin" Value="0,4"/>
+    <Style x:Key="AppContextMenuSeparatorStyle" TargetType="{x:Type Separator}">
+      <Setter Property="Margin" Value="-5,4,-5,4"/>
       <Setter Property="Height" Value="1"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="{x:Type Separator}">
-            <Border Height="1" Background="#8298BC"
+            <Border Height="1" Background="#35547B"
                     HorizontalAlignment="Stretch" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="{x:Type Separator}" BasedOn="{StaticResource AppContextMenuSeparatorStyle}"/>
 
     <!-- Shared TextBox behavior and selection colors across every screen. -->
     <Style TargetType="{x:Type TextBox}">
