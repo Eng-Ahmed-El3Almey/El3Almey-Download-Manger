@@ -397,6 +397,22 @@
                   </CheckBox>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
+                  <CheckBox Style="{StaticResource PlaylistOptionSwitch}" IsChecked="{Binding UseCustomName, Mode=TwoWay}"
+                            Visibility="{Binding IsCustomNamingAvailable, Converter={StaticResource B2V}}" Margin="0,0,0,12">
+                    <StackPanel>
+                      <TextBlock Text="{DynamicResource S.UseCustomName}" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="{DynamicResource S.CustomNamingDesc}" FontSize="11" Foreground="#8193B4" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </CheckBox>
+                  <TextBlock Text="{Binding CustomNameLabel}" Style="{StaticResource Muted}" FontSize="13"
+                             Visibility="{Binding UseCustomName, Converter={StaticResource B2V}}"/>
+                  <Border Margin="0,7,0,12" Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8"
+                          Height="44" Visibility="{Binding UseCustomName, Converter={StaticResource B2V}}">
+                    <TextBox Text="{Binding CustomName, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0"
+                             Foreground="{StaticResource TextMain}" CaretBrush="White" FontSize="13" Padding="10,0"
+                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                             ToolTip="{Binding CustomNameHint}"/>
+                  </Border>
                   <TextBlock Text="{DynamicResource S.SaveToFolder}" Style="{StaticResource Muted}" FontSize="13"/>
                   <Grid Margin="0,8,0,0" Height="44">
                     <Border Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8"/>
