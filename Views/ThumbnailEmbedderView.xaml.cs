@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -27,6 +28,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
+    private bool _isProcessing;
 
     public ThumbnailEmbedderView()
     {
@@ -59,6 +61,8 @@ public partial class ThumbnailEmbedderView : UserControl
         if (dialog.ShowDialog() == true) target.Text = dialog.FolderName;
     }
 
+    private void Cancel_Click(object sender, RoutedEventArgs e) => _workCts?.Cancel();
+
     private void Scan_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -75,7 +79,9 @@ public partial class ThumbnailEmbedderView : UserControl
                              && (MediaTypeBox.SelectedIndex == 0
                                  || (MediaTypeBox.SelectedIndex == 1 && VideoExtensions.Contains(Path.GetExtension(f)))
                                  || (MediaTypeBox.SelectedIndex == 2 && AudioExtensions.Contains(Path.GetExtension(f))))
-                             && !IsInsideFolder(f, OutputFolderBox.Text))
+                             && !IsInsideFolder(f, OutputFolderBox.Text)
+                             && !Path.GetExtension(f).Equals(".m3u", StringComparison.OrdinalIgnoreCase)
+                             && !Path.GetExtension(f).Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
                          .OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
                 var info = new FileInfo(file);
@@ -102,9 +108,13 @@ public partial class ThumbnailEmbedderView : UserControl
         _workCts?.Cancel();
         _workCts = new CancellationTokenSource();
         var token = _workCts.Token;
+        _isProcessing = true;
         ScanButton.IsEnabled = ProcessButton.IsEnabled = false;
+        CancelButton.Visibility = Visibility.Visible;
         Directory.CreateDirectory(output);
-        WorkProgress.Value = 0;
+        WorkProgress.IsIndeterminate = true;
+        ProgressText.Text = "Preparing";
+        SetStatus("Reading YouTube video information...");
 
         try
         {
@@ -115,6 +125,9 @@ public partial class ThumbnailEmbedderView : UserControl
 
             var entries = await ReadYoutubeEntriesAsync(ytDlp, url, token);
             if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
+            WorkProgress.IsIndeterminate = false;
+            WorkProgress.Value = 0;
+            ProgressText.Text = $"0 / {selected.Count}";
 
             int completed = 0;
             var usedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -128,6 +141,7 @@ public partial class ThumbnailEmbedderView : UserControl
                     FilesGrid.Items.Refresh();
                     completed++;
                     WorkProgress.Value = completed * 100d / selected.Count;
+                    ProgressText.Text = $"{completed} / {selected.Count}";
                     continue;
                 }
 
@@ -135,6 +149,7 @@ public partial class ThumbnailEmbedderView : UserControl
                 {
                     usedEntries.Add(match.Id);
                     file.Status = "Embedding...";
+                    SetStatus($"Processing {completed + 1} of {selected.Count}: {file.FileName}");
                     FilesGrid.Items.Refresh();
                     string thumbnail = await DownloadThumbnailAsync(match.Thumbnail, token);
                     try
@@ -152,16 +167,20 @@ public partial class ThumbnailEmbedderView : UserControl
 
                 completed++;
                 WorkProgress.Value = completed * 100d / selected.Count;
+                ProgressText.Text = $"{completed} / {selected.Count}";
                 SetStatus($"Processed {completed} of {selected.Count} files.");
                 FilesGrid.Items.Refresh();
             }
 
-            SetStatus($"Finished. Output copies were created in: {output}");
+            SetStatus($"Finished. {selected.Count(f => f.Status == "Completed")} files completed; {selected.Count(f => f.Status.StartsWith("Failed:", StringComparison.Ordinal))} failed; {selected.Count(f => f.Status.StartsWith("No matching", StringComparison.Ordinal))} unmatched.");
         }
         catch (OperationCanceledException) { SetStatus("Operation cancelled."); }
         catch (Exception ex) { SetStatus("Processing failed: " + ex.Message); }
         finally
         {
+            _isProcessing = false;
+            WorkProgress.IsIndeterminate = false;
+            CancelButton.Visibility = Visibility.Collapsed;
             ScanButton.IsEnabled = true;
             ProcessButton.IsEnabled = _files.Count > 0;
         }
@@ -204,7 +223,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries)
     {
         string local = Normalize(Path.GetFileNameWithoutExtension(file.FilePath));
-        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local);
+        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local || Path.GetFileNameWithoutExtension(file.FilePath).Contains(e.Id, StringComparison.OrdinalIgnoreCase));
         if (exact != null) return exact;
         var candidates = entries.Where(e =>
         {
@@ -225,7 +244,7 @@ public partial class ThumbnailEmbedderView : UserControl
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("The video thumbnail URL is invalid.");
-        string path = Path.Combine(Path.GetTempPath(), "El3AlmeyThumbnail_" + Guid.NewGuid().ToString("N") + ".jpg");
+        string path = Path.Combine(Path.GetTempPath(), "El3AlmeyThumbnail_" + Guid.NewGuid().ToString("N") + ".img");
         using var response = await Http.GetAsync(uri, ct);
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -237,7 +256,11 @@ public partial class ThumbnailEmbedderView : UserControl
     private static async Task EmbedAsync(string ffmpeg, string source, string thumbnail, string destination, CancellationToken ct)
     {
         string ext = Path.GetExtension(source).ToLowerInvariant();
-        var args = new List<string> { "-y", "-i", source, "-i", thumbnail, "-map", "0", "-map", "1", "-c", "copy" };
+        string jpeg = Path.Combine(Path.GetTempPath(), "El3AlmeyCover_" + Guid.NewGuid().ToString("N") + ".jpg");
+        await RunProcessAsync(ffmpeg, new[] { "-y", "-i", thumbnail, "-frames:v", "1", "-q:v", "2", jpeg }, ct);
+        try
+        {
+        var args = new List<string> { "-y", "-i", source, "-i", jpeg, "-map", "0", "-map", "1", "-c", "copy" };
         if (VideoExtensions.Contains(ext))
         {
             if (ext == ".mp4" || ext == ".m4v" || ext == ".mov")
@@ -263,8 +286,11 @@ public partial class ThumbnailEmbedderView : UserControl
         }
         else throw new NotSupportedException("Unsupported media format.");
 
+        if (ext != ".mkv") args.AddRange(new[] { "-c:v:1", "mjpeg" });
         args.Add(destination);
         await RunProcessAsync(ffmpeg, args, ct);
+        }
+        finally { try { File.Delete(jpeg); } catch { } }
     }
 
     private static string ResolveFfmpeg()
@@ -286,10 +312,8 @@ public partial class ThumbnailEmbedderView : UserControl
     {
         string name = Path.GetFileNameWithoutExtension(source);
         string ext = Path.GetExtension(source);
-        string candidate = Path.Combine(outputFolder, name + "_with_thumbnail" + ext);
-        int index = 2;
-        while (File.Exists(candidate))
-            candidate = Path.Combine(outputFolder, name + "_with_thumbnail_" + index++ + ext);
+        string candidate = Path.Combine(outputFolder, name + ext);
+        if (File.Exists(candidate)) throw new IOException($"Output already exists; skipped to avoid overwriting: {Path.GetFileName(candidate)}");
         return candidate;
     }
 
@@ -334,9 +358,18 @@ public partial class ThumbnailEmbedderView : UserControl
         var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start FFmpeg.");
-        string stderr = await process.StandardError.ReadToEndAsync(ct);
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stderrTask = process.StandardError.ReadToEndAsync(ct);
         await process.WaitForExitAsync(ct);
-        if (process.ExitCode != 0) throw new InvalidOperationException(stderr.Trim());
+        await Task.WhenAll(stdoutTask, stderrTask);
+        string stderr = await stderrTask;
+        if (process.ExitCode != 0)
+        {
+            string[] lines = stderr.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries);
+            string details = string.Join(Environment.NewLine, lines.TakeLast(5));
+            if (details.Length > 650) details = details[^650..];
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(details) ? "FFmpeg failed to process this file." : details);
+        }
     }
 
     private void SetStatus(string message) => StatusText.Text = message;
