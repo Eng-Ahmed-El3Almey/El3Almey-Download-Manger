@@ -410,6 +410,7 @@ public static class YtDlpService
         {
             args.Add("-f"); args.Add(string.IsNullOrEmpty(audioLang) ? $"bestvideo[height<={item.Height}]+bestaudio/best[height<={item.Height}]/best" : $"bestvideo[height<={item.Height}]+bestaudio[language^={audioLang.Split('-', '_')[0]}]");
             args.Add("--merge-output-format"); args.Add(item.Format.Equals("MKV", StringComparison.OrdinalIgnoreCase) ? "mkv" : "mp4");
+            if (item.AddThumbnail) args.Add("--embed-thumbnail");
             if (item.IncludeChapters) args.Add("--embed-chapters");
         }
         args.Add(item.Url);
