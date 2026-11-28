@@ -162,7 +162,7 @@ public partial class ThumbnailEmbedderView : UserControl
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    file.Status = "Failed: " + ex.Message;
+                    file.Status = "Failed: " + (ex.Message.Length > 170 ? ex.Message[..170] + "..." : ex.Message);
                 }
 
                 completed++;
@@ -269,7 +269,7 @@ public partial class ThumbnailEmbedderView : UserControl
             }
             else if (ext == ".mkv")
             {
-                args = new List<string> { "-y", "-i", source, "-map", "0", "-c", "copy", "-attach", thumbnail,
+                args = new List<string> { "-y", "-i", source, "-map", "0", "-c", "copy", "-attach", jpeg,
                     "-metadata:s:t", "mimetype=image/jpeg", "-metadata:s:t", "filename=cover.jpg" };
             }
             else
@@ -286,7 +286,7 @@ public partial class ThumbnailEmbedderView : UserControl
         }
         else throw new NotSupportedException("Unsupported media format.");
 
-        if (ext != ".mkv") args.AddRange(new[] { "-c:v:1", "mjpeg" });
+        if (ext != ".mkv") args.AddRange(new[] { VideoExtensions.Contains(ext) ? "-c:v:1" : "-c:v:0", "mjpeg" });
         args.Add(destination);
         await RunProcessAsync(ffmpeg, args, ct);
         }
@@ -366,8 +366,8 @@ public partial class ThumbnailEmbedderView : UserControl
         if (process.ExitCode != 0)
         {
             string[] lines = stderr.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries);
-            string details = string.Join(Environment.NewLine, lines.TakeLast(5));
-            if (details.Length > 650) details = details[^650..];
+            string details = string.Join(" | ", lines.TakeLast(2));
+            if (details.Length > 220) details = details[^220..];
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(details) ? "FFmpeg failed to process this file." : details);
         }
     }
