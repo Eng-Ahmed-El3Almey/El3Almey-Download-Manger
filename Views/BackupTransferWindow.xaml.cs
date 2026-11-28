@@ -46,6 +46,9 @@ public partial class BackupTransferWindow : Window
             PartialDownloads = PartialCheck.IsChecked == true,
             Logs = LogsCheck.IsChecked == true
         };
+        var resumeAfterExport = _manager.Items
+            .Where(item => item.WantsStart && item.Status is DownloadStatus.Downloading or DownloadStatus.Queued)
+            .Select(item => item.Id).ToList();
         SetBusy(true, Loc.T("S.BackupPreparing"));
         try
         {
@@ -60,7 +63,15 @@ public partial class BackupTransferWindow : Window
             StatusText.Text = ex.GetBaseException().Message;
             MessageBox.Show(this, ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { SetBusy(false); }
+        finally
+        {
+            SetBusy(false);
+            foreach (var id in resumeAfterExport)
+            {
+                var item = _manager.Items.FirstOrDefault(x => x.Id == id);
+                if (item != null) _manager.Resume(item);
+            }
+        }
     }
 
     async void Import_Click(object sender, RoutedEventArgs e)
