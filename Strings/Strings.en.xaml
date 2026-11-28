@@ -30,6 +30,13 @@
   <sys:String x:Key="S.CreateSubfolder">Create a subfolder with the playlist name</sys:String>
   <sys:String x:Key="S.NumberItems">Number playlist items (01, 02, ...)</sys:String>
   <sys:String x:Key="S.CreateM3U">Create M3U file for playlist</sys:String>
+  <sys:String x:Key="S.EnableCustomNaming">Enable custom download names</sys:String>
+  <sys:String x:Key="S.CustomNamingDesc">Allow custom names for individual video files and playlist folders.</sys:String>
+  <sys:String x:Key="S.UseCustomName">Use a custom name for this download</sys:String>
+  <sys:String x:Key="S.CustomNameFile">Video file name</sys:String>
+  <sys:String x:Key="S.CustomNamePlaylist">Playlist name</sys:String>
+  <sys:String x:Key="S.CustomNameFileHint">Enter the name to use for the downloaded file.</sys:String>
+  <sys:String x:Key="S.CustomNamePlaylistHint">Enter the name to use for the playlist and its folder.</sys:String>
   <sys:String x:Key="S.PlaylistHint">Playlist options are enabled when a playlist link is detected.</sys:String>
   <sys:String x:Key="S.Cancel">Cancel</sys:String>
   <sys:String x:Key="S.AddToQueue">Add to Queue</sys:String>
