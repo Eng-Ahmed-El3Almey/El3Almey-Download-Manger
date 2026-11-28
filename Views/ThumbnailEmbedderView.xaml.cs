@@ -25,7 +25,8 @@ public partial class ThumbnailEmbedderView : UserControl
     private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v" };
     private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav" };
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
-    private CancellationTokenSource? _workCts;\n    private bool _outputFolderManuallyChanged;
+    private CancellationTokenSource? _workCts;
+    private bool _outputFolderManuallyChanged;
 
     public ThumbnailEmbedderView()
     {
@@ -36,7 +37,20 @@ public partial class ThumbnailEmbedderView : UserControl
     }
 
     private void BrowseSource_Click(object sender, RoutedEventArgs e) => BrowseFolder(SourceFolderBox);
-    private void BrowseOutput_Click(object sender, RoutedEventArgs e)\n    {\n        BrowseFolder(OutputFolderBox);\n        _outputFolderManuallyChanged = true;\n    }\n\n    private void MediaType_SelectionChanged(object sender, SelectionChangedEventArgs e)\n    {\n        if (_outputFolderManuallyChanged || OutputFolderBox == null) return;\n        string library = MediaTypeBox.SelectedIndex == 2\n            ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)\n            : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);\n        OutputFolderBox.Text = Path.Combine(library, "El3Almey Download Manager Thumbnail");\n    }
+    private void BrowseOutput_Click(object sender, RoutedEventArgs e)
+    {
+        BrowseFolder(OutputFolderBox);
+        _outputFolderManuallyChanged = true;
+    }
+
+    private void MediaType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_outputFolderManuallyChanged || OutputFolderBox == null) return;
+        string library = MediaTypeBox.SelectedIndex == 2
+            ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
+            : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        OutputFolderBox.Text = Path.Combine(library, "El3Almey Download Manager Thumbnail");
+    }
 
     private void BrowseFolder(TextBox target)
     {
@@ -269,7 +283,18 @@ public partial class ThumbnailEmbedderView : UserControl
         return candidate;
     }
 
-    private static bool IsInsideFolder(string file, string folder)\n    {\n        if (string.IsNullOrWhiteSpace(folder)) return false;\n        try\n        {\n            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;\n            return Path.GetFullPath(file).StartsWith(root, StringComparison.OrdinalIgnoreCase);\n        }\n        catch { return false; }\n    }\n\n    private static string FormatSize(long bytes) => bytes < 1024 * 1024
+    private static bool IsInsideFolder(string file, string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return false;
+        try
+        {
+            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return Path.GetFullPath(file).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static string FormatSize(long bytes) => bytes < 1024 * 1024
         ? $"{bytes / 1024d:0.0} KB" : $"{bytes / 1048576d:0.0} MB";
 
     private void OpenOutput_Click(object sender, RoutedEventArgs e)
