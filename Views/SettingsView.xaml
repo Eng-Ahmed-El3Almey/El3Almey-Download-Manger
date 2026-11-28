@@ -210,6 +210,13 @@
                     <TextBlock Text="Prefix filenames with their playlist order." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
                   </StackPanel>
                 </CheckBox>
+                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
+                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding EnableCustomNaming}">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource S.EnableCustomNaming}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource S.CustomNamingDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </CheckBox>
               </StackPanel>
             </Border>
           </StackPanel>
