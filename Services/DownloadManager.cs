@@ -175,6 +175,19 @@ public class DownloadManager
         catch (Exception ex) { LogPersistenceError("save", ex); }
     }
 
+    public List<DownloadRecord> CreateBackupSnapshot() => CreateSnapshot();
+
+    public async Task PauseAndWaitForIdleAsync(CancellationToken cancellationToken = default)
+    {
+        PauseAll();
+        while (_running.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.Delay(100, cancellationToken);
+        }
+        Save();
+    }
+
     void WriteSnapshot(List<DownloadRecord> list, long version)
     {
         var json = JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true });
