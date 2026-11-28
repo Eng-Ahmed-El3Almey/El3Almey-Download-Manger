@@ -1,0 +1,305 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace El3Almey.Wpf.Views;
+
+public sealed class ThumbnailMediaFile
+{
+    public bool IsSelected { get; set; } = true;
+    public string FilePath { get; init; } = "";
+    public string FileName => Path.GetFileName(FilePath);
+    public string MediaType => Path.GetExtension(FilePath).TrimStart('.').ToUpperInvariant();
+    public string SizeText { get; init; } = "";
+    public string Status { get; set; } = "Ready";
+}
+
+public partial class ThumbnailEmbedderView : UserControl
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v" };
+    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav" };
+    private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
+    private CancellationTokenSource? _workCts;
+
+    public ThumbnailEmbedderView()
+    {
+        InitializeComponent();
+        FilesGrid.ItemsSource = _files;
+        SourceFolderBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        OutputFolderBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "El3Almey Download Manager Thumbnail");
+    }
+
+    private void BrowseSource_Click(object sender, RoutedEventArgs e) => BrowseFolder(SourceFolderBox);
+    private void BrowseOutput_Click(object sender, RoutedEventArgs e) => BrowseFolder(OutputFolderBox);
+
+    private void BrowseFolder(TextBox target)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog();
+        if (Directory.Exists(target.Text)) dialog.InitialDirectory = target.Text;
+        if (dialog.ShowDialog() == true) target.Text = dialog.FolderName;
+    }
+
+    private void Scan_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!Directory.Exists(SourceFolderBox.Text))
+            {
+                SetStatus("Select an existing source folder first.");
+                return;
+            }
+
+            _files.Clear();
+            foreach (var file in Directory.EnumerateFiles(SourceFolderBox.Text, "*", SearchOption.AllDirectories)
+                         .Where(f => VideoExtensions.Contains(Path.GetExtension(f)) || AudioExtensions.Contains(Path.GetExtension(f)))
+                         .OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                var info = new FileInfo(file);
+                _files.Add(new ThumbnailMediaFile { FilePath = file, SizeText = FormatSize(info.Length) });
+            }
+
+            CountText.Text = $"{_files.Count} files";
+            ProcessButton.IsEnabled = _files.Count > 0;
+            SetStatus(_files.Count == 0 ? "No supported video or audio files were found." : $"Found {_files.Count} media files. Select the files to process.");
+        }
+        catch (Exception ex) { SetStatus("Scan failed: " + ex.Message); }
+    }
+
+    private async void Process_Click(object sender, RoutedEventArgs e)
+    {
+        string url = UrlBox.Text.Trim();
+        string output = OutputFolderBox.Text.Trim();
+        var selected = _files.Where(f => f.IsSelected).ToList();
+        if (selected.Count == 0) { SetStatus("Select at least one file."); return; }
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Host != "youtube.com" && !uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) && uri.Host != "youtu.be"))
+        { SetStatus("Enter a valid YouTube video or playlist URL."); return; }
+        if (string.IsNullOrWhiteSpace(output)) { SetStatus("Choose an output folder."); return; }
+
+        _workCts?.Cancel();
+        _workCts = new CancellationTokenSource();
+        var token = _workCts.Token;
+        ScanButton.IsEnabled = ProcessButton.IsEnabled = false;
+        Directory.CreateDirectory(output);
+        WorkProgress.Value = 0;
+
+        try
+        {
+            string ytDlp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "Tools", "yt-dlp.exe");
+            string ffmpeg = ResolveFfmpeg();
+            if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
+            if (!File.Exists(ffmpeg)) throw new FileNotFoundException("FFmpeg was not found. Check the application tool setup or Settings.");
+
+            var entries = await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
+
+            int completed = 0;
+            foreach (var file in selected)
+            {
+                token.ThrowIfCancellationRequested();
+                var match = MatchEntry(file, entries);
+                if (match == null)
+                {
+                    file.Status = "No matching YouTube title";
+                    FilesGrid.Items.Refresh();
+                    completed++;
+                    WorkProgress.Value = completed * 100d / selected.Count;
+                    continue;
+                }
+
+                try
+                {
+                    file.Status = "Embedding...";
+                    FilesGrid.Items.Refresh();
+                    string thumbnail = await DownloadThumbnailAsync(match.Thumbnail, token);
+                    string destination = GetUniqueOutputPath(output, file.FilePath);
+                    await EmbedAsync(ffmpeg, file.FilePath, thumbnail, destination, token);
+                    file.Status = "Completed";
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    file.Status = "Failed: " + ex.Message;
+                }
+
+                completed++;
+                WorkProgress.Value = completed * 100d / selected.Count;
+                SetStatus($"Processed {completed} of {selected.Count} files.");
+                FilesGrid.Items.Refresh();
+            }
+
+            SetStatus($"Finished. Output copies were created in: {output}");
+        }
+        catch (OperationCanceledException) { SetStatus("Operation cancelled."); }
+        catch (Exception ex) { SetStatus("Processing failed: " + ex.Message); }
+        finally
+        {
+            ScanButton.IsEnabled = true;
+            ProcessButton.IsEnabled = _files.Count > 0;
+        }
+    }
+
+    private sealed record YoutubeEntry(string Id, string Title, string Thumbnail);
+
+    private static async Task<List<YoutubeEntry>> ReadYoutubeEntriesAsync(string exe, string url, CancellationToken ct)
+    {
+        var args = new List<string> { "--dump-single-json", "--no-warnings", "--skip-download", url };
+        string json = await RunCaptureAsync(exe, args, ct);
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        var result = new List<YoutubeEntry>();
+
+        if (root.TryGetProperty("entries", out var entries) && entries.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in entries.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                string id = GetString(item, "id");
+                string title = GetString(item, "title");
+                string thumb = GetString(item, "thumbnail");
+                if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
+            }
+        }
+        else
+        {
+            string id = GetString(root, "id");
+            string title = GetString(root, "title");
+            string thumb = GetString(root, "thumbnail");
+            if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
+        }
+        return result;
+    }
+
+    private static string GetString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
+    private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries)
+    {
+        string local = Normalize(Path.GetFileNameWithoutExtension(file.FilePath));
+        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local);
+        if (exact != null) return exact;
+        var candidates = entries.Where(e =>
+        {
+            string title = Normalize(e.Title);
+            return title.Length >= 8 && (local.Contains(title, StringComparison.Ordinal) || title.Contains(local, StringComparison.Ordinal));
+        }).ToList();
+        return candidates.Count == 1 ? candidates[0] : null;
+    }
+
+    private static string Normalize(string value)
+    {
+        value = Regex.Replace(value, @"\[[^\]]*\]|\([^)]*\)", " ");
+        value = Regex.Replace(value, @"[^\p{L}\p{N}]+", " ").Trim().ToLowerInvariant();
+        return Regex.Replace(value, @"\s+", " ");
+    }
+
+    private static async Task<string> DownloadThumbnailAsync(string url, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("The video thumbnail URL is invalid.");
+        string path = Path.Combine(Path.GetTempPath(), "El3AlmeyThumbnail_" + Guid.NewGuid().ToString("N") + ".jpg");
+        using var response = await Http.GetAsync(uri, ct);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await stream.CopyToAsync(output, ct);
+        return path;
+    }
+
+    private static async Task EmbedAsync(string ffmpeg, string source, string thumbnail, string destination, CancellationToken ct)
+    {
+        string ext = Path.GetExtension(source).ToLowerInvariant();
+        var args = new List<string> { "-y", "-i", source, "-i", thumbnail, "-map", "0", "-map", "1", "-c", "copy" };
+        if (VideoExtensions.Contains(ext))
+        {
+            if (ext == ".mp4" || ext == ".m4v" || ext == ".mov")
+            {
+                args.AddRange(new[] { "-disposition:v:1", "attached_pic", "-metadata:s:v:1", "title=Cover", "-metadata:s:v:1", "comment=Cover (front)" });
+            }
+            else if (ext == ".mkv")
+            {
+                args.RemoveRange(args.Count - 2, 2);
+                args.AddRange(new[] { "-map", "0", "-c", "copy", "-attach", thumbnail, "-metadata:s:t", "mimetype=image/jpeg", "-metadata:s:t", "filename=cover.jpg" });
+            }
+            else
+            {
+                throw new NotSupportedException($"Thumbnail attachment is not supported for {ext} containers.");
+            }
+        }
+        else if (AudioExtensions.Contains(ext))
+        {
+            if (ext is ".mp3" or ".m4a" or ".flac")
+                args.AddRange(new[] { "-disposition:v:0", "attached_pic", "-metadata:s:v:0", "title=Album cover", "-metadata:s:v:0", "comment=Cover (front)" });
+            else
+                throw new NotSupportedException($"Embedded artwork is not supported for {ext} audio files.");
+        }
+        else throw new NotSupportedException("Unsupported media format.");
+
+        args.Add(destination);
+        await RunProcessAsync(ffmpeg, args, ct);
+    }
+
+    private static string ResolveFfmpeg()
+    {
+        string custom = El3Almey.Services.SettingsStore.Current.FfmpegPath ?? "";
+        if (File.Exists(custom)) return custom;
+        if (Directory.Exists(custom))
+        {
+            string candidate = Path.Combine(custom, "ffmpeg.exe");
+            if (File.Exists(candidate)) return candidate;
+            candidate = Path.Combine(custom, "bin", "ffmpeg.exe");
+            if (File.Exists(candidate)) return candidate;
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "El3AlmeyDownloadManager", "Tools", "ffmpeg", "bin", "ffmpeg.exe");
+    }
+
+    private static string GetUniqueOutputPath(string outputFolder, string source)
+    {
+        string name = Path.GetFileNameWithoutExtension(source);
+        string ext = Path.GetExtension(source);
+        string candidate = Path.Combine(outputFolder, name + "_with_thumbnail" + ext);
+        int index = 2;
+        while (File.Exists(candidate))
+            candidate = Path.Combine(outputFolder, name + "_with_thumbnail_" + index++ + ext);
+        return candidate;
+    }
+
+    private static string FormatSize(long bytes) => bytes < 1024 * 1024
+        ? $"{bytes / 1024d:0.0} KB" : $"{bytes / 1048576d:0.0} MB";
+
+    private void OpenOutput_Click(object sender, RoutedEventArgs e)
+    {
+        string path = OutputFolderBox.Text.Trim();
+        if (Directory.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
+        else SetStatus("The output folder does not exist yet.");
+    }
+
+    private static async Task<string> RunCaptureAsync(string exe, IEnumerable<string> args, CancellationToken ct)
+    {
+        var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var arg in args) start.ArgumentList.Add(arg);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start yt-dlp.");
+        string stdout = await process.StandardOutput.ReadToEndAsync(ct);
+        string stderr = await process.StandardError.ReadToEndAsync(ct);
+        await process.WaitForExitAsync(ct);
+        if (process.ExitCode != 0) throw new InvalidOperationException(string.IsNullOrWhiteSpace(stderr) ? "yt-dlp failed." : stderr.Trim());
+        return stdout;
+    }
+
+    private static async Task RunProcessAsync(string exe, IEnumerable<string> args, CancellationToken ct)
+    {
+        var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var arg in args) start.ArgumentList.Add(arg);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start FFmpeg.");
+        string stderr = await process.StandardError.ReadToEndAsync(ct);
+        await process.WaitForExitAsync(ct);
+        if (process.ExitCode != 0) throw new InvalidOperationException(stderr.Trim());
+    }
+
+    private void SetStatus(string message) => StatusText.Text = message;
+}
