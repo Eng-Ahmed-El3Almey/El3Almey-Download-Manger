@@ -40,16 +40,16 @@
      <TextBlock Text="MEDIA FILES" Foreground="#A9C0E0" FontSize="11" FontWeight="Bold"/>
      <TextBlock x:Name="CountText" Text="0 files" Foreground="#79B8FF" FontSize="11" DockPanel.Dock="Right"/>
     </DockPanel>
-    <DataGrid x:Name="FilesGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column"
+    <DataGrid x:Name="FilesGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" HeadersVisibility="Column"
      Background="#0B1830" Foreground="#E3EDFC" RowBackground="#10213D" AlternatingRowBackground="#132746"
      BorderBrush="#294264" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#263D5F"
      SelectionMode="Extended" SelectionUnit="FullRow">
      <DataGrid.Columns>
       <DataGridCheckBoxColumn Header="Select" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="False" Width="62"/>
-      <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
-      <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" Width="85"/>
-      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="95"/>
-      <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+      <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" Width="2*"/>
+      <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" Width="85"/>
+      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" Width="95"/>
+      <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="*"/>
      </DataGrid.Columns>
     </DataGrid>
    </Grid>
