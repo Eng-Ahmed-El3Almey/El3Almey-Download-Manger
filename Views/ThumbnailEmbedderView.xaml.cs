@@ -41,12 +41,12 @@ public partial class ThumbnailEmbedderView : UserControl
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
-    private bool _isProcessing;\n    private bool _isUpdatingMediaFilter;
+    private bool _isProcessing;\n    private bool _isUpdatingMediaFilter;\n    private ICollectionView? _filesView;
 
     public ThumbnailEmbedderView()
     {
         InitializeComponent();
-        FilesGrid.ItemsSource = _files;
+        _filesView = CollectionViewSource.GetDefaultView(_files);\n        _filesView.Filter = item => IsVisibleForMediaType((ThumbnailMediaFile)item);\n        FilesGrid.ItemsSource = _filesView;
         SourceFolderBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
         OutputFolderBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "El3Almey Download Manager Thumbnail");
     }
@@ -83,23 +83,24 @@ public partial class ThumbnailEmbedderView : UserControl
         Dispatcher.BeginInvoke(new Action(UpdateCount), System.Windows.Threading.DispatcherPriority.Background);
     }
 
+    private bool IsVisibleForMediaType(ThumbnailMediaFile file)
+    {
+        bool isVideo = VideoExtensions.Contains(Path.GetExtension(file.FilePath));
+        bool isAudio = AudioExtensions.Contains(Path.GetExtension(file.FilePath));
+        return MediaTypeBox == null || MediaTypeBox.SelectedIndex switch
+        {
+            1 => isVideo,
+            2 => isAudio,
+            _ => isVideo || isAudio
+        };
+    }
+
     private void ApplyMediaFilter()
     {
         _isUpdatingMediaFilter = true;
         try
         {
-            foreach (var file in _files)
-            {
-                bool isVideo = VideoExtensions.Contains(Path.GetExtension(file.FilePath));
-                bool isAudio = AudioExtensions.Contains(Path.GetExtension(file.FilePath));
-                file.Status = MediaTypeBox.SelectedIndex switch
-                {
-                    1 when !isVideo => "Filtered: Audio",
-                    2 when !isAudio => "Filtered: Video",
-                    _ => file.Status.StartsWith("Filtered:", StringComparison.Ordinal) ? "Ready" : file.Status
-                };
-            }
-            FilesGrid.Items.Refresh();
+            _filesView?.Refresh();
             UpdateCount();
         }
         finally { _isUpdatingMediaFilter = false; }
