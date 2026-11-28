@@ -30,6 +30,13 @@
   <sys:String x:Key="S.CreateSubfolder">إنشاء مجلد فرعي باسم قائمة التشغيل</sys:String>
   <sys:String x:Key="S.NumberItems">ترقيم عناصر قائمة التشغيل (01، 02، ...)</sys:String>
   <sys:String x:Key="S.CreateM3U">إنشاء ملف M3U لقائمة التشغيل</sys:String>
+  <sys:String x:Key="S.EnableCustomNaming">تفعيل إعادة تسمية التنزيلات</sys:String>
+  <sys:String x:Key="S.CustomNamingDesc">السماح بتحديد أسماء مخصصة لملفات الفيديو ومجلدات قوائم التشغيل.</sys:String>
+  <sys:String x:Key="S.UseCustomName">استخدام اسم مخصص لهذا التنزيل</sys:String>
+  <sys:String x:Key="S.CustomNameFile">اسم ملف الفيديو</sys:String>
+  <sys:String x:Key="S.CustomNamePlaylist">اسم قائمة التشغيل</sys:String>
+  <sys:String x:Key="S.CustomNameFileHint">اكتب الاسم الذي تريد استخدامه للملف الذي سيتم تنزيله.</sys:String>
+  <sys:String x:Key="S.CustomNamePlaylistHint">اكتب الاسم الذي تريد استخدامه لقائمة التشغيل ومجلدها.</sys:String>
   <sys:String x:Key="S.PlaylistHint">خيارات قائمة التشغيل تُفعَّل عند اكتشاف رابط قائمة تشغيل.</sys:String>
   <sys:String x:Key="S.Cancel">إلغاء</sys:String>
   <sys:String x:Key="S.AddToQueue">إضافة إلى الطابور</sys:String>
