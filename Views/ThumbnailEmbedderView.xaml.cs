@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Controls;\nusing System.Windows.Data;
 
 namespace El3Almey.Wpf.Views;
 
@@ -41,7 +41,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
-    private bool _isProcessing;\n    private bool _isUpdatingMediaFilter;\n    private ICollectionView? _filesView;
+    private bool _isProcessing;\n    private ICollectionView? _filesView;
 
     public ThumbnailEmbedderView()
     {
@@ -87,12 +87,12 @@ public partial class ThumbnailEmbedderView : UserControl
     {
         bool isVideo = VideoExtensions.Contains(Path.GetExtension(file.FilePath));
         bool isAudio = AudioExtensions.Contains(Path.GetExtension(file.FilePath));
-        return MediaTypeBox == null || MediaTypeBox.SelectedIndex switch
+        return MediaTypeBox == null || (MediaTypeBox.SelectedIndex switch
         {
             1 => isVideo,
             2 => isAudio,
             _ => isVideo || isAudio
-        };
+        });
     }
 
     private void ApplyMediaFilter()
@@ -150,7 +150,7 @@ public partial class ThumbnailEmbedderView : UserControl
     {
         string url = UrlBox.Text.Trim();
         string output = OutputFolderBox.Text.Trim();
-        var selected = _files.Where(f => f.IsSelected).ToList();
+        var selected = _files.Where(f => f.IsSelected && IsVisibleForMediaType(f)).ToList();
         if (selected.Count == 0) { SetStatus("Select at least one file."); return; }
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Host != "youtube.com" && !uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) && uri.Host != "youtu.be"))
         { SetStatus("Enter a valid YouTube video or playlist URL."); return; }
