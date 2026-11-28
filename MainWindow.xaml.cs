@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Diagnostics;
 using System.Media;
 using System.Windows;
 using System.Windows.Input;
@@ -134,9 +135,11 @@ public partial class MainWindow : Window
 
     private bool _allowCloseAfterConfirmation;
     private bool _closeConfirmationOpen;
+    private bool _restartingForRestore;
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (_restartingForRestore) return;
         if (_allowCloseAfterConfirmation) { _trackingAutoCheckTimer.Stop(); SettingsStore.Changed -= ConfigureTrackingAutoCheck; _manager.Shutdown(); return; }
         bool hasActiveDownloads = _manager.Items.Any(item => item.Status is DownloadStatus.Downloading or DownloadStatus.Queued);
         if (!hasActiveDownloads) { _trackingAutoCheckTimer.Stop(); SettingsStore.Changed -= ConfigureTrackingAutoCheck; _manager.Shutdown(); return; }
@@ -315,7 +318,25 @@ public partial class MainWindow : Window
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
-    
+
+    void ExportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
+    void ImportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
+
+    void OpenBackupTransfer()
+    {
+        var window = new BackupTransferWindow(_manager, RestartAfterRestore) { Owner = this };
+        window.ShowDialog();
+    }
+
+    void RestartAfterRestore()
+    {
+        _restartingForRestore = true;
+        var executable = Environment.ProcessPath;
+        if (!string.IsNullOrWhiteSpace(executable))
+            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
+        Application.Current.Shutdown();
+    }
+
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
