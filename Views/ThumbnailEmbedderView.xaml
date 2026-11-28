@@ -55,41 +55,7 @@
       <Setter Property="Padding" Value="8,0"/>
       <Setter Property="BorderThickness" Value="0"/>
     </Style>
-    <Style TargetType="{x:Type CheckBox}">
-      <Setter Property="HorizontalAlignment" Value="Center"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="Width" Value="18"/>
-      <Setter Property="Height" Value="18"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="{x:Type CheckBox}">
-            <Border x:Name="CheckBorder" Width="16" Height="16" CornerRadius="4"
-                    Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1.2">
-              <Grid>
-                <Path x:Name="CheckMark" Data="M 2,8 L 6,12 L 14,3" Stroke="White"
-                      StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                      StrokeLineJoin="Round" Visibility="Collapsed" Margin="2"/>
-              </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="CheckBorder" Property="Background" Value="{StaticResource Primary}"/>
-                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{StaticResource Primary}"/>
-                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="#78B8FF"/>
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="CheckBorder" Property="Opacity" Value="0.45"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
+
     <Style x:Key="CenteredCell" TargetType="{x:Type TextBlock}">
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
