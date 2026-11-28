@@ -5,7 +5,7 @@
              Background="{StaticResource WindowBg}">
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="6" Margin="0,0,0,10">
+    <Border x:Name="BrowserToolbar" Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="6" Margin="0,0,0,10">
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <Button x:Name="BackButton" Grid.Column="0" Style="{StaticResource IconBtn}" Margin="0,0,6,0" Click="Back_Click" ToolTip="Back">
@@ -25,7 +25,7 @@
         </Button>
       </Grid>
     </Border>
-    <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+    <Border x:Name="BrowserSurface" Grid.Row="1" Background="White" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
       <Grid>
         <wv2:WebView2 x:Name="Browser" DefaultBackgroundColor="White"/>
         <Border x:Name="LoadingPanel" Background="#F2FFFFFF" Visibility="Visible">
