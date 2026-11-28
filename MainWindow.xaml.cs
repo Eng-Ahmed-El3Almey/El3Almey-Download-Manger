@@ -479,9 +479,10 @@ public partial class MainWindow : Window
             case Key.D5: case Key.NumPad5: ShowDownloads(); e.Handled = true; break;
             case Key.D6: case Key.NumPad6: ShowHistory(); e.Handled = true; break;
             case Key.D7: case Key.NumPad7: ShowTrackingPlaylist(); e.Handled = true; break;
-            case Key.D8: case Key.NumPad8: ShowThumbnailEmbedder(); e.Handled = true; break;
-            case Key.D9: case Key.NumPad9: ShowErrors(); e.Handled = true; break;
-            case Key.D0: case Key.NumPad0: ShowSettings(); e.Handled = true; break;
+            case Key.D8: case Key.NumPad8: ShowErrors(); e.Handled = true; break;
+            case Key.D9: case Key.NumPad9: ShowSettings(); e.Handled = true; break;
+            case Key.D0: case Key.NumPad0: ShowShortcuts(); e.Handled = true; break;
+            case Key.M: ShowThumbnailEmbedder(); e.Handled = true; break;
             case Key.P: _downloads.PauseAllCommand.Execute(null); e.Handled = true; break;
             case Key.R: _downloads.ResumeAllCommand.Execute(null); e.Handled = true; break;
             case Key.F when shift && NavTrackingPlaylist.IsChecked == true:
