@@ -125,6 +125,7 @@
   <sys:String x:Key="S.FfmpegMissing">FFmpeg not found — needed for MP3 and for video above 720p</sys:String>
   <sys:String x:Key="S.FfmpegAuto">FFmpeg is managed automatically by the app. On first use, the app downloads the required tools to your local app-data folder; no separate installation or Settings configuration is needed. An internet connection is required for this one-time setup.</sys:String>
   <sys:String x:Key="S.BackupSection">BACKUP &amp; TRANSFER</sys:String>
+  <sys:String x:Key="S.BackupRestoreNav">Backup &amp; Restore</sys:String>
   <sys:String x:Key="S.BackupTitle">Backup &amp; Transfer</sys:String>
   <sys:String x:Key="S.BackupSubtitle">Move your application data to another Windows installation or device.</sys:String>
   <sys:String x:Key="S.BackupExport">Export</sys:String>
