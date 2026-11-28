@@ -166,6 +166,7 @@ public static class BackupService
                     : SettingsStore.Current;
                 settings.DownloadFolder = destinationFolder;
                 settings.AudioDownloadFolder = destinationFolder;
+                settings.WindowsLibrariesDefaultsApplied = true;
                 if (!string.IsNullOrWhiteSpace(settings.FfmpegPath)
                     && !File.Exists(settings.FfmpegPath) && !Directory.Exists(settings.FfmpegPath))
                     settings.FfmpegPath = "";
