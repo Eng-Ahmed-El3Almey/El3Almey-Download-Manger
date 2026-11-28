@@ -448,7 +448,7 @@
       </Setter>
     </Style>
     <Style TargetType="{x:Type MenuItem}">
-      <Setter Property="Foreground" Value="#EAF0FB"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="12"/>
@@ -484,12 +484,14 @@
       </Setter>
     </Style>
     <Style TargetType="{x:Type Separator}">
-      <Setter Property="Margin" Value="7,4"/>
+      <Setter Property="Margin" Value="0,4"/>
       <Setter Property="Height" Value="1"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="{x:Type Separator}">
-            <Border Height="1" Background="#263D60"/>
+            <Border Height="1" Background="#8298BC"
+                    HorizontalAlignment="Stretch" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
