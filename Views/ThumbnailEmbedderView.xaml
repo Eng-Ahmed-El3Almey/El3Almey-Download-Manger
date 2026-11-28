@@ -192,9 +192,6 @@
                           RowBackground="{StaticResource SidebarBg}" AlternatingRowBackground="#132746" BorderBrush="{StaticResource CardBorder}"
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#263D5F" SelectionMode="Extended" SelectionUnit="FullRow"
                           MinHeight="220">
-                  <DataGrid.Resources>
-                    <Style x:Key="CenteredCell" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CenteredCell}"/>
-                  </DataGrid.Resources>
                   <DataGrid.Columns>
                     <DataGridTemplateColumn Header="Select" Width="62">
                       <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Checked="FileSelection_Changed" Unchecked="FileSelection_Changed"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
