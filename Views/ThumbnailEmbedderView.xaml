@@ -54,17 +54,53 @@
       <Setter Property="BorderThickness" Value="0,0,0,1"/>
      </Style>
      <Style TargetType="{x:Type DataGridRow}">
-      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="MinHeight" Value="32"/>
       <Setter Property="Background" Value="#10213D"/>
       <Setter Property="Foreground" Value="#E3EDFC"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Style.Triggers>
        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1D3B63"/></Trigger>
        <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#24558B"/></Trigger>
       </Style.Triggers>
      </Style>
+     <Style TargetType="{x:Type DataGridCell}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#E3EDFC"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="7,0"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Style.Triggers>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="#24558B"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+       </Trigger>
+      </Style.Triggers>
+     </Style>
+     <Style TargetType="{x:Type CheckBox}">
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Background" Value="#0A1730"/>
+      <Setter Property="BorderBrush" Value="#7896BD"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+     </Style>
     </DataGrid.Resources>
     <DataGrid.Columns>
-      <DataGridCheckBoxColumn Header="Select" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="False" Width="62"/>
+      <DataGridCheckBoxColumn Header="Select" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="False" Width="66">
+       <DataGridCheckBoxColumn.ElementStyle>
+        <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource {x:Type CheckBox}}"/>
+       </DataGridCheckBoxColumn.ElementStyle>
+       <DataGridCheckBoxColumn.EditingElementStyle>
+        <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource {x:Type CheckBox}}"/>
+       </DataGridCheckBoxColumn.EditingElementStyle>
+      </DataGridCheckBoxColumn>
       <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" Width="2*"/>
       <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" Width="85"/>
       <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" Width="95"/>
