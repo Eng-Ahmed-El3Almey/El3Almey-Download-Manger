@@ -117,6 +117,7 @@ public partial class ThumbnailEmbedderView : UserControl
             if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
 
             int completed = 0;
+            var usedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in selected)
             {
                 token.ThrowIfCancellationRequested();
@@ -132,12 +133,17 @@ public partial class ThumbnailEmbedderView : UserControl
 
                 try
                 {
+                    usedEntries.Add(match.Id);
                     file.Status = "Embedding...";
                     FilesGrid.Items.Refresh();
                     string thumbnail = await DownloadThumbnailAsync(match.Thumbnail, token);
-                    string destination = GetUniqueOutputPath(output, file.FilePath);
-                    await EmbedAsync(ffmpeg, file.FilePath, thumbnail, destination, token);
-                    file.Status = "Completed";
+                    try
+                    {
+                        string destination = GetUniqueOutputPath(output, file.FilePath);
+                        await EmbedAsync(ffmpeg, file.FilePath, thumbnail, destination, token);
+                        file.Status = "Completed";
+                    }
+                    finally { try { File.Delete(thumbnail); } catch { } }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
