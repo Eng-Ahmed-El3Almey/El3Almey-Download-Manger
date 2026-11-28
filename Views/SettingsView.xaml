@@ -331,9 +331,9 @@
           <StackPanel Grid.Column="1" Margin="8,0,0,0">
             <DockPanel LastChildFill="False">
               <StackPanel><TextBlock Text="Media, subtitles &amp; metadata" Style="{StaticResource SectionTitle}"/><TextBlock Text="Choose what information and artwork is stored inside downloaded files." Style="{StaticResource SectionSubtitle}"/></StackPanel>
-              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
+              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="MORE OPTIONS LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
             </DockPanel>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Embed video thumbnail" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Save the YouTube thumbnail inside the downloaded media file." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding AddThumbnailToVideo}"><StackPanel><TextBlock Text="{DynamicResource S.EmbedVideoThumbnail}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource S.EmbedVideoThumbnailDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Embed video metadata" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Include title, uploader, description and upload date when supported." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Download subtitles automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Download available manual and auto-generated subtitles." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <TextBlock Text="Preferred subtitle languages" Style="{StaticResource Label}" Margin="0,10,0,6"/>
