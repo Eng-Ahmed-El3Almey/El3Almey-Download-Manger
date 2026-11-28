@@ -71,7 +71,11 @@ public partial class ThumbnailEmbedderView : UserControl
 
             _files.Clear();
             foreach (var file in Directory.EnumerateFiles(SourceFolderBox.Text, "*", SearchOption.AllDirectories)
-                         .Where(f => VideoExtensions.Contains(Path.GetExtension(f)) || AudioExtensions.Contains(Path.GetExtension(f)))
+                         .Where(f => (VideoExtensions.Contains(Path.GetExtension(f)) || AudioExtensions.Contains(Path.GetExtension(f)))
+                             && (MediaTypeBox.SelectedIndex == 0
+                                 || (MediaTypeBox.SelectedIndex == 1 && VideoExtensions.Contains(Path.GetExtension(f)))
+                                 || (MediaTypeBox.SelectedIndex == 2 && AudioExtensions.Contains(Path.GetExtension(f))))
+                             && !IsInsideFolder(f, OutputFolderBox.Text))
                          .OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
                 var info = new FileInfo(file);
@@ -236,8 +240,8 @@ public partial class ThumbnailEmbedderView : UserControl
             }
             else if (ext == ".mkv")
             {
-                args.RemoveRange(args.Count - 2, 2);
-                args.AddRange(new[] { "-map", "0", "-c", "copy", "-attach", thumbnail, "-metadata:s:t", "mimetype=image/jpeg", "-metadata:s:t", "filename=cover.jpg" });
+                args = new List<string> { "-y", "-i", source, "-map", "0", "-c", "copy", "-attach", thumbnail,
+                    "-metadata:s:t", "mimetype=image/jpeg", "-metadata:s:t", "filename=cover.jpg" };
             }
             else
             {
@@ -309,9 +313,12 @@ public partial class ThumbnailEmbedderView : UserControl
         var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start yt-dlp.");
-        string stdout = await process.StandardOutput.ReadToEndAsync(ct);
-        string stderr = await process.StandardError.ReadToEndAsync(ct);
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stderrTask = process.StandardError.ReadToEndAsync(ct);
         await process.WaitForExitAsync(ct);
+        await Task.WhenAll(stdoutTask, stderrTask);
+        string stdout = await stdoutTask;
+        string stderr = await stderrTask;
         if (process.ExitCode != 0) throw new InvalidOperationException(string.IsNullOrWhiteSpace(stderr) ? "yt-dlp failed." : stderr.Trim());
         return stdout;
     }
