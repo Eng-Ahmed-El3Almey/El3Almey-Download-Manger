@@ -22,8 +22,8 @@ public sealed class ThumbnailMediaFile
 public partial class ThumbnailEmbedderView : UserControl
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
-    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v" };
-    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav" };
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".m4v" };
+    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".m4a", ".flac" };
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
