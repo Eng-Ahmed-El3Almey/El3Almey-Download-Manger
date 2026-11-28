@@ -5,7 +5,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Margin="2,0,0,18">
    <TextBlock Text="Thumbnail Embedder" FontSize="26" FontWeight="Bold" Foreground="#F1F6FF"/>
-   <TextBlock Text="Add each YouTube video's original thumbnail to existing media files without changing the source files." FontSize="13" Foreground="#91A8C9" Margin="0,6,0,0"/>
+   <TextBlock Text="Add each YouTube video's original thumbnail to existing media files without changing the source files. Supported: MP4, MKV, MOV, M4V, MP3, M4A and FLAC." FontSize="13" Foreground="#91A8C9" Margin="0,6,0,0"/>
   </StackPanel>
   <Border Grid.Row="1" Background="#101F39" BorderBrush="#294264" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,14">
    <Grid>
