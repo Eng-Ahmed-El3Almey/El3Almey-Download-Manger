@@ -173,7 +173,7 @@ public partial class BackupTransferWindow : Window
     void UpdateMaximizeGlyph()
     {
         if (MaximizeGlyph != null)
-            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\\uE923" : "\\uE922";
+            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
     }
 
     void Close_Click(object sender, RoutedEventArgs e) => Close();
