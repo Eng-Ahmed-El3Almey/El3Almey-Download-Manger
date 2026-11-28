@@ -324,7 +324,9 @@ public partial class MainWindow : Window
 
     void OpenBackupTransfer()
     {
+        _trackingAutoCheckTimer.Stop();
         var window = new BackupTransferWindow(_manager, RestartAfterRestore) { Owner = this };
+        window.Closed += (_, _) => ConfigureTrackingAutoCheck();
         window.ShowDialog();
     }
 
