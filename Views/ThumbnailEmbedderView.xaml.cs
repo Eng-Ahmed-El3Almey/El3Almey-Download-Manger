@@ -43,7 +43,6 @@ public partial class ThumbnailEmbedderView : UserControl
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
     private bool _isProcessing;
-    private ICollectionView? _filesView;
 
     public ThumbnailEmbedderView()
     {
@@ -64,7 +63,7 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private void MediaType_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (MediaTypeBox == null || _isUpdatingMediaFilter) return;
+        if (MediaTypeBox == null) return;
         if (_files.Count > 0) ApplyMediaFilter();
         if (_outputFolderManuallyChanged || OutputFolderBox == null) return;
         string library = MediaTypeBox.SelectedIndex == 2
@@ -101,19 +100,15 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private void ApplyMediaFilter()
     {
-        _isUpdatingMediaFilter = true;
-        try
-        {
-            _filesView?.Refresh();
-            UpdateCount();
-        }
-        finally { _isUpdatingMediaFilter = false; }
+        _filesView?.Refresh();
+        UpdateCount();
     }
 
     private void UpdateCount()
     {
-        int total = _files.Count;
-        int selected = _files.Count(file => file.IsSelected);
+        var visibleFiles = _files.Where(IsVisibleForMediaType).ToList();
+        int total = visibleFiles.Count;
+        int selected = visibleFiles.Count(file => file.IsSelected);
         CountText.Text = $"{total} media files  •  {selected} selected / {total}";
         ProcessButton.IsEnabled = total > 0 && !_isProcessing;
     }
@@ -283,7 +278,7 @@ public partial class ThumbnailEmbedderView : UserControl
             string thumb = GetString(root, "thumbnail");
             if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
         }
-        return result;
+        return new YoutubeCatalog(result, playlistTitle, isPlaylist);
     }
 
     private static string SanitizeFolderName(string value)
