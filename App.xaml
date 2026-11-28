@@ -413,6 +413,21 @@
       </Setter>
     </Style>
 
+    <Style x:Key="AppContextMenuSeparatorStyle" TargetType="{x:Type Separator}">
+      <Setter Property="Margin" Value="-5,4,-5,4"/>
+      <Setter Property="Height" Value="1"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Separator}">
+            <Border Height="1" Background="#35547B"
+                    HorizontalAlignment="Stretch" SnapsToDevicePixels="True"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Explicit shared menu assigned to every TextBox to replace the native white menu. -->
     <ContextMenu x:Key="AppTextBoxMenu" x:Shared="False"
                  Background="#101E38" Foreground="#EAF0FB" BorderBrush="#29466F"
@@ -479,20 +494,6 @@
                 <Setter TargetName="Surface" Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="AppContextMenuSeparatorStyle" TargetType="{x:Type Separator}">
-      <Setter Property="Margin" Value="-5,4,-5,4"/>
-      <Setter Property="Height" Value="1"/>
-      <Setter Property="HorizontalAlignment" Value="Stretch"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="{x:Type Separator}">
-            <Border Height="1" Background="#35547B"
-                    HorizontalAlignment="Stretch" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
