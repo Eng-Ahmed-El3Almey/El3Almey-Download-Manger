@@ -44,7 +44,26 @@
      Background="#0B1830" Foreground="#E3EDFC" RowBackground="#10213D" AlternatingRowBackground="#132746"
      BorderBrush="#294264" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#263D5F"
      SelectionMode="Extended" SelectionUnit="FullRow">
-     <DataGrid.Columns>
+     <DataGrid.Resources>
+     <Style TargetType="{x:Type DataGridColumnHeader}">
+      <Setter Property="Background" Value="#1B3558"/>
+      <Setter Property="Foreground" Value="#DCE9FA"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="BorderBrush" Value="#304A70"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+     </Style>
+     <Style TargetType="{x:Type DataGridRow}">
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Background" Value="#10213D"/>
+      <Setter Property="Foreground" Value="#E3EDFC"/>
+      <Style.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1D3B63"/></Trigger>
+       <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#24558B"/></Trigger>
+      </Style.Triggers>
+     </Style>
+    </DataGrid.Resources>
+    <DataGrid.Columns>
       <DataGridCheckBoxColumn Header="Select" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="False" Width="62"/>
       <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" Width="2*"/>
       <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" Width="85"/>
@@ -55,8 +74,15 @@
    </Grid>
   </Border>
   <StackPanel Grid.Row="3" Margin="2,12,2,0">
-   <ProgressBar x:Name="WorkProgress" Height="7" Minimum="0" Maximum="100" Background="#1A2C49" Foreground="#2688F5"/>
-   <TextBlock x:Name="StatusText" Text="Choose a source folder, output folder and YouTube URL, then scan the files." Foreground="#91A8C9" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <ProgressBar x:Name="WorkProgress" Height="9" Minimum="0" Maximum="100" Background="#1A2C49" Foreground="#2688F5" VerticalAlignment="Center"/>
+    <TextBlock x:Name="ProgressText" Grid.Column="1" Text="0%" Foreground="#A9C0E0" FontSize="11" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+   </Grid>
+   <DockPanel Margin="0,8,0,0">
+    <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" Visibility="Collapsed" Height="28" MinWidth="76" Padding="12,2" Background="#713A46" Foreground="White" BorderBrush="#A65363" DockPanel.Dock="Right"/>
+    <TextBlock x:Name="StatusText" Text="Choose a source folder, output folder and YouTube URL, then scan the files." Foreground="#91A8C9" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+   </DockPanel>
   </StackPanel>
  </Grid>
 </UserControl>
