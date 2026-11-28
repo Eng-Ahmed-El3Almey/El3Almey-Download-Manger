@@ -8,7 +8,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;\nusing System.Windows.Data;
+using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace El3Almey.Wpf.Views;
 
@@ -41,12 +42,15 @@ public partial class ThumbnailEmbedderView : UserControl
     private readonly ObservableCollection<ThumbnailMediaFile> _files = new();
     private CancellationTokenSource? _workCts;
     private bool _outputFolderManuallyChanged;
-    private bool _isProcessing;\n    private ICollectionView? _filesView;
+    private bool _isProcessing;
+    private ICollectionView? _filesView;
 
     public ThumbnailEmbedderView()
     {
         InitializeComponent();
-        _filesView = CollectionViewSource.GetDefaultView(_files);\n        _filesView.Filter = item => IsVisibleForMediaType((ThumbnailMediaFile)item);\n        FilesGrid.ItemsSource = _filesView;
+        _filesView = CollectionViewSource.GetDefaultView(_files);
+        _filesView.Filter = item => IsVisibleForMediaType((ThumbnailMediaFile)item);
+        FilesGrid.ItemsSource = _filesView;
         SourceFolderBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
         OutputFolderBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "El3Almey Download Manager Thumbnail");
     }
