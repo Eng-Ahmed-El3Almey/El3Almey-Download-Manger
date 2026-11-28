@@ -126,6 +126,12 @@ public partial class MainWindow : Window
         _trackingAutoCheckTimer.Start();
     }
 
+    private bool _browserFullScreen;
+    private WindowState _preBrowserFullScreenState;
+    private Rect _preBrowserFullScreenBounds;
+    private bool _preBrowserFullScreenTopmost;
+    private ResizeMode _preBrowserFullScreenResizeMode;
+
     private bool _allowCloseAfterConfirmation;
     private bool _closeConfirmationOpen;
 
@@ -191,8 +197,48 @@ public partial class MainWindow : Window
 
     private void SetBrowserFullScreen(bool isFullScreen)
     {
-        // Let YouTube's fullscreen player use the entire application client area.
-        // Restore the normal shell layout when the player exits fullscreen (Escape).
+        if (_browserFullScreen == isFullScreen) return;
+        _browserFullScreen = isFullScreen;
+
+        if (isFullScreen)
+        {
+            _preBrowserFullScreenState = WindowState;
+            _preBrowserFullScreenBounds = RestoreBounds;
+            _preBrowserFullScreenTopmost = Topmost;
+            _preBrowserFullScreenResizeMode = ResizeMode;
+
+            // Chrome's fullscreen player covers the complete monitor, including the taskbar.
+            // A normal WPF maximized window is restricted to the work area by WndProc.
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            IntPtr monitor = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+                if (GetMonitorInfo(monitor, ref info))
+                {
+                    WindowState = WindowState.Normal;
+                    ResizeMode = ResizeMode.NoResize;
+                    Topmost = true;
+                    Left = info.rcMonitor.left;
+                    Top = info.rcMonitor.top;
+                    Width = info.rcMonitor.right - info.rcMonitor.left;
+                    Height = info.rcMonitor.bottom - info.rcMonitor.top;
+                }
+            }
+        }
+        else
+        {
+            Topmost = _preBrowserFullScreenTopmost;
+            ResizeMode = _preBrowserFullScreenResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _preBrowserFullScreenBounds.Left;
+            Top = _preBrowserFullScreenBounds.Top;
+            Width = _preBrowserFullScreenBounds.Width;
+            Height = _preBrowserFullScreenBounds.Height;
+            WindowState = _preBrowserFullScreenState;
+        }
+
+        // Hide the app shell so the embedded YouTube player owns the whole display.
         TitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         Root.RowDefinitions[0].Height = new GridLength(isFullScreen ? 0 : 46);
         SidebarPanel.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
