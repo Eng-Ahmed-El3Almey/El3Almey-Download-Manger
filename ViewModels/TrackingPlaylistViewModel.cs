@@ -308,7 +308,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                 Url = "https://www.youtube.com/watch?v=" + entry.Id, IsAudio = item.IsAudio,
                 Height = item.Height, Kbps = item.Kbps, Format = item.Format,
                 AudioTrackLanguage = item.AudioTrackLanguage, SubtitleTrackLanguage = item.SubtitleTrackLanguage,
-                IncludeChapters = item.IncludeChapters, AddThumbnail = item.IsAudio,
+                IncludeChapters = item.IncludeChapters, AddThumbnail = item.IsAudio || item.AddThumbnail,
                 OutputFolder = folder, FileBaseName = name,
                 Details = item.IsAudio ? $"{item.Format} • {item.Kbps}kbps" : $"{item.Format} • {item.Height}p",
                 TotalBytes = bytes, PlaylistGroupId = groupId, PlaylistUrl = item.Url, PlaylistTitle = item.Title,
