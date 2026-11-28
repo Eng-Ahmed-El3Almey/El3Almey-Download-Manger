@@ -235,7 +235,7 @@ public partial class AddVideoViewModel : ObservableObject
         IncludeChapters = s.IncludeChaptersByDefault || (_res?.Tracks.HasChapters ?? false);
         UseCustomName = s.EnableCustomNaming;
         CustomName = "";
-        AddThumbnail = true;
+        AddThumbnail = s.AddThumbnailToVideo;
         IsAudio = s.DefaultIsAudio;
     }
 
@@ -662,7 +662,7 @@ public partial class AddVideoViewModel : ObservableObject
             AudioTrackLanguage = SelectedAudioTrack?.Id ?? "default",
             SubtitleTrackLanguage = string.Join(";", OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks)
                 .Where(t => t.IsSelected).Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase)),
-            IncludeChapters = !IsAudio && IncludeChapters, OutputFolder = root,
+            IncludeChapters = !IsAudio && IncludeChapters, AddThumbnail = !IsAudio && AddThumbnail, OutputFolder = root,
             CreateSubfolder = CreateSubfolder, NumberItems = NumberItems,
             NumberWidth = Math.Max(2, _res.Entries.Count.ToString().Length),
             LastPlaylistIndex = _res.Entries.Count
@@ -683,6 +683,7 @@ public partial class AddVideoViewModel : ObservableObject
             existing.AudioTrackLanguage = record.AudioTrackLanguage;
             existing.SubtitleTrackLanguage = record.SubtitleTrackLanguage;
             existing.IncludeChapters = record.IncludeChapters;
+            existing.AddThumbnail = record.AddThumbnail;
             existing.OutputFolder = record.OutputFolder;
             existing.CreateSubfolder = record.CreateSubfolder;
             existing.NumberItems = record.NumberItems;
@@ -806,7 +807,7 @@ public partial class AddVideoViewModel : ObservableObject
         {
             VideoId = id, Title = title, Thumbnail = YouTubeService.Thumb(id, "mqdefault"),
             Url = $"https://www.youtube.com/watch?v={id}",
-            IsAudio = IsAudio, IsSubtitleOnly = IsSubtitleOnly, Height = h, Kbps = k, Format = IsAudio ? SelectedAudioFormat : SelectedVideoFormat, AddThumbnail = IsAudio,
+            IsAudio = IsAudio, IsSubtitleOnly = IsSubtitleOnly, Height = h, Kbps = k, Format = IsAudio ? SelectedAudioFormat : SelectedVideoFormat, AddThumbnail = IsAudio || AddThumbnail,
             AudioTrackLanguage = SelectedAudioTrack?.Id ?? "default",
             SubtitleTrackLanguage = string.Join(";", OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks)
                 .Where(t => t.IsSelected).Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase)),
