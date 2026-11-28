@@ -32,6 +32,8 @@ public sealed class ThumbnailMediaFile : INotifyPropertyChanged
     public string MediaType => Path.GetExtension(FilePath).TrimStart('.').ToUpperInvariant();
     public string SizeText { get; init; } = "";
     public string Status { get; set; } = "Ready";
+    public string YoutubeTitle { get; set; } = "Not matched";
+    public string DurationText { get; set; } = "";
 }
 
 public partial class ThumbnailEmbedderView : UserControl
@@ -44,6 +46,9 @@ public partial class ThumbnailEmbedderView : UserControl
     private bool _outputFolderManuallyChanged;
     private bool _isProcessing;
     private ICollectionView? _filesView;
+    private bool _isPlaylistMode = true;
+    private string? _singleFilePath;
+    private YoutubeCatalog? _previewCatalog;
 
     public ThumbnailEmbedderView()
     {
@@ -53,9 +58,95 @@ public partial class ThumbnailEmbedderView : UserControl
         FilesGrid.ItemsSource = _filesView;
         SourceFolderBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
         OutputFolderBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "El3Almey Download Manager Thumbnail");
+        SetMode(true);
     }
 
     private void BrowseSource_Click(object sender, RoutedEventArgs e) => BrowseFolder(SourceFolderBox);
+
+    private void SingleMode_Click(object sender, RoutedEventArgs e) => SetMode(false);
+    private void PlaylistMode_Click(object sender, RoutedEventArgs e) => SetMode(true);
+
+    private void SetMode(bool playlist)
+    {
+        _isPlaylistMode = playlist;
+        SingleModePanel.Visibility = playlist ? Visibility.Collapsed : Visibility.Visible;
+        PlaylistModePanel.Visibility = playlist ? Visibility.Visible : Visibility.Collapsed;
+        SingleModeButton.Background = playlist ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#14243F")) : new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#2368C5"));
+        PlaylistModeButton.Background = playlist ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#2368C5")) : new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#14243F"));
+        FilesPanel.Visibility = playlist ? Visibility.Visible : Visibility.Collapsed;
+        SinglePreviewCard.Visibility = playlist ? Visibility.Collapsed : Visibility.Visible;
+        UpdateCount();
+    }
+
+    private void SelectSingleFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select an audio or video file",
+            Filter = "Supported media|*.mp4;*.mkv;*.mov;*.m4v;*.mp3;*.m4a;*.flac|Video files|*.mp4;*.mkv;*.mov;*.m4v|Audio files|*.mp3;*.m4a;*.flac|All files|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog() != true) return;
+        string ext = Path.GetExtension(dialog.FileName);
+        if (!VideoExtensions.Contains(ext) && !AudioExtensions.Contains(ext))
+        {
+            SetStatus("Choose a supported audio or video file.");
+            return;
+        }
+        _singleFilePath = dialog.FileName;
+        SingleFileNameText.Text = Path.GetFileName(dialog.FileName);
+        SingleFileTypeText.Text = AudioExtensions.Contains(ext) ? "AUDIO FILE" : "VIDEO FILE";
+        var info = new FileInfo(dialog.FileName);
+        SingleFileDetailsText.Text = $"{FormatSize(info.Length)}  •  {ext.TrimStart('.').ToUpperInvariant()}";
+        SingleFileCard.Visibility = Visibility.Visible;
+        SetStatus("File selected. Paste its YouTube URL and load the preview.");
+    }
+
+    private async void LoadPreview_Click(object sender, RoutedEventArgs e)
+    {
+        string url = UrlBox.Text.Trim();
+        if (!IsValidYoutubeUrl(url)) { SetStatus("Enter a valid YouTube video or playlist URL."); return; }
+        try
+        {
+            string ytDlp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "Tools", "yt-dlp.exe");
+            if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
+            SetStatus("Loading YouTube information...");
+            _previewCatalog = await ReadYoutubeEntriesAsync(ytDlp, url, CancellationToken.None);
+            if (_isPlaylistMode != _previewCatalog.IsPlaylist)
+                throw new InvalidOperationException(_isPlaylistMode ? "The URL is a single video. Enter a YouTube playlist URL." : "The URL is a playlist. Single File mode requires one video URL.");
+            if (_previewCatalog.Entries.Count == 0) throw new InvalidOperationException("No available media entries were found in this YouTube URL.");
+            if (!_isPlaylistMode)
+            {
+                var entry = _previewCatalog.Entries[0];
+                SingleYoutubeTitleText.Text = entry.Title;
+                SingleYoutubeDetailsText.Text = string.IsNullOrWhiteSpace(entry.Duration) ? "YouTube video" : entry.Duration;
+                var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                bitmap.BeginInit(); bitmap.UriSource = new Uri(entry.Thumbnail); bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; bitmap.EndInit();
+                SingleThumbnailImage.Source = bitmap;
+                SingleYoutubeCard.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var file in _files)
+                {
+                    var match = MatchEntry(file, _previewCatalog.Entries, used, _files.IndexOf(file), _files.Count == _previewCatalog.Entries.Count);
+                    if (match != null) { used.Add(match.Id); file.YoutubeTitle = match.Title; file.DurationText = match.Duration; file.Status = "Matched"; }
+                    else { file.YoutubeTitle = "Not matched"; file.DurationText = ""; file.Status = "Needs review"; }
+                }
+                FilesGrid.Items.Refresh();
+                PlaylistTitleText.Text = _previewCatalog.PlaylistTitle;
+                PlaylistInfoText.Text = $"{_previewCatalog.Entries.Count} playlist items • {_files.Count} local files";
+                PlaylistInfoCard.Visibility = Visibility.Visible;
+            }
+            SetStatus("YouTube information loaded. Review the details before embedding.");
+        }
+        catch (Exception ex) { _previewCatalog = null; SetStatus("Could not load YouTube information: " + ex.Message); }
+    }
+
+    private static bool IsValidYoutubeUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        (uri.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) || uri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase));
     private void BrowseOutput_Click(object sender, RoutedEventArgs e)
     {
         BrowseFolder(OutputFolderBox);
@@ -125,7 +216,7 @@ public partial class ThumbnailEmbedderView : UserControl
             }
 
             _files.Clear();
-            foreach (var file in Directory.EnumerateFiles(SourceFolderBox.Text, "*", SearchOption.AllDirectories)
+            foreach (var file in Directory.EnumerateFiles(SourceFolderBox.Text, "*", SearchOption.TopDirectoryOnly)
                          .Where(f => (VideoExtensions.Contains(Path.GetExtension(f)) || AudioExtensions.Contains(Path.GetExtension(f)))
                              && (MediaTypeBox.SelectedIndex == 0
                                  || (MediaTypeBox.SelectedIndex == 1 && VideoExtensions.Contains(Path.GetExtension(f)))
@@ -139,7 +230,8 @@ public partial class ThumbnailEmbedderView : UserControl
                 _files.Add(new ThumbnailMediaFile { FilePath = file, SizeText = FormatSize(info.Length) });
             }
 
-            UpdateCount();
+            _previewCatalog = null;
+            PlaylistInfoCard.Visibility = Visibility.Collapsed;
             UpdateCount();
             SetStatus(_files.Count == 0 ? "No supported video or audio files were found." : $"Found {_files.Count} media files. Select the files to process.");
         }
@@ -150,8 +242,10 @@ public partial class ThumbnailEmbedderView : UserControl
     {
         string url = UrlBox.Text.Trim();
         string output = OutputFolderBox.Text.Trim();
-        var selected = _files.Where(f => f.IsSelected && IsVisibleForMediaType(f)).ToList();
-        if (selected.Count == 0) { SetStatus("Select at least one file."); return; }
+        var selected = _isPlaylistMode
+            ? _files.Where(f => f.IsSelected && IsVisibleForMediaType(f)).ToList()
+            : (_singleFilePath == null ? new List<ThumbnailMediaFile>() : new List<ThumbnailMediaFile> { new() { FilePath = _singleFilePath, SizeText = FormatSize(new FileInfo(_singleFilePath).Length) } });
+        if (selected.Count == 0) { SetStatus(_isPlaylistMode ? "Select at least one file." : "Choose a single media file first."); return; }
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Host != "youtube.com" && !uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) && uri.Host != "youtu.be"))
         { SetStatus("Enter a valid YouTube video or playlist URL."); return; }
         if (string.IsNullOrWhiteSpace(output)) { SetStatus("Choose an output folder."); return; }
@@ -174,7 +268,8 @@ public partial class ThumbnailEmbedderView : UserControl
             if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
             if (!File.Exists(ffmpeg)) throw new FileNotFoundException("FFmpeg was not found. Check the application tool setup or Settings.");
 
-            var catalog = await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            var catalog = _previewCatalog ?? await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            if (_isPlaylistMode != catalog.IsPlaylist) throw new InvalidOperationException(_isPlaylistMode ? "Playlist mode requires a YouTube playlist URL." : "Single File mode requires a single YouTube video URL.");
             var entries = catalog.Entries;
             if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
             string playlistOutput = output;
@@ -248,7 +343,7 @@ public partial class ThumbnailEmbedderView : UserControl
         }
     }
 
-    private sealed record YoutubeEntry(string Id, string Title, string Thumbnail);
+    private sealed record YoutubeEntry(string Id, string Title, string Thumbnail, string Duration);
     private sealed record YoutubeCatalog(List<YoutubeEntry> Entries, string PlaylistTitle, bool IsPlaylist);
 
     private static async Task<YoutubeCatalog> ReadYoutubeEntriesAsync(string exe, string url, CancellationToken ct)
@@ -269,7 +364,8 @@ public partial class ThumbnailEmbedderView : UserControl
                 string id = GetString(item, "id");
                 string title = GetString(item, "title");
                 string thumb = GetString(item, "thumbnail");
-                if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
+                string duration = FormatDuration(item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0);
+                if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb, duration));
             }
         }
         else
@@ -277,9 +373,17 @@ public partial class ThumbnailEmbedderView : UserControl
             string id = GetString(root, "id");
             string title = GetString(root, "title");
             string thumb = GetString(root, "thumbnail");
-            if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb));
+            string duration = FormatDuration(root.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0);
+            if (id.Length > 0 && thumb.Length > 0) result.Add(new YoutubeEntry(id, title, thumb, duration));
         }
         return new YoutubeCatalog(result, playlistTitle, isPlaylist);
+    }
+
+    private static string FormatDuration(double seconds)
+    {
+        if (seconds <= 0) return "Duration unavailable";
+        var duration = TimeSpan.FromSeconds(seconds);
+        return duration.TotalHours >= 1 ? duration.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : duration.ToString(@"m\:ss", CultureInfo.InvariantCulture);
     }
 
     private static string SanitizeFolderName(string value)
