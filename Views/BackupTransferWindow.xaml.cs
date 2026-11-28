@@ -95,12 +95,17 @@ public partial class BackupTransferWindow : Window
         var warning = mode == BackupImportMode.Replace ? Loc.T("S.BackupReplaceWarning") : Loc.T("S.BackupMergeWarning");
         if (MessageBox.Show(this, warning, Loc.T("S.BackupConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
+        var resumeAfterFailure = _manager.Items
+            .Where(item => item.WantsStart && (item.Status is DownloadStatus.Downloading or DownloadStatus.Queued))
+            .Select(item => item.Id).ToList();
+        bool restoreCompleted = false;
         SetBusy(true, Loc.T("S.BackupRestoring"));
         try
         {
             await _manager.PauseAndWaitForIdleAsync();
             _manager.Save();
             await BackupService.ImportAsync(open.FileName, DestinationBox.Text.Trim(), mode);
+            restoreCompleted = true;
             StatusText.Text = Loc.T("S.BackupRestoreSuccess");
             MessageBox.Show(this, Loc.T("S.BackupRestartNotice"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             Close();
@@ -111,7 +116,16 @@ public partial class BackupTransferWindow : Window
             StatusText.Text = ex.GetBaseException().Message;
             MessageBox.Show(this, ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { SetBusy(false); }
+        finally
+        {
+            SetBusy(false);
+            if (!restoreCompleted)
+                foreach (var id in resumeAfterFailure)
+                {
+                    var item = _manager.Items.FirstOrDefault(x => x.Id == id);
+                    if (item != null) _manager.Resume(item);
+                }
+        }
     }
 
     void BrowseFolder_Click(object sender, RoutedEventArgs e)
