@@ -128,7 +128,7 @@
   <sys:String x:Key="S.BackupTitle">النسخ الاحتياطي ونقل البيانات</sys:String>
   <sys:String x:Key="S.BackupSubtitle">انقل بيانات البرنامج إلى تثبيت Windows آخر أو جهاز جديد.</sys:String>
   <sys:String x:Key="S.BackupExport">تصدير</sys:String>
-  <sys:String x:Key="S.BackupExportHint">اختر البيانات التي تريد تضمينها. سيتم إيقاف التنزيلات مؤقتاً وحفظ حالتها قبل إنشاء النسخة.</sys:String>
+  <sys:String x:Key="S.BackupExportHint">اختر البيانات التي تريد تضمينها. سيتم إيقاف التنزيلات مؤقتاً أثناء إنشاء النسخة ثم استئنافها تلقائياً.</sys:String>
   <sys:String x:Key="S.BackupSettings">إعدادات البرنامج</sys:String>
   <sys:String x:Key="S.BackupDatabase">قاعدة بيانات التنزيلات والسجل وقائمة الانتظار</sys:String>
   <sys:String x:Key="S.BackupTracking">قوائم التشغيل المتتبعة</sys:String>
