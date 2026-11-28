@@ -136,7 +136,7 @@ public partial class ThumbnailEmbedderView : UserControl
             {
                 var file = selected[fileIndex];
                 token.ThrowIfCancellationRequested();
-                var match = MatchEntry(file, entries.Where(entry => !usedEntries.Contains(entry.Id)).ToList(), fileIndex, playlistOrderIsReliable);
+                var match = MatchEntry(file, entries, usedEntries, fileIndex, playlistOrderIsReliable);
                 if (match == null)
                 {
                     file.Status = "No matching YouTube title";
@@ -222,15 +222,16 @@ public partial class ThumbnailEmbedderView : UserControl
     private static string GetString(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-    private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries, int fileIndex, bool playlistOrderIsReliable)
+    private static YoutubeEntry? MatchEntry(ThumbnailMediaFile file, List<YoutubeEntry> entries, HashSet<string> usedEntries, int fileIndex, bool playlistOrderIsReliable)
     {
         string fileName = Path.GetFileNameWithoutExtension(file.FilePath);
         string local = Normalize(fileName);
-        var exact = entries.FirstOrDefault(e => Normalize(e.Title) == local || fileName.Contains(e.Id, StringComparison.OrdinalIgnoreCase));
+        var exact = entries.FirstOrDefault(e => !usedEntries.Contains(e.Id) && (Normalize(e.Title) == local || fileName.Contains(e.Id, StringComparison.OrdinalIgnoreCase)));
         if (exact != null) return exact;
 
         var candidates = entries.Where(e =>
         {
+            if (usedEntries.Contains(e.Id)) return false;
             string title = Normalize(e.Title);
             return title.Length >= 8 && (local.Contains(title, StringComparison.Ordinal) || title.Contains(local, StringComparison.Ordinal));
         }).ToList();
@@ -242,11 +243,11 @@ public partial class ThumbnailEmbedderView : UserControl
         if (numberMatch.Success && int.TryParse(numberMatch.Groups[1].Value, out int playlistNumber))
         {
             int index = playlistNumber - 1;
-            if (index >= 0 && index < entries.Count) return entries[index];
+            if (index >= 0 && index < entries.Count && !usedEntries.Contains(entries[index].Id)) return entries[index];
         }
 
         // If every selected local file corresponds one-to-one with the playlist, retain playlist order.
-        if (playlistOrderIsReliable && fileIndex >= 0 && fileIndex < entries.Count)
+        if (playlistOrderIsReliable && fileIndex >= 0 && fileIndex < entries.Count && !usedEntries.Contains(entries[fileIndex].Id))
             return entries[fileIndex];
 
         return null;
