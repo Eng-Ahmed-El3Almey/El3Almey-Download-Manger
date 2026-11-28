@@ -154,25 +154,58 @@ public static class BackupService
             }
         }
 
-        if (settingsEntry != null && mode == BackupImportMode.Replace)
+        var safetySnapshot = CreateSafetySnapshot();
+        try
         {
-            var settings = JsonSerializer.Deserialize<AppSettings>(await ReadTextAsync(settingsEntry, cancellationToken))
-                ?? throw new InvalidDataException("The settings data in this backup is invalid.");
-            settings.DownloadFolder = destinationFolder;
-            settings.AudioDownloadFolder = destinationFolder;
-            Directory.CreateDirectory(SettingsStore.DataDir);
-            await File.WriteAllTextAsync(Path.Combine(SettingsStore.DataDir, "settings.json"), JsonSerializer.Serialize(settings, JsonOptions), cancellationToken);
-        }
-        if (importedDownloads != null)
-        {
-            Directory.CreateDirectory(SettingsStore.DataDir);
-            await File.WriteAllTextAsync(currentDownloadsPath, JsonSerializer.Serialize(currentDownloads, JsonOptions), cancellationToken);
-        }
-        if (importedTracking != null) TrackingPlaylistStore.Save(currentTracking);
+            if (settingsEntry != null && mode == BackupImportMode.Replace)
+            {
+                var settings = JsonSerializer.Deserialize<AppSettings>(await ReadTextAsync(settingsEntry, cancellationToken))
+                    ?? throw new InvalidDataException("The settings data in this backup is invalid.");
+                settings.DownloadFolder = destinationFolder;
+                settings.AudioDownloadFolder = destinationFolder;
+                Directory.CreateDirectory(SettingsStore.DataDir);
+                await File.WriteAllTextAsync(Path.Combine(SettingsStore.DataDir, "settings.json"), JsonSerializer.Serialize(settings, JsonOptions), cancellationToken);
+            }
+            if (importedDownloads != null)
+            {
+                Directory.CreateDirectory(SettingsStore.DataDir);
+                await File.WriteAllTextAsync(currentDownloadsPath, JsonSerializer.Serialize(currentDownloads, JsonOptions), cancellationToken);
+            }
+            if (importedTracking != null) TrackingPlaylistStore.Save(currentTracking);
 
-        if (manifest.Contents.Contains("partial-downloads"))
-            await RestorePartialsAsync(archive, destinationFolder, acceptedIds, cancellationToken);
-        if (manifest.Contents.Contains("logs")) RestoreLogs(archive);
+            if (manifest.Contents.Contains("partial-downloads"))
+                await RestorePartialsAsync(archive, destinationFolder, acceptedIds, cancellationToken);
+            if (manifest.Contents.Contains("logs")) RestoreLogs(archive);
+    }
+        }
+        catch
+        {
+            RestoreSafetySnapshot(safetySnapshot);
+            throw;
+        }
+    }
+
+    static string CreateSafetySnapshot()
+    {
+        var folder = Path.Combine(SettingsStore.DataDir, "restore-safety-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        Directory.CreateDirectory(folder);
+        foreach (var name in new[] { "settings.json", "downloads.json", "tracked-playlists.json" })
+        {
+            var source = Path.Combine(SettingsStore.DataDir, name);
+            if (File.Exists(source)) File.Copy(source, Path.Combine(folder, name), overwrite: true);
+        }
+        return folder;
+    }
+
+    static void RestoreSafetySnapshot(string folder)
+    {
+        foreach (var name in new[] { "settings.json", "downloads.json", "tracked-playlists.json" })
+        {
+            var saved = Path.Combine(folder, name);
+            var target = Path.Combine(SettingsStore.DataDir, name);
+            if (File.Exists(saved)) File.Copy(saved, target, overwrite: true);
+            else if (File.Exists(target)) File.Delete(target);
+        }
     }
 
     static async Task RestorePartialsAsync(ZipArchive archive, string destinationFolder, HashSet<Guid> acceptedIds, CancellationToken ct)
