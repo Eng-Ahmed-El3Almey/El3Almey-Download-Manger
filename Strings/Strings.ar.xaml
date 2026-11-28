@@ -140,7 +140,6 @@
   <sys:String x:Key="S.BackupMerge">دمج مع البيانات الحالية (الاحتفاظ بالإعدادات الحالية)</sys:String>
   <sys:String x:Key="S.BackupReplace">استبدال بيانات البرنامج الحالية</sys:String>
   <sys:String x:Key="S.BackupDestination">مجلد حفظ التنزيلات المستعادة</sys:String>
-  <sys:String x:Key="S.Browse">استعراض...</sys:String>
   <sys:String x:Key="S.BackupRestore">استعادة النسخة</sys:String>
   <sys:String x:Key="S.Close">إغلاق</sys:String>
   <sys:String x:Key="S.BackupSaveTitle">حفظ النسخة الاحتياطية</sys:String>
