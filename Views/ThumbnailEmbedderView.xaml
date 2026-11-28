@@ -137,13 +137,10 @@
        
       </DataGridTextColumn>
       <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="85">
-       <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
       <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="95">
-       <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
       <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="*">
-       <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
      </DataGrid.Columns>
     </DataGrid>
