@@ -26,7 +26,26 @@
      <TextBox x:Name="UrlBox" Height="36" Padding="10,7" Background="#0A1730" Foreground="#EAF2FF" BorderBrush="#304A70" CaretBrush="White"/>
     </StackPanel>
     <StackPanel Grid.Row="6" Orientation="Horizontal">
-     <ComboBox x:Name="MediaTypeBox" Width="132" Height="38" SelectedIndex="0" SelectionChanged="MediaType_SelectionChanged" Background="#0A1730" Foreground="#EAF2FF" BorderBrush="#304A70" VerticalContentAlignment="Center"><ComboBoxItem Content="All media"/><ComboBoxItem Content="Video"/><ComboBoxItem Content="Audio"/></ComboBox>
+     <ComboBox x:Name="MediaTypeBox" Width="150" Height="38" SelectedIndex="0" SelectionChanged="MediaType_SelectionChanged"
+               Background="#0A1730" Foreground="#EAF2FF" BorderBrush="#41658F"
+               Padding="10,5" VerticalContentAlignment="Center" HorizontalContentAlignment="Left"
+               IsEditable="False" Focusable="True">
+      <ComboBox.Resources>
+       <Style TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Foreground" Value="#EAF2FF"/>
+        <Setter Property="Background" Value="#10213D"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Style.Triggers>
+         <Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" Value="#24558B"/></Trigger>
+         <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#1B4778"/></Trigger>
+        </Style.Triggers>
+       </Style>
+      </ComboBox.Resources>
+      <ComboBoxItem Content="All media"/>
+      <ComboBoxItem Content="Video files"/>
+      <ComboBoxItem Content="Audio files"/>
+     </ComboBox>
      <Button x:Name="ScanButton" Content="Scan Folder" Click="Scan_Click" Height="38" MinWidth="116" Background="#2368C5" Foreground="White" BorderBrush="#3985E8" FontWeight="SemiBold"/>
      <Button x:Name="ProcessButton" Content="Embed Thumbnails" Click="Process_Click" Height="38" MinWidth="150" Margin="10,0,0,0" Background="#16835E" Foreground="White" BorderBrush="#28A879" FontWeight="SemiBold" IsEnabled="False"/>
      <Button Content="Open Output" Click="OpenOutput_Click" Height="38" MinWidth="108" Margin="10,0,0,0" Background="#203D64" Foreground="White" BorderBrush="#41658F"/>
