@@ -51,6 +51,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="Padding" Value="8,0"/>
       <Setter Property="BorderThickness" Value="0"/>
     </Style>
@@ -59,12 +60,47 @@
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="Width" Value="18"/>
       <Setter Property="Height" Value="18"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type CheckBox}">
+            <Border x:Name="CheckBorder" Width="16" Height="16" CornerRadius="4"
+                    Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1.2">
+              <Grid>
+                <Path x:Name="CheckMark" Data="M 2,8 L 6,12 L 14,3" Stroke="White"
+                      StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" Visibility="Collapsed" Margin="2"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckBorder" Property="Background" Value="{StaticResource Primary}"/>
+                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{StaticResource Primary}"/>
+                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="#78B8FF"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="CheckBorder" Property="Opacity" Value="0.45"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="CenteredCell" TargetType="{x:Type TextBlock}">
       <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="TextAlignment" Value="Center"/>
       <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
       <Setter Property="Padding" Value="0,2"/>
       <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style x:Key="FileNameCell" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CenteredCell}">
+      <Setter Property="TextAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="4,2,0,2"/>
     </Style>
   </UserControl.Resources>
 
@@ -196,7 +232,14 @@
                     <DataGridTemplateColumn Header="Select" Width="62">
                       <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Checked="FileSelection_Changed" Unchecked="FileSelection_Changed"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Local File" Binding="{Binding FileName}" IsReadOnly="True" ElementStyle="{StaticResource CenteredCell}" Width="2*"/>
+                    <DataGridTextColumn Header="Local File" Binding="{Binding FileName}" IsReadOnly="True" ElementStyle="{StaticResource FileNameCell}" Width="2*">
+                      <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="{x:Type DataGridColumnHeader}" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                          <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                          <Setter Property="Padding" Value="12,10,6,10"/>
+                        </Style>
+                      </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" ElementStyle="{StaticResource CenteredCell}" Width="75"/>
                     <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" ElementStyle="{StaticResource CenteredCell}" Width="85"/>
                     <DataGridTextColumn Header="Playlist Title" Binding="{Binding YoutubeTitle}" IsReadOnly="True" ElementStyle="{StaticResource CenteredCell}" Width="2*"/>
