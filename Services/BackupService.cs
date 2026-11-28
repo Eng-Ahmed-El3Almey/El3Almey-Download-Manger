@@ -176,7 +176,6 @@ public static class BackupService
             if (manifest.Contents.Contains("partial-downloads"))
                 await RestorePartialsAsync(archive, destinationFolder, acceptedIds, cancellationToken);
             if (manifest.Contents.Contains("logs")) RestoreLogs(archive);
-    }
         }
         catch
         {
