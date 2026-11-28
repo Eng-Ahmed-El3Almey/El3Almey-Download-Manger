@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
 using El3Almey.Services;
@@ -32,6 +31,12 @@ public partial class BackupTransferWindow : Window
             FileName = $"El3AlmeyBackup_{DateTime.Now:yyyyMMdd_HHmm}.elbackup"
         };
         if (dialog.ShowDialog(this) != true) return;
+
+        if (PartialCheck.IsChecked == true && DatabaseCheck.IsChecked != true)
+        {
+            MessageBox.Show(this, Loc.T("S.BackupPartialNeedsDatabase"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         var selection = new BackupSelection
         {
