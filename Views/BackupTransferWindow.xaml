@@ -10,7 +10,7 @@
       <TextBlock Text="{DynamicResource S.BackupTitle}" FontSize="23" FontWeight="Bold"/>
       <TextBlock Text="{DynamicResource S.BackupSubtitle}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,18" TextWrapping="Wrap"/>
     </StackPanel>
-    <ScrollViewer Grid.Row="0" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
         <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,14">
           <StackPanel>
