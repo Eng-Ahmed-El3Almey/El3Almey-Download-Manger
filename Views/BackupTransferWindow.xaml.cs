@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using Microsoft.Win32;
 using El3Almey.Services;
 using El3Almey.ViewModels;
@@ -18,6 +19,8 @@ public partial class BackupTransferWindow : Window
         _restartRequested = restartRequested;
         DestinationBox.Text = Directory.Exists(SettingsStore.Current.DownloadFolder) ? SettingsStore.Current.DownloadFolder : WindowsLibraryPaths.VideoFolder;
         FlowDirection = Loc.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        StateChanged += (_, _) => UpdateMaximizeGlyph();
+        UpdateMaximizeGlyph();
     }
 
     async void Export_Click(object sender, RoutedEventArgs e)
@@ -142,6 +145,35 @@ public partial class BackupTransferWindow : Window
         Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = busy;
         StatusText.Text = message ?? "";
+    }
+
+    void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximize();
+            return;
+        }
+
+        try { DragMove(); }
+        catch (InvalidOperationException) { }
+    }
+
+    void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    void Maximize_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
+
+    void ToggleMaximize()
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        UpdateMaximizeGlyph();
+    }
+
+    void UpdateMaximizeGlyph()
+    {
+        if (MaximizeGlyph != null)
+            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\\uE923" : "\\uE922";
     }
 
     void Close_Click(object sender, RoutedEventArgs e) => Close();
