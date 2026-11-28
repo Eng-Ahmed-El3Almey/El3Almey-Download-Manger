@@ -133,16 +133,16 @@
         </DataTemplate>
        </DataGridTemplateColumn.CellTemplate>
       </DataGridTemplateColumn>
-      <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" Width="2*">
+      <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="2*">
+       
+      </DataGridTextColumn>
+      <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="85">
        <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
-      <DataGridTextColumn Header="Type" Binding="{Binding MediaType}" IsReadOnly="True" Width="85">
+      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="95">
        <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
-      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" IsReadOnly="True" Width="95">
-       <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
-      </DataGridTextColumn>
-      <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="*">
+      <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" ElementStyle="{StaticResource CenteredMediaCell}" Width="*">
        <DataGridTextColumn.ElementStyle><StaticResource ResourceKey="CenteredMediaCell"/></DataGridTextColumn.ElementStyle>
       </DataGridTextColumn>
      </DataGrid.Columns>
