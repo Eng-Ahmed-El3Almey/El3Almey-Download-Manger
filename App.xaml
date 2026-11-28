@@ -413,6 +413,87 @@
       </Setter>
     </Style>
 
+    <!-- ===== Shared text-box context menu ===== -->
+    <ContextMenu x:Key="AppTextBoxContextMenu" x:Shared="False"
+                 Background="#101E38" Foreground="#EAF0FB" BorderBrush="#29466F"
+                 BorderThickness="1" Padding="5" HasDropShadow="True"
+                 SnapsToDevicePixels="True" UseLayoutRounding="True">
+      <ContextMenu.Template>
+        <ControlTemplate TargetType="{x:Type ContextMenu}">
+          <Border Background="#101E38" BorderBrush="#29466F" BorderThickness="1"
+                  CornerRadius="9" Padding="5" SnapsToDevicePixels="True">
+            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          </Border>
+        </ControlTemplate>
+      </ContextMenu.Template>
+      <ContextMenu.Resources>
+        <Style TargetType="{x:Type MenuItem}">
+          <Setter Property="Foreground" Value="#EAF0FB"/>
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="FontFamily" Value="Segoe UI"/>
+          <Setter Property="FontSize" Value="12"/>
+          <Setter Property="MinWidth" Value="188"/>
+          <Setter Property="Padding" Value="11,8"/>
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="{x:Type MenuItem}">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                        CornerRadius="5" Padding="{TemplateBinding Padding}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
+                                      VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}"
+                               Foreground="#8298BC" FontSize="11" Margin="28,0,2,0"
+                               VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="Surface" Property="Background" Value="#1C3D68"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                  </Trigger>
+                  <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="#536784"/>
+                    <Setter TargetName="Surface" Property="Opacity" Value="0.55"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style TargetType="{x:Type Separator}">
+          <Setter Property="Margin" Value="7,4"/>
+          <Setter Property="Height" Value="1"/>
+          <Setter Property="Background" Value="#263D60"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="{x:Type Separator}">
+                <Border Height="1" Background="#263D60"/>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ContextMenu.Resources>
+      <MenuItem Header="Undo" Command="ApplicationCommands.Undo" InputGestureText="Ctrl+Z"/>
+      <Separator/>
+      <MenuItem Header="Cut" Command="ApplicationCommands.Cut" InputGestureText="Ctrl+X"/>
+      <MenuItem Header="Copy" Command="ApplicationCommands.Copy" InputGestureText="Ctrl+C"/>
+      <MenuItem Header="Paste" Command="ApplicationCommands.Paste" InputGestureText="Ctrl+V"/>
+      <Separator/>
+      <MenuItem Header="Select All" Command="ApplicationCommands.SelectAll" InputGestureText="Ctrl+A"/>
+    </ContextMenu>
+
+    <!-- Every TextBox in the application receives the same themed context menu. -->
+    <Style TargetType="{x:Type TextBox}">
+      <Setter Property="ContextMenu" Value="{StaticResource AppTextBoxContextMenu}"/>
+      <Setter Property="CaretBrush" Value="#FFFFFF"/>
+      <Setter Property="SelectionBrush" Value="#286FCB"/>
+      <Setter Property="SelectionTextBrush" Value="#FFFFFF"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+
     <!-- ===== Scrollbar (thin) ===== -->
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="8"/>
