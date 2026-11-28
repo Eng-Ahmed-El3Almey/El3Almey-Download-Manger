@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         _shortcutsView = new ShortcutsView();
         _youtubeView = new YouTubeBrowserView();
         _youtubeView.DownloadRequested += YouTubeDownloadRequested;
+        _youtubeView.FullScreenChanged += SetBrowserFullScreen;
         _videoPlayerView = new VideoPlayerView();
         _audioPlayerView = new AudioPlayerView();
 
@@ -187,6 +188,17 @@ public partial class MainWindow : Window
     void ShowVideoPlayer() => Navigate(_videoPlayerView, NavVideoPlayer, false);
     void ShowAudioPlayer() => Navigate(_audioPlayerView, NavAudioPlayer, false);
     void ShowAdd() => Navigate(_addView, NavAdd, false);
+
+    private void SetBrowserFullScreen(bool isFullScreen)
+    {
+        // Let YouTube's fullscreen player use the entire application client area.
+        // Restore the normal shell layout when the player exits fullscreen (Escape).
+        TitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        Root.RowDefinitions[0].Height = new GridLength(isFullScreen ? 0 : 46);
+        SidebarPanel.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        BodyGrid.ColumnDefinitions[0].Width = new GridLength(isFullScreen ? 0 : 220);
+        Host.Margin = isFullScreen ? new Thickness(0) : new Thickness(24, 18, 20, 18);
+    }
 
     private void YouTubeDownloadRequested(string url)
     {
