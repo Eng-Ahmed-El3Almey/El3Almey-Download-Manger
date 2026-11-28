@@ -8,45 +8,7 @@
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
-    <ContextMenu x:Key="ThemedTextBoxContextMenu" x:Shared="False"
-                 Background="{StaticResource CardBg}" Foreground="{StaticResource TextMain}"
-                 BorderBrush="{StaticResource CardBorder}" BorderThickness="1" Padding="5">
-      <ContextMenu.Resources>
-        <Style TargetType="{x:Type MenuItem}">
-          <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
-          <Setter Property="Background" Value="Transparent"/>
-          <Setter Property="Padding" Value="12,8"/>
-          <Setter Property="FontSize" Value="12"/>
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="{x:Type MenuItem}">
-                <Border x:Name="MenuSurface" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource TextMuted}" Margin="24,0,0,0" VerticalAlignment="Center"/>
-                  </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuSurface" Property="Background" Value="#234675"/></Trigger>
-                  <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-      </ContextMenu.Resources>
-      <MenuItem Header="Undo" Command="ApplicationCommands.Undo"/>
-      <Separator/>
-      <MenuItem Header="Cut" Command="ApplicationCommands.Cut"/>
-      <MenuItem Header="Copy" Command="ApplicationCommands.Copy"/>
-      <MenuItem Header="Paste" Command="ApplicationCommands.Paste"/>
-      <Separator/>
-      <MenuItem Header="Select All" Command="ApplicationCommands.SelectAll"/>
-    </ContextMenu>
-
-    <Style x:Key="FieldBox" TargetType="TextBox">
-      <Setter Property="ContextMenu" Value="{StaticResource ThemedTextBoxContextMenu}"/>
+    <Style x:Key="FieldBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
       <Setter Property="Height" Value="44"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -228,7 +190,7 @@
                   <Grid Margin="12,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Style="{StaticResource Icon}" Text="&#xE71B;" FontSize="16" Foreground="#9CC2FF" VerticalAlignment="Center"/>
-                    <TextBox x:Name="UrlBox" Grid.Column="1" ContextMenu="{StaticResource ThemedTextBoxContextMenu}"
+                    <TextBox x:Name="UrlBox" Grid.Column="1"
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMain}"
                              CaretBrush="White" FontSize="13" VerticalContentAlignment="Center" FlowDirection="LeftToRight"/>
                   </Grid>
