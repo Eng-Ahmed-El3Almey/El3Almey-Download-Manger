@@ -48,7 +48,7 @@ public partial class BackupTransferWindow : Window
             Logs = LogsCheck.IsChecked == true
         };
         var resumeAfterExport = _manager.Items
-            .Where(item => item.WantsStart && item.Status is DownloadStatus.Downloading or DownloadStatus.Queued)
+            .Where(item => item.WantsStart && (item.Status is DownloadStatus.Downloading or DownloadStatus.Queued))
             .Select(item => item.Id).ToList();
         SetBusy(true, Loc.T("S.BackupPreparing"));
         try
