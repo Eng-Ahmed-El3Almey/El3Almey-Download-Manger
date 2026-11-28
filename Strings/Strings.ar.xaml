@@ -153,4 +153,5 @@
   <sys:String x:Key="S.BackupExportSuccess">تم إنشاء النسخة الاحتياطية بنجاح.</sys:String>
   <sys:String x:Key="S.BackupRestoreSuccess">تمت استعادة النسخة الاحتياطية بنجاح.</sys:String>
   <sys:String x:Key="S.BackupRestartNotice">سيتم إعادة تشغيل البرنامج لتحميل البيانات المستعادة.</sys:String>
+  <sys:String x:Key="S.BackupPartialNeedsDatabase">ملفات الاستكمال تحتاج إلى قاعدة بيانات التنزيلات. حدد القسمين معاً أو أوقف تضمين ملفات الاستكمال.</sys:String>
 </ResourceDictionary>
