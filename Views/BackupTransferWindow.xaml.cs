@@ -16,7 +16,7 @@ public partial class BackupTransferWindow : Window
         InitializeComponent();
         _manager = manager;
         _restartRequested = restartRequested;
-        DestinationBox.Text = SettingsStore.Current.DownloadFolder;
+        DestinationBox.Text = Directory.Exists(SettingsStore.Current.DownloadFolder) ? SettingsStore.Current.DownloadFolder : WindowsLibraryPaths.VideoFolder;
         FlowDirection = Loc.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     }
 
