@@ -63,6 +63,19 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _workCts?.Cancel();
 
+    private void FileSelection_Changed(object sender, RoutedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(UpdateCount), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void UpdateCount()
+    {
+        int total = _files.Count;
+        int selected = _files.Count(file => file.IsSelected);
+        CountText.Text = $"{total} media files  •  {selected} selected / {total}";
+        ProcessButton.IsEnabled = total > 0 && !_isProcessing;
+    }
+
     private void Scan_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -88,8 +101,8 @@ public partial class ThumbnailEmbedderView : UserControl
                 _files.Add(new ThumbnailMediaFile { FilePath = file, SizeText = FormatSize(info.Length) });
             }
 
-            CountText.Text = $"{_files.Count} files";
-            ProcessButton.IsEnabled = _files.Count > 0;
+            UpdateCount();
+            UpdateCount();
             SetStatus(_files.Count == 0 ? "No supported video or audio files were found." : $"Found {_files.Count} media files. Select the files to process.");
         }
         catch (Exception ex) { SetStatus("Scan failed: " + ex.Message); }
