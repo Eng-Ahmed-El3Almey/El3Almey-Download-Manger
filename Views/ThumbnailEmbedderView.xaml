@@ -8,7 +8,45 @@
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
+    <ContextMenu x:Key="ThemedTextBoxContextMenu" x:Shared="False"
+                 Background="{StaticResource CardBg}" Foreground="{StaticResource TextMain}"
+                 BorderBrush="{StaticResource CardBorder}" BorderThickness="1" Padding="5">
+      <ContextMenu.Resources>
+        <Style TargetType="{x:Type MenuItem}">
+          <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="Padding" Value="12,8"/>
+          <Setter Property="FontSize" Value="12"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="{x:Type MenuItem}">
+                <Border x:Name="MenuSurface" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource TextMuted}" Margin="24,0,0,0" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuSurface" Property="Background" Value="#234675"/></Trigger>
+                  <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ContextMenu.Resources>
+      <MenuItem Header="Undo" Command="ApplicationCommands.Undo"/>
+      <Separator/>
+      <MenuItem Header="Cut" Command="ApplicationCommands.Cut"/>
+      <MenuItem Header="Copy" Command="ApplicationCommands.Copy"/>
+      <MenuItem Header="Paste" Command="ApplicationCommands.Paste"/>
+      <Separator/>
+      <MenuItem Header="Select All" Command="ApplicationCommands.SelectAll"/>
+    </ContextMenu>
+
     <Style x:Key="FieldBox" TargetType="TextBox">
+      <Setter Property="ContextMenu" Value="{StaticResource ThemedTextBoxContextMenu}"/>
       <Setter Property="Height" Value="44"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -190,7 +228,8 @@
                   <Grid Margin="12,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Style="{StaticResource Icon}" Text="&#xE71B;" FontSize="16" Foreground="#9CC2FF" VerticalAlignment="Center"/>
-                    <TextBox x:Name="UrlBox" Grid.Column="1" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMain}"
+                    <TextBox x:Name="UrlBox" Grid.Column="1" ContextMenu="{StaticResource ThemedTextBoxContextMenu}"
+                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMain}"
                              CaretBrush="White" FontSize="13" VerticalContentAlignment="Center" FlowDirection="LeftToRight"/>
                   </Grid>
                 </Border>
@@ -259,13 +298,31 @@
                 <Border x:Name="SingleYoutubeCard" Visibility="Collapsed" Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="12">
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Border CornerRadius="7" ClipToBounds="True" Background="#1D3358" Height="108">
-                      <Image x:Name="SingleThumbnailImage" Stretch="UniformToFill"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                      <TextBlock Text="MATCHED YOUTUBE CONTENT" Foreground="#78B8FF" FontSize="10" FontWeight="Bold"/>
-                      <TextBlock x:Name="SingleYoutubeTitleText" Text="YouTube title" Foreground="{StaticResource TextMain}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                      <TextBlock x:Name="SingleYoutubeDetailsText" Text="" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,0"/>
+                    <Grid Grid.Column="0" Height="108" Width="184" HorizontalAlignment="Left">
+                      <Border CornerRadius="7" ClipToBounds="True" Background="#1D3358">
+                        <Image x:Name="SingleThumbnailImage" Stretch="UniformToFill" SnapsToDevicePixels="True"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Border>
+                      <Border Background="#B8000000" CornerRadius="4" Padding="7,3" HorizontalAlignment="Right"
+                              VerticalAlignment="Bottom" Margin="0,0,7,7">
+                        <TextBlock x:Name="SingleYoutubeDetailsText" Text="00:00" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="White"/>
+                      </Border>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="20,2,4,2" VerticalAlignment="Center">
+                      <TextBlock x:Name="SingleYoutubeTitleText" Text="YouTube title" Foreground="{StaticResource TextMain}"
+                                 FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,15,0,0" VerticalAlignment="Center">
+                        <Border Background="#E62117" CornerRadius="4" Width="22" Height="16" VerticalAlignment="Center">
+                          <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="8" Foreground="White"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="YouTube video" FontSize="13" Margin="8,0,0,0" Foreground="#C9D6EE"
+                                   VerticalAlignment="Center"/>
+                        <Border Background="#16336B" CornerRadius="5" Padding="8,3" Margin="14,0,0,0">
+                          <TextBlock Text="Thumbnail match" FontSize="11" FontWeight="SemiBold" Foreground="#9CC2FF"/>
+                        </Border>
+                      </StackPanel>
                     </StackPanel>
                   </Grid>
                 </Border>
