@@ -235,6 +235,7 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private static string Normalize(string value)
     {
+        value = Regex.Replace(value, @"^\s*\d{1,4}\s*[-_.)]+\s*", "");
         value = Regex.Replace(value, @"\[[^\]]*\]|\([^)]*\)", " ");
         value = Regex.Replace(value, @"[^\p{L}\p{N}]+", " ").Trim().ToLowerInvariant();
         return Regex.Replace(value, @"\s+", " ");
