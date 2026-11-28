@@ -140,7 +140,6 @@
   <sys:String x:Key="S.BackupMerge">Merge with existing data (keep current settings)</sys:String>
   <sys:String x:Key="S.BackupReplace">Replace existing application data</sys:String>
   <sys:String x:Key="S.BackupDestination">Destination folder for restored downloads</sys:String>
-  <sys:String x:Key="S.Browse">Browse...</sys:String>
   <sys:String x:Key="S.BackupRestore">Restore backup</sys:String>
   <sys:String x:Key="S.Close">Close</sys:String>
   <sys:String x:Key="S.BackupSaveTitle">Save El3Almey backup</sys:String>
