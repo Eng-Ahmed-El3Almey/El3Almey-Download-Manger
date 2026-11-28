@@ -49,6 +49,7 @@ public partial class ThumbnailEmbedderView : UserControl
     private bool _isPlaylistMode = true;
     private string? _singleFilePath;
     private YoutubeCatalog? _previewCatalog;
+    private string _previewUrl = "";
 
     public ThumbnailEmbedderView()
     {
@@ -95,6 +96,9 @@ public partial class ThumbnailEmbedderView : UserControl
             return;
         }
         _singleFilePath = dialog.FileName;
+        _previewCatalog = null;
+        _previewUrl = "";
+        SingleYoutubeCard.Visibility = Visibility.Collapsed;
         SingleFileNameText.Text = Path.GetFileName(dialog.FileName);
         SingleFileTypeText.Text = AudioExtensions.Contains(ext) ? "AUDIO FILE" : "VIDEO FILE";
         var info = new FileInfo(dialog.FileName);
@@ -113,6 +117,7 @@ public partial class ThumbnailEmbedderView : UserControl
             if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
             SetStatus("Loading YouTube information...");
             _previewCatalog = await ReadYoutubeEntriesAsync(ytDlp, url, CancellationToken.None);
+            _previewUrl = url;
             if (_isPlaylistMode != _previewCatalog.IsPlaylist)
                 throw new InvalidOperationException(_isPlaylistMode ? "The URL is a single video. Enter a YouTube playlist URL." : "The URL is a playlist. Single File mode requires one video URL.");
             if (_previewCatalog.Entries.Count == 0) throw new InvalidOperationException("No available media entries were found in this YouTube URL.");
@@ -153,17 +158,6 @@ public partial class ThumbnailEmbedderView : UserControl
         _outputFolderManuallyChanged = true;
     }
 
-    private void MediaType_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (MediaTypeBox == null) return;
-        if (_files.Count > 0) ApplyMediaFilter();
-        if (_outputFolderManuallyChanged || OutputFolderBox == null) return;
-        string library = MediaTypeBox.SelectedIndex == 2
-            ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
-            : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
-        OutputFolderBox.Text = Path.Combine(library, "El3Almey Download Manager Thumbnail");
-    }
-
     private void BrowseFolder(TextBox target)
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog();
@@ -180,14 +174,8 @@ public partial class ThumbnailEmbedderView : UserControl
 
     private bool IsVisibleForMediaType(ThumbnailMediaFile file)
     {
-        bool isVideo = VideoExtensions.Contains(Path.GetExtension(file.FilePath));
-        bool isAudio = AudioExtensions.Contains(Path.GetExtension(file.FilePath));
-        return MediaTypeBox == null || (MediaTypeBox.SelectedIndex switch
-        {
-            1 => isVideo,
-            2 => isAudio,
-            _ => isVideo || isAudio
-        });
+        string extension = Path.GetExtension(file.FilePath);
+        return VideoExtensions.Contains(extension) || AudioExtensions.Contains(extension);
     }
 
     private void ApplyMediaFilter()
@@ -202,7 +190,7 @@ public partial class ThumbnailEmbedderView : UserControl
         int total = visibleFiles.Count;
         int selected = visibleFiles.Count(file => file.IsSelected);
         CountText.Text = $"{total} media files  •  {selected} selected / {total}";
-        ProcessButton.IsEnabled = total > 0 && !_isProcessing;
+        ProcessButton.IsEnabled = !_isProcessing && (_isPlaylistMode ? total > 0 : !string.IsNullOrWhiteSpace(_singleFilePath));
     }
 
     private void Scan_Click(object sender, RoutedEventArgs e)
@@ -218,9 +206,6 @@ public partial class ThumbnailEmbedderView : UserControl
             _files.Clear();
             foreach (var file in Directory.EnumerateFiles(SourceFolderBox.Text, "*", SearchOption.TopDirectoryOnly)
                          .Where(f => (VideoExtensions.Contains(Path.GetExtension(f)) || AudioExtensions.Contains(Path.GetExtension(f)))
-                             && (MediaTypeBox.SelectedIndex == 0
-                                 || (MediaTypeBox.SelectedIndex == 1 && VideoExtensions.Contains(Path.GetExtension(f)))
-                                 || (MediaTypeBox.SelectedIndex == 2 && AudioExtensions.Contains(Path.GetExtension(f))))
                              && !IsInsideFolder(f, OutputFolderBox.Text)
                              && !Path.GetExtension(f).Equals(".m3u", StringComparison.OrdinalIgnoreCase)
                              && !Path.GetExtension(f).Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
@@ -268,7 +253,9 @@ public partial class ThumbnailEmbedderView : UserControl
             if (!File.Exists(ytDlp)) throw new FileNotFoundException("yt-dlp.exe was not found. Start the main application once so its tools can be prepared.", ytDlp);
             if (!File.Exists(ffmpeg)) throw new FileNotFoundException("FFmpeg was not found. Check the application tool setup or Settings.");
 
-            var catalog = _previewCatalog ?? await ReadYoutubeEntriesAsync(ytDlp, url, token);
+            var catalog = _previewCatalog != null && string.Equals(_previewUrl, url, StringComparison.Ordinal)
+                ? _previewCatalog
+                : await ReadYoutubeEntriesAsync(ytDlp, url, token);
             if (_isPlaylistMode != catalog.IsPlaylist) throw new InvalidOperationException(_isPlaylistMode ? "Playlist mode requires a YouTube playlist URL." : "Single File mode requires a single YouTube video URL.");
             var entries = catalog.Entries;
             if (entries.Count == 0) throw new InvalidOperationException("No video entries were returned by YouTube.");
@@ -339,7 +326,7 @@ public partial class ThumbnailEmbedderView : UserControl
             WorkProgress.IsIndeterminate = false;
             CancelButton.Visibility = Visibility.Collapsed;
             ScanButton.IsEnabled = true;
-            ProcessButton.IsEnabled = _files.Count > 0;
+            ProcessButton.IsEnabled = _isPlaylistMode ? _files.Count > 0 : !string.IsNullOrWhiteSpace(_singleFilePath);
         }
     }
 
