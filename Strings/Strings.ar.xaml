@@ -39,6 +39,8 @@
   <sys:String x:Key="S.CustomNamePlaylistHint">اكتب الاسم الذي تريد استخدامه لقائمة التشغيل ومجلدها.</sys:String>
   <sys:String x:Key="S.PlaylistHint">خيارات قائمة التشغيل تُفعَّل عند اكتشاف رابط قائمة تشغيل.</sys:String>
   <sys:String x:Key="S.Cancel">إلغاء</sys:String>
+  <sys:String x:Key="S.EmbedVideoThumbnail">تضمين صورة الفيديو المصغّرة من YouTube</sys:String>
+  <sys:String x:Key="S.EmbedVideoThumbnailDesc">استخدام الصورة الأصلية من YouTube كغلاف للفيديو، ولكل فيديو في قائمة التشغيل صورته الخاصة.</sys:String>
   <sys:String x:Key="S.AddToQueue">إضافة إلى الطابور</sys:String>
   <sys:String x:Key="S.DownloadNow">تحميل الآن</sys:String>
   <sys:String x:Key="S.QualityPreview">معاينة الجودة</sys:String>
