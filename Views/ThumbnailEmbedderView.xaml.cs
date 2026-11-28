@@ -198,7 +198,7 @@ public partial class ThumbnailEmbedderView : UserControl
         int total = visibleFiles.Count;
         int selected = visibleFiles.Count(file => file.IsSelected);
         CountText.Text = $"{total} media files  •  {selected} selected / {total}";
-        ProcessButton.IsEnabled = !_isProcessing && (_isPlaylistMode ? total > 0 : !string.IsNullOrWhiteSpace(_singleFilePath));
+        ProcessButton.IsEnabled = !_isProcessing && (_isPlaylistMode ? selected > 0 : !string.IsNullOrWhiteSpace(_singleFilePath));
     }
 
     private void Scan_Click(object sender, RoutedEventArgs e)
