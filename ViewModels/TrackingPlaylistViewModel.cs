@@ -79,6 +79,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanCheck));
         OnPropertyChanged(nameof(CanCheckAll));
+        OnPropertyChanged(nameof(CanDownloadAll));
     }
     public string LastCheckedText => SelectedPlaylist?.LastCheckedAt?.ToString("g") ?? (Loc.Language == "ar" ? "لم يتم الفحص بعد" : "Never checked");
 
