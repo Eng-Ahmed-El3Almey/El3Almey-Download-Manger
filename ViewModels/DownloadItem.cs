@@ -12,38 +12,86 @@ public partial class DownloadItem : ObservableObject
     public string Url { get; set; } = "";
     public string VideoId { get; set; } = "";
     public bool IsAudio { get; set; }
+    public bool IsSubtitleOnly { get; set; }
+    public string SubtitleFormats { get; set; } = "VTT";
     public int Height { get; set; } = 1080;
     public int Kbps { get; set; } = 192;
     public string Format { get; set; } = "MP4";
+    public TimeSpan? Duration { get; set; }
     public string AudioTrackLanguage { get; set; } = "default";
     public string SubtitleTrackLanguage { get; set; } = "none";
+    [ObservableProperty] private string _downloadedSubtitleLanguages = "";
     public bool AddThumbnail { get; set; }
     public bool IncludeChapters { get; set; }
     public string OutputFolder { get; set; } = "";
     public string FileBaseName { get; set; } = "";
     public string PlaylistGroupId { get; set; } = "";
+    public string PlaylistUrl { get; set; } = "";
     public string PlaylistTitle { get; set; } = "";
     public int PlaylistIndex { get; set; }
     public int PlaylistCount { get; set; }
     public bool IsPlaylist => !string.IsNullOrWhiteSpace(PlaylistGroupId);
     public bool IsPlaylistRepresentative => IsPlaylist && PlaylistIndex == 1;
     public bool CanOpenPlaylist => IsPlaylistRepresentative;
+    public bool CanTrackPlaylist => IsPlaylistRepresentative;
     public bool CanShowPrimaryAction => IsPlaylistRepresentative ? PlaylistCompletedCount < PlaylistCount : Status != DownloadStatus.Failed;
+    public bool CanOpenFolder => Status != DownloadStatus.Failed && (!string.IsNullOrWhiteSpace(OutputFolder) || !string.IsNullOrWhiteSpace(FilePath));
     public string PlaylistTotalSizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? $"Total {Fmt.Bytes(PlaylistTotalBytes)}" : "";
     public long PlaylistTotalBytes { get; private set; }
+    public TimeSpan? PlaylistTotalDuration { get; private set; }
+    public int PlaylistFileCount { get; private set; }
+    public string HoverInfo
+    {
+        get
+        {
+            string title = DisplayTitle;
+            long bytes = IsPlaylistRepresentative ? PlaylistTotalBytes : TotalBytes;
+            TimeSpan? duration = IsPlaylistRepresentative ? PlaylistTotalDuration : Duration;
+            string quality = IsSubtitleOnly ? $"Subtitles only • {SubtitleFormats}" : IsAudio ? $"{Format} • {Kbps} kbps" : $"{Format} • {Height}p";
+            string path = IsPlaylistRepresentative ? OutputFolder : GetDisplayPath();
+            var lines = new List<string> { $"Title: {title}", $"Size: {(bytes > 0 ? Fmt.Bytes(bytes) : "—")}",
+                $"Duration: {(duration.HasValue ? Fmt.Duration(duration) : "—")}", $"Quality: {quality}", $"Path: {path}" };
+            if (IsPlaylistRepresentative) lines.Add($"File Count: {PlaylistFileCount}");
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    string GetDisplayPath()
+    {
+        if (!string.IsNullOrWhiteSpace(FilePath)) return FilePath;
+        string extension = (Format ?? "").Trim().TrimStart('.').ToLowerInvariant();
+        string name = string.IsNullOrWhiteSpace(FileBaseName) ? Title : FileBaseName;
+        return string.IsNullOrWhiteSpace(OutputFolder) ? name : Path.Combine(OutputFolder, name + (extension.Length > 0 ? "." + extension : ""));
+    }
     public string DisplayTitle => IsPlaylistRepresentative ? PlaylistTitle : (IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title);
     public string PlaylistVideoDisplayTitle => IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title;
-    public string DisplayDetails => IsPlaylistRepresentative ? $"Playlist • {PlaylistCount} videos • {Details}" : (IsPlaylist && !string.Equals(FileBaseName, Title, StringComparison.Ordinal) ? $"{Details} • {FileBaseName}" : Details);
+    public string SubtitleLanguagesText => string.IsNullOrWhiteSpace(DownloadedSubtitleLanguages)
+        ? ""
+        : "Subtitles: " + string.Join(", ", DownloadedSubtitleLanguages.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase));
+    public string DisplayDetails
+    {
+        get
+        {
+            string details = IsPlaylistRepresentative ? $"Playlist • {PlaylistCount} videos • {Details}"
+                : (IsPlaylist && !string.Equals(FileBaseName, Title, StringComparison.Ordinal) ? $"{Details} • {FileBaseName}" : Details);
+            if (!string.IsNullOrWhiteSpace(SubtitleLanguagesText))
+                details = string.IsNullOrWhiteSpace(details) ? SubtitleLanguagesText : $"{details} • {SubtitleLanguagesText}";
+            return details;
+        }
+    }
     double _displayProgress;
     string _displayStatusText = "";
     bool _playlistHasActiveDownloads;
     Brush _displayStatusFg = B("#4A9BFF");
+    Brush _displayStatusBg = B("#14325F");
     public double DisplayProgress => IsPlaylistRepresentative ? _displayProgress : Progress;
     public string DisplayProgressText => IsPlaylistRepresentative ? $"{DisplayProgress:0}% • {PlaylistCompletedCount}/{PlaylistCount}" : ProgressText;
     public int PlaylistCompletedCount { get; private set; }
     public int PlaylistFailedCount { get; private set; }
     public string DisplayStatusText => IsPlaylistRepresentative ? _displayStatusText : StatusText;
     public Brush DisplayStatusFg => IsPlaylistRepresentative ? _displayStatusFg : StatusFg;
+    public Brush DisplayStatusBg => IsPlaylistRepresentative ? _displayStatusBg : StatusBg;
+    public bool CanRetryAction => CanRetry || CanRetryPlaylist;
 
     public void UpdatePlaylistSummary(IReadOnlyCollection<DownloadItem> children)
     {
@@ -53,6 +101,8 @@ public partial class DownloadItem : ObservableObject
         PlaylistCompletedCount = children.Count(x => x.Status == DownloadStatus.Completed);
         PlaylistFailedCount = children.Count(x => x.Status == DownloadStatus.Failed);
         PlaylistTotalBytes = children.Sum(x => Math.Max(0, x.TotalBytes));
+        PlaylistTotalDuration = children.Any(x => x.Duration.HasValue) ? TimeSpan.FromSeconds(children.Sum(x => x.Duration?.TotalSeconds ?? 0)) : null;
+        PlaylistFileCount = children.Count;
         _displayStatusText = children.All(x => x.Status == DownloadStatus.Completed) ? Loc.T("S.St.Completed")
             : children.Any(x => x.Status == DownloadStatus.Downloading) ? Loc.T("S.St.Downloading")
             : children.Any(x => x.Status == DownloadStatus.Failed) ? Loc.T("S.St.Failed")
@@ -62,10 +112,14 @@ public partial class DownloadItem : ObservableObject
             : children.Any(x => x.Status == DownloadStatus.Downloading) ? B("#4A9BFF")
             : children.Any(x => x.Status == DownloadStatus.Failed) ? B("#FF5468")
             : children.Any(x => x.Status == DownloadStatus.Queued) ? B("#A78BFA") : B("#F5A524");
+        _displayStatusBg = children.All(x => x.Status == DownloadStatus.Completed) ? B("#0F3A2A")
+            : children.Any(x => x.Status == DownloadStatus.Downloading) ? B("#14325F")
+            : children.Any(x => x.Status == DownloadStatus.Failed) ? B("#431A25")
+            : children.Any(x => x.Status == DownloadStatus.Queued) ? B("#2A1F57") : B("#3D2A10");
         OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText));
         OnPropertyChanged(nameof(DisplayStatusText)); OnPropertyChanged(nameof(DisplayStatusFg));
-        OnPropertyChanged(nameof(PlaylistTotalSizeText)); OnPropertyChanged(nameof(HistorySizeText)); OnPropertyChanged(nameof(CanOpenPlaylist));
-        OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip));
+        OnPropertyChanged(nameof(PlaylistTotalSizeText)); OnPropertyChanged(nameof(HistorySizeText)); OnPropertyChanged(nameof(CanOpenPlaylist)); OnPropertyChanged(nameof(HoverInfo));
+        OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip));
     }
     public bool WantsStart { get; set; }
     public DateTime AddedAt { get; set; } = DateTime.Now;
@@ -89,7 +143,6 @@ public partial class DownloadItem : ObservableObject
     public string TotalSizeText => TotalBytes <= 0 ? "—" : Fmt.Bytes(TotalBytes);
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
-    public bool CanOpenFolder => Status != DownloadStatus.Failed;
     public bool IsCompleted => Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
@@ -140,15 +193,22 @@ public partial class DownloadItem : ObservableObject
 
     public void RefreshLanguage() => OnPropertyChanged(nameof(StatusText));
 
-    partial void OnTitleChanged(string value) { OnPropertyChanged(nameof(DisplayTitle)); OnPropertyChanged(nameof(PlaylistVideoDisplayTitle)); }
+    partial void OnTitleChanged(string value) { OnPropertyChanged(nameof(DisplayTitle)); OnPropertyChanged(nameof(PlaylistVideoDisplayTitle)); OnPropertyChanged(nameof(HoverInfo)); }
     partial void OnDetailsChanged(string value) => OnPropertyChanged(nameof(DisplayDetails));
+    partial void OnDownloadedSubtitleLanguagesChanged(string value)
+    {
+        OnPropertyChanged(nameof(SubtitleLanguagesText));
+        OnPropertyChanged(nameof(DisplayDetails));
+        OnPropertyChanged(nameof(HoverInfo));
+    }
+    partial void OnFilePathChanged(string value) => OnPropertyChanged(nameof(HoverInfo));
     partial void OnStatusChanged(DownloadStatus value)
     {
         foreach (var n in new[] { nameof(StatusText), nameof(StatusFg), nameof(StatusBg), nameof(PrimaryIcon),
-                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanShowPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(PrimaryActionTooltip) })
+                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanRetryAction), nameof(CanShowPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(DisplayStatusBg), nameof(PrimaryActionTooltip) })
             OnPropertyChanged(n);
     }
     partial void OnProgressChanged(double value) { OnPropertyChanged(nameof(ProgressText)); OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText)); }
-    partial void OnTotalBytesChanged(long value) { OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(TotalSizeText)); }
+    partial void OnTotalBytesChanged(long value) { OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(TotalSizeText)); OnPropertyChanged(nameof(HoverInfo)); }
     partial void OnFinishedAtChanged(DateTime? value) => OnPropertyChanged(nameof(DateText));
 }

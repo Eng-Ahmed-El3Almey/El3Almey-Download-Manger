@@ -210,6 +210,13 @@
                     <TextBlock Text="Prefix filenames with their playlist order." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
                   </StackPanel>
                 </CheckBox>
+                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
+                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding EnableCustomNaming}">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource S.EnableCustomNaming}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource S.CustomNamingDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </CheckBox>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -324,9 +331,9 @@
           <StackPanel Grid.Column="1" Margin="8,0,0,0">
             <DockPanel LastChildFill="False">
               <StackPanel><TextBlock Text="Media, subtitles &amp; metadata" Style="{StaticResource SectionTitle}"/><TextBlock Text="Choose what information and artwork is stored inside downloaded files." Style="{StaticResource SectionSubtitle}"/></StackPanel>
-              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
+              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="MORE OPTIONS LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
             </DockPanel>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Embed video thumbnail" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Save the YouTube thumbnail inside the downloaded media file." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding AddThumbnailToVideo}"><StackPanel><TextBlock Text="{DynamicResource S.EmbedVideoThumbnail}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource S.EmbedVideoThumbnailDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Embed video metadata" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Include title, uploader, description and upload date when supported." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Download subtitles automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Download available manual and auto-generated subtitles." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <TextBlock Text="Preferred subtitle languages" Style="{StaticResource Label}" Margin="0,10,0,6"/>
@@ -390,6 +397,28 @@
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Minimize to system tray" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Keep the app running near the Windows clock when minimized or closed." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Confirm before exiting during active downloads" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Prevent accidentally closing the app while downloads are running." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Check for application updates automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Let the app notify you when a newer version is available." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Tracking playlist updates -->
+      <Border Style="{StaticResource SectionCard}">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#193D61" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" Foreground="#83C5FF" FontSize="19"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <TextBlock Text="Tracking playlist updates" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Automatically check your tracked playlists for newly published videos." Style="{StaticResource SectionSubtitle}"/>
+            <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding AutoCheckTrackedPlaylists}">
+              <StackPanel>
+                <TextBlock Text="Check tracked playlists automatically" FontSize="13" FontWeight="SemiBold"/>
+                <TextBlock Text="The app checks all saved playlists while it is running. You can still check them manually at any time." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </CheckBox>
+            <TextBlock Text="Check interval" Style="{StaticResource Label}" Margin="0,12,0,7"/>
+            <ComboBox ItemsSource="{Binding TrackingIntervals}" SelectedItem="{Binding TrackingCheckInterval}" Style="{StaticResource SettingCombo}" IsEnabled="{Binding AutoCheckTrackedPlaylists}"/>
           </StackPanel>
         </Grid>
       </Border>

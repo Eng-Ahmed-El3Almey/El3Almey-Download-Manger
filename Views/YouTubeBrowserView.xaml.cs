@@ -11,6 +11,8 @@ public partial class YouTubeBrowserView : UserControl
     private bool _initialized;
     private string _currentUrl = "https://www.youtube.com/";
     public event Action<string>? DownloadRequested;
+    public event Action<bool>? FullScreenChanged;
+    private bool _isFullScreen;
 
     public YouTubeBrowserView()
     {
@@ -32,6 +34,18 @@ public partial class YouTubeBrowserView : UserControl
             var options = new CoreWebView2EnvironmentOptions();
             var environment = await CoreWebView2Environment.CreateAsync(null, profilePath, options);
             await Browser.EnsureCoreWebView2Async(environment);
+            Browser.CoreWebView2.ContainsFullScreenElementChanged += (_, _) =>
+            {
+                bool isFullScreen = Browser.CoreWebView2.ContainsFullScreenElement;
+                if (_isFullScreen == isFullScreen) return;
+                _isFullScreen = isFullScreen;
+                Dispatcher.Invoke(() =>
+                {
+                    BrowserToolbar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+                    BrowserSurface.CornerRadius = isFullScreen ? new CornerRadius(0) : new CornerRadius(10);
+                    FullScreenChanged?.Invoke(isFullScreen);
+                });
+            };
             Browser.CoreWebView2.NavigationStarting += (_, args) =>
             {
                 _currentUrl = args.Uri;
@@ -54,9 +68,9 @@ public partial class YouTubeBrowserView : UserControl
         catch (Exception ex)
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
-            MessageBox.Show(Window.GetWindow(this),
+            ThemedMessageDialog.Show(Window.GetWindow(this), "YouTube Browser",
                 "YouTube Browser could not be initialized. Make sure Microsoft Edge WebView2 Runtime is installed.\n\n" + ex.Message,
-                "YouTube Browser", MessageBoxButton.OK, MessageBoxImage.Error);
+                ThemedDialogKind.Error);
         }
     }
 

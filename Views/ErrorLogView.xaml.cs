@@ -11,6 +11,7 @@ public partial class ErrorLogView : UserControl
 {
     private readonly ObservableCollection<ErrorLogEntry> _allEntries = new();
     private string? _selectedLogPath;
+    private string _activeFilter = "All";
 
     public ErrorLogView()
     {
@@ -60,8 +61,8 @@ public partial class ErrorLogView : UserControl
         }
 
         CountText.Text = _allEntries.Count.ToString();
-        FilesText.Text = fileCount.ToString();
-        LatestText.Text = _allEntries.Count == 0 ? "—" : _allEntries[^1].TimeText;
+        DownloadCountText.Text = _allEntries.Count(e => e.SourceName.Equals("download-errors.log", StringComparison.OrdinalIgnoreCase)).ToString();
+        CrashCountText.Text = _allEntries.Count(e => e.SourceName.Equals("crash.log", StringComparison.OrdinalIgnoreCase)).ToString();
         ApplyFilter();
         if (EntriesList.Items.Count > 0) EntriesList.SelectedIndex = 0;
         else ShowEmpty();
@@ -125,6 +126,13 @@ public partial class ErrorLogView : UserControl
 
     private static string MakeFriendly(string text)
     {
+        if (text.Contains("Private video", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Sign in", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("cookies-from-browser", StringComparison.OrdinalIgnoreCase))
+            return "YouTube requires an authenticated session to access this video. Sign in to the account that has permission to watch it, then retry. If it is a private video, your account must be approved by its owner.";
+        if (text.Contains("Video unavailable", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("This video is private", StringComparison.OrdinalIgnoreCase))
+            return "This video is private or unavailable to the current YouTube account. Check access permissions before retrying.";
         if (text.Contains("No space left on device", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Errno 28", StringComparison.OrdinalIgnoreCase))
             return "The destination drive is out of free space. Free up storage, then retry the download.";
@@ -143,11 +151,16 @@ public partial class ErrorLogView : UserControl
     private void ApplyFilter()
     {
         var query = FilterBox.Text.Trim();
-        var filtered = _allEntries.Where(e => string.IsNullOrWhiteSpace(query)
-            || (e.Title + " " + e.Summary + " " + e.SourceName + " " + e.Details)
-                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        var filtered = _allEntries.Where(e =>
+            (_activeFilter == "All"
+                || (_activeFilter == "Downloads" && e.SourceName.Equals("download-errors.log", StringComparison.OrdinalIgnoreCase))
+                || (_activeFilter == "Crashes" && e.SourceName.Equals("crash.log", StringComparison.OrdinalIgnoreCase)))
+            && (string.IsNullOrWhiteSpace(query)
+                || (e.Title + " " + e.Summary + " " + e.SourceName + " " + e.Details)
+                    .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
         EntriesList.ItemsSource = filtered;
-        CountText.Text = filtered.Count.ToString();
+        if (filtered.Count == 0)
+            ShowEmpty();
     }
 
     private void ShowEmpty()
@@ -162,6 +175,97 @@ public partial class ErrorLogView : UserControl
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => Refresh();
     private void FilterBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void FilterAll_Click(object sender, RoutedEventArgs e) => SetFilter("All");
+    private void FilterDownloads_Click(object sender, RoutedEventArgs e) => SetFilter("Downloads");
+    private void FilterCrashes_Click(object sender, RoutedEventArgs e) => SetFilter("Crashes");
+
+    private void DeleteSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (EntriesList.SelectedItem is not ErrorLogEntry entry)
+        {
+            ThemedMessageDialog.Show(Window.GetWindow(this), "Delete Error", "Select an error entry first.");
+            return;
+        }
+
+        var dialog = new ThemedConfirmDialog(
+            "Confirm Delete",
+            "Delete this log entry? This action cannot be undone.")
+        { Owner = Window.GetWindow(this) };
+
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            var content = File.ReadAllText(entry.LogPath);
+            var blocks = SplitEntries(content).ToList();
+            var index = blocks.FindIndex(block => string.Equals(block.Trim(), entry.Details.Trim(), StringComparison.Ordinal));
+            if (index < 0)
+            {
+                ThemedMessageDialog.Show(Window.GetWindow(this), "Delete Error",
+                    "The selected entry could not be found in the source log. Refresh the list and try again.", ThemedDialogKind.Warning);
+                return;
+            }
+
+            blocks.RemoveAt(index);
+            var delimiter = content.Replace("\r\n", "\n").Contains("\n---\n", StringComparison.Ordinal)
+                ? Environment.NewLine + "---" + Environment.NewLine
+                : Environment.NewLine;
+            File.WriteAllText(entry.LogPath, string.Join(delimiter, blocks));
+            Refresh();
+        }
+        catch (Exception ex)
+        {
+            ThemedMessageDialog.Show(Window.GetWindow(this), "Delete Error",
+                $"Could not delete the selected entry.\n\n{ex.Message}", ThemedDialogKind.Error);
+        }
+    }
+
+    private void DeleteAll_Click(object sender, RoutedEventArgs e)
+    {
+        var result = ThemedMessageDialog.Show(
+            Window.GetWindow(this),
+            "Confirm Delete All",
+            "Delete all entries from the application log files?\n\nThis clears download errors, crash reports and other supported logs. This action cannot be undone.",
+            ThemedDialogKind.Warning,
+            ThemedDialogButtons.YesNo);
+
+        if (result != true) return;
+
+        var logDirectory = Path.Combine(SettingsStore.DataDir, "logs");
+        var candidates = new[]
+        {
+            Path.Combine(logDirectory, "download-errors.log"),
+            Path.Combine(SettingsStore.DataDir, "crash.log"),
+            Path.Combine(SettingsStore.DataDir, "download-manager.log"),
+            Path.Combine(SettingsStore.DataDir, "tool-preparation.log")
+        };
+
+        var failures = new List<string>();
+        foreach (var path in candidates)
+        {
+            if (!File.Exists(path)) continue;
+            try { File.WriteAllText(path, string.Empty); }
+            catch (Exception ex) { failures.Add($"{Path.GetFileName(path)}: {ex.Message}"); }
+        }
+
+        Refresh();
+        if (failures.Count > 0)
+            ThemedMessageDialog.Show(Window.GetWindow(this), "Delete All",
+                "Some log files could not be cleared:\n\n" + string.Join("\n", failures), ThemedDialogKind.Warning);
+    }
+
+    private void SetFilter(string filter)
+    {
+        _activeFilter = filter;
+        var active = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(43, 91, 148));
+        var inactive = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(20, 36, 61));
+        FilterAllButton.Background = filter == "All" ? active : inactive;
+        FilterDownloadsButton.Background = filter == "Downloads" ? active : inactive;
+        FilterCrashesButton.Background = filter == "Crashes" ? active : inactive;
+        ApplyFilter();
+        if (EntriesList.Items.Count > 0) EntriesList.SelectedIndex = 0;
+    }
 
     private void EntriesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -1,0 +1,144 @@
+<Window x:Class="El3Almey.Wpf.Views.BackupTransferWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Backup &amp; Transfer" Width="900" Height="730" MinWidth="760" MinHeight="660"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize" WindowStyle="None"
+        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextMain}">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="44"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Application-matched title bar -->
+    <Grid x:Name="TitleBar" Background="{StaticResource WindowBg}" MouseLeftButtonDown="TitleBar_MouseDown">
+      <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1"/>
+      <Grid Margin="16,0,6,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="26" Height="26" CornerRadius="7">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#2B8CFF" Offset="0"/><GradientStop Color="#1B4FD8" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" FontSize="13" Foreground="White"/>
+          </Border>
+          <TextBlock Text="El3Almey Download Manager" FontSize="13" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock Text="Backup &amp; Transfer" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="10,1,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button Style="{StaticResource WindowControlBtn}" Click="Minimize_Click"><TextBlock Style="{StaticResource Icon}" Text="&#xE921;" FontSize="11"/></Button>
+          <Button x:Name="MaximizeButton" Style="{StaticResource WindowControlBtn}" Click="Maximize_Click"><TextBlock x:Name="MaximizeGlyph" Style="{StaticResource Icon}" Text="&#xE922;" FontSize="11"/></Button>
+          <Button Style="{StaticResource CloseWinBtn}" Click="Close_Click"><TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="11"/></Button>
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <!-- Dialog heading -->
+    <StackPanel Grid.Row="1" Margin="26,20,26,16">
+      <TextBlock Text="{DynamicResource S.BackupTitle}" FontSize="24" FontWeight="Bold"/>
+      <TextBlock Text="{DynamicResource S.BackupSubtitle}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <!-- Export and import panels -->
+    <Grid Grid.Row="2" Margin="26,0,26,16">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="14" Padding="20">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+              <Border Width="34" Height="34" CornerRadius="9" Background="#173B70">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" FontSize="17" Foreground="#75B4FF"/>
+              </Border>
+              <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource S.BackupExport}" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="Create a portable backup" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource S.BackupExportHint}" Foreground="{StaticResource TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Margin="0,2,0,8">
+            <CheckBox x:Name="SettingsCheck" IsChecked="True" Content="{DynamicResource S.BackupSettings}" Margin="0,7"/>
+            <CheckBox x:Name="DatabaseCheck" IsChecked="True" Content="{DynamicResource S.BackupDatabase}" Margin="0,7"/>
+            <CheckBox x:Name="TrackingCheck" IsChecked="True" Content="{DynamicResource S.BackupTracking}" Margin="0,7"/>
+            <CheckBox x:Name="PartialCheck" IsChecked="True" Content="{DynamicResource S.BackupPartial}" Margin="0,7"/>
+            <CheckBox x:Name="LogsCheck" IsChecked="True" Content="{DynamicResource S.BackupLogs}" Margin="0,7"/>
+          </StackPanel>
+
+          <Button Grid.Row="2" Style="{StaticResource PrimaryBtn}" Height="46" Click="Export_Click">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" Margin="0,0,9,0"/>
+              <TextBlock Text="{DynamicResource S.BackupCreate}"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="14" Padding="20">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+              <Border Width="34" Height="34" CornerRadius="9" Background="#173B70">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;" FontSize="17" Foreground="#75B4FF"/>
+              </Border>
+              <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource S.BackupImport}" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="Move your backup to this device" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource S.BackupImportHint}" Foreground="{StaticResource TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Margin="0,2,0,8">
+            <TextBlock Text="IMPORT MODE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,7"/>
+            <Border Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,0,8">
+              <RadioButton x:Name="MergeRadio" GroupName="ImportMode" Style="{StaticResource QualityRadio}" IsChecked="True" Content="{DynamicResource S.BackupMerge}" HorizontalAlignment="Stretch"/>
+            </Border>
+            <Border Background="{StaticResource InputBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="9" Padding="3">
+              <RadioButton x:Name="ReplaceRadio" GroupName="ImportMode" Style="{StaticResource QualityRadio}" Content="{DynamicResource S.BackupReplace}" HorizontalAlignment="Stretch"/>
+            </Border>
+            <TextBlock Text="{DynamicResource S.BackupDestination}" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,14,0,7"/>
+            <TextBox x:Name="DestinationBox" Height="40" VerticalContentAlignment="Center" Padding="11,0"
+                     Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}"
+                     BorderBrush="{StaticResource CardBorder}" CaretBrush="White"/>
+            <Button Style="{StaticResource GhostBtn}" Height="38" Margin="0,8,0,0" Click="BrowseFolder_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" Margin="0,0,8,0"/>
+                <TextBlock Text="{DynamicResource S.Browse}"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <Button Grid.Row="2" Style="{StaticResource PrimaryBtn}" Height="46" Click="Import_Click">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;" Margin="0,0,9,0"/>
+              <TextBlock Text="{DynamicResource S.BackupRestore}"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Status and actions -->
+    <Grid Grid.Row="3" Margin="26,0,26,18">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="StatusText" Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" MaxHeight="34"/>
+        <ProgressBar x:Name="Progress" Height="4" Margin="0,7,18,0" IsIndeterminate="False" Visibility="Collapsed"/>
+      </StackPanel>
+      <Button Grid.Column="1" Style="{StaticResource GhostBtn}" Width="104" Height="40" Click="Close_Click" Content="{DynamicResource S.Close}"/>
+    </Grid>
+  </Grid>
+</Window>

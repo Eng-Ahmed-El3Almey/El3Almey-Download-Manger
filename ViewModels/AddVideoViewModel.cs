@@ -55,7 +55,7 @@ public partial class AddVideoViewModel : ObservableObject
     string _lastUrl = "";
     CancellationTokenSource? _cts;
 
-    public Action? Done { get; set; }                  // go to the Downloads screen
+    public Action? Done { get; set; }
     public Func<string?>? PickFolder { get; set; }
     // true = download with a new name, false = skip, null = cancel the whole action
     public Func<string, bool?>? DuplicateFilePrompt { get; set; }
@@ -73,6 +73,12 @@ public partial class AddVideoViewModel : ObservableObject
     public ObservableCollection<MediaTrackOption> AutoTranslatedSubtitleTracks { get; } = new();
     public ObservableCollection<string> VideoFormats { get; } = new() { "MP4", "MKV" };
     public ObservableCollection<string> AudioFormats { get; } = new() { "MP3", "M4A" };
+    public ObservableCollection<SubtitleFormatOption> SubtitleFormats { get; } = new()
+    {
+        new() { Format = "SRT", IsSelected = true }, new() { Format = "VTT" }, new() { Format = "ASS" }
+    };
+
+    [ObservableProperty] private bool _isSubtitleOnly;
 
     [ObservableProperty] private string _selectedVideoFormat = "MP4";
     [ObservableProperty] private string _selectedAudioFormat = "MP3";
@@ -103,9 +109,15 @@ public partial class AddVideoViewModel : ObservableObject
     [ObservableProperty] private bool _createM3U;
     [ObservableProperty] private bool _includeChapters;
     [ObservableProperty] private bool _addThumbnail;
+    [ObservableProperty] private bool _trackPlaylistEnabled;
+    [ObservableProperty] private bool _useCustomName;
+    [ObservableProperty] private string _customName = "";
     [ObservableProperty] private bool _allSelected = true;
     [ObservableProperty] private int _selectedEntries;
 
+    public bool IsCustomNamingAvailable => SettingsStore.Current.EnableCustomNaming;
+    public string CustomNameLabel => Loc.T(IsPlaylistMode ? "S.CustomNamePlaylist" : "S.CustomNameFile");
+    public string CustomNameHint => Loc.T(IsPlaylistMode ? "S.CustomNamePlaylistHint" : "S.CustomNameFileHint");
     public bool IsLoading => State == LinkState.Loading;
     public bool HasError => State == LinkState.Error;
     public bool IsVideoMode => State == LinkState.Video;
@@ -113,11 +125,16 @@ public partial class AddVideoViewModel : ObservableObject
     public bool IsSingleVideoMode => IsVideoMode && !IsPlaylistMode;
     public bool HasContent => IsVideoMode || IsPlaylistMode;
     public bool IsVideo { get => !IsAudio; set { if (value) IsAudio = false; } }
+    public bool IsMediaDownload { get => !IsSubtitleOnly; set => IsSubtitleOnly = !value; }
+    public bool HasSelectedSubtitles => OriginalSubtitleTracks.Any(t => t.IsSelected) || AutoTranslatedSubtitleTracks.Any(t => t.IsSelected);
+    public string SelectedOriginalSubtitleLanguages => string.Join(", ", OriginalSubtitleTracks.Where(t => t.IsSelected).Select(t => t.Label));
+    public string SelectedGeneratedSubtitleLanguages => string.Join(", ", AutoTranslatedSubtitleTracks.Where(t => t.IsSelected).Select(t => t.Label));
+    public bool HasSelectedSubtitleFormats => SubtitleFormats.Any(f => f.IsSelected);
     public bool CanDownload => HasContent
-        && (IsAudio ? SelectedAudioQuality != null : SelectedVideoQuality != null)
+        && (!IsSubtitleOnly ? (IsAudio ? SelectedAudioQuality != null : SelectedVideoQuality != null) && (!HasSelectedSubtitles || HasSelectedSubtitleFormats) : HasSelectedSubtitles && HasSelectedSubtitleFormats)
         && (!IsPlaylistMode || SelectedEntries > 0);
     public bool CanDownloadAgain => IsPlaylistMode && Entries.Count > 0
-        && (IsAudio ? SelectedAudioQuality != null : SelectedVideoQuality != null);
+        && (!IsSubtitleOnly ? (IsAudio ? SelectedAudioQuality != null : SelectedVideoQuality != null) && (!HasSelectedSubtitles || HasSelectedSubtitleFormats) : HasSelectedSubtitles && HasSelectedSubtitleFormats);
     public string SelectedCountText => $"{SelectedEntries} / {Entries.Count} {Loc.T("S.Selected")}";
 
     public string TotalSizeText
@@ -162,7 +179,13 @@ public partial class AddVideoViewModel : ObservableObject
         EntriesView = CollectionViewSource.GetDefaultView(Entries);
         ApplyDefaults();
         Loc.Changed += () => { OnPropertyChanged(nameof(SelectedCountText)); OnPropertyChanged(nameof(TotalSizeFor)); };
-        SettingsStore.Changed += () => { if (!HasContent) ApplyDefaults(); else SaveFolder = IsAudio ? SettingsStore.Current.AudioDownloadFolder : SettingsStore.Current.DownloadFolder; };
+        SettingsStore.Changed += () =>
+        {
+            OnPropertyChanged(nameof(IsCustomNamingAvailable));
+            if (!SettingsStore.Current.EnableCustomNaming) UseCustomName = false;
+            if (!HasContent) ApplyDefaults();
+            else SaveFolder = IsAudio ? SettingsStore.Current.AudioDownloadFolder : SettingsStore.Current.DownloadFolder;
+        };
     }
 
     public void ChangeSelectedQuality(int direction)
@@ -210,13 +233,16 @@ public partial class AddVideoViewModel : ObservableObject
         CreateSubfolder = s.CreatePlaylistSubfolder;
         NumberItems = s.NumberPlaylistItems;
         IncludeChapters = s.IncludeChaptersByDefault || (_res?.Tracks.HasChapters ?? false);
-        AddThumbnail = true;
+        UseCustomName = s.EnableCustomNaming;
+        CustomName = "";
+        AddThumbnail = s.AddThumbnailToVideo;
         IsAudio = s.DefaultIsAudio;
     }
 
     // ------------------------------------------------------------ link handling
     partial void OnUrlChanged(string value)
     {
+        TrackPlaylistEnabled = false;
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -289,6 +315,8 @@ public partial class AddVideoViewModel : ObservableObject
     void Apply(ResolveResult r)
     {
         _res = r;
+        CustomName = r.IsPlaylist ? r.PlaylistTitle : r.Title;
+        UseCustomName = SettingsStore.Current.EnableCustomNaming;
         IncludeChapters = !IsAudio && (SettingsStore.Current.IncludeChaptersByDefault || r.Tracks.HasChapters);
         Title = r.Title;
         Channel = r.Channel;
@@ -325,8 +353,6 @@ public partial class AddVideoViewModel : ObservableObject
         foreach (var track in r.Tracks.AudioTracks) AudioTracks.Add(track);
         OriginalSubtitleTracks.Clear();
         AutoTranslatedSubtitleTracks.Clear();
-        OriginalSubtitleTracks.Add(new MediaTrackOption { Id = "none", Language = "none", Label = "No Subtitles" });
-        AutoTranslatedSubtitleTracks.Add(new MediaTrackOption { Id = "none", Language = "none", Label = "No Subtitles" });
         foreach (var track in r.Tracks.SubtitleTracks)
         {
             if (track.Id.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) AutoTranslatedSubtitleTracks.Add(track);
@@ -335,6 +361,11 @@ public partial class AddVideoViewModel : ObservableObject
         SelectedAudioTrack = AudioTracks.FirstOrDefault(t => t.Id == "default") ?? AudioTracks.FirstOrDefault();
         SelectedOriginalSubtitleTrack = OriginalSubtitleTracks.FirstOrDefault(t => t.Id == "none");
         SelectedAutoTranslatedSubtitleTrack = AutoTranslatedSubtitleTracks.FirstOrDefault(t => t.Id == "none");
+        foreach (var track in OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks))
+            track.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(MediaTrackOption.IsSelected)) RefreshSubtitleState(); };
+        foreach (var format in SubtitleFormats)
+            format.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(SubtitleFormatOption.IsSelected)) RefreshSubtitleState(); };
+        IsSubtitleOnly = false;
 
         BuildQualities(r);
         UpdateEntrySizeEstimates();
@@ -350,7 +381,9 @@ public partial class AddVideoViewModel : ObservableObject
         {
             string root = SaveFolder;
             if (string.IsNullOrWhiteSpace(root)) root = IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
-            string folder = CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(playlistTitle)) : root;
+            string effectivePlaylistName = SettingsStore.Current.EnableCustomNaming && UseCustomName
+                && !string.IsNullOrWhiteSpace(CustomName) ? CustomName.Trim() : playlistTitle;
+            string folder = CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(effectivePlaylistName)) : root;
 
             // Determine duplicates from files in the actual destination folder only; History is not authoritative.
             if (!Directory.Exists(folder)) return false;
@@ -444,12 +477,32 @@ public partial class AddVideoViewModel : ObservableObject
         set(opt);
     }
 
+    void RefreshSubtitleState()
+    {
+        OnPropertyChanged(nameof(SelectedOriginalSubtitleLanguages));
+        OnPropertyChanged(nameof(SelectedGeneratedSubtitleLanguages));
+        OnPropertyChanged(nameof(HasSelectedSubtitles));
+        OnPropertyChanged(nameof(HasSelectedSubtitleFormats));
+        OnPropertyChanged(nameof(CanDownload));
+        OnPropertyChanged(nameof(CanDownloadAgain));
+    }
+
     // ------------------------------------------------------------ change notifications
     partial void OnStateChanged(LinkState value)
     {
-        foreach (var n in new[] { nameof(IsLoading), nameof(HasError), nameof(IsVideoMode), nameof(IsPlaylistMode), nameof(IsSingleVideoMode), nameof(HasContent), nameof(CanDownloadAgain) })
+        foreach (var n in new[] { nameof(IsLoading), nameof(HasError), nameof(IsVideoMode), nameof(IsPlaylistMode), nameof(IsSingleVideoMode), nameof(HasContent), nameof(CanDownloadAgain), nameof(CustomNameLabel), nameof(CustomNameHint) })
             OnPropertyChanged(n);
         Totals();
+    }
+    partial void OnIsSubtitleOnlyChanged(bool value)
+    {
+        if (value && IsPlaylistMode)
+        {
+            foreach (var entry in Entries) entry.IsSelected = true;
+        }
+        OnPropertyChanged(nameof(CanDownload));
+        OnPropertyChanged(nameof(CanDownloadAgain));
+        OnPropertyChanged(nameof(IsMediaDownload));
     }
     partial void OnIsAudioChanged(bool value)
     {
@@ -567,8 +620,12 @@ public partial class AddVideoViewModel : ObservableObject
     void Reset(bool keepUrl)
     {
         _res = null;
+        TrackPlaylistEnabled = false;
         Entries.Clear(); VideoQualities.Clear(); AudioQualities.Clear(); AudioTracks.Clear(); OriginalSubtitleTracks.Clear(); AutoTranslatedSubtitleTracks.Clear();
         SelectedVideoQuality = null; SelectedAudioQuality = null; SelectedAudioTrack = null; SelectedOriginalSubtitleTrack = null; SelectedAutoTranslatedSubtitleTrack = null;
+        IsSubtitleOnly = false;
+        foreach (var track in OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks)) track.IsSelected = false;
+        foreach (var format in SubtitleFormats) format.IsSelected = format.Format == "SRT";
         ErrorText = "";
         State = LinkState.Idle;
         if (!keepUrl) Url = "";
@@ -587,6 +644,53 @@ public partial class AddVideoViewModel : ObservableObject
         if (IsAudio) SettingsStore.Current.AudioDownloadFolder = p;
         else SettingsStore.Current.DownloadFolder = p;
         SettingsStore.Save();
+    }
+
+    void SaveTrackedPlaylist()
+    {
+        if (_res?.IsPlaylist != true || string.IsNullOrWhiteSpace(Url)) return;
+        string root = string.IsNullOrWhiteSpace(SaveFolder)
+            ? (IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder) : SaveFolder;
+        var record = new TrackedPlaylist
+        {
+            Url = Url.Trim(), Title = _res.PlaylistTitle, Channel = _res.Channel,
+            Thumbnail = string.IsNullOrWhiteSpace(_res.PlaylistThumbnail) ? (_res.Entries.FirstOrDefault()?.Thumb ?? _res.Thumb) : _res.PlaylistThumbnail,
+            KnownVideoIds = _res.Entries.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            IsAudio = IsAudio, Height = SelectedVideoQuality?.Height ?? 1080,
+            Kbps = SelectedAudioQuality?.Kbps ?? 192,
+            Format = IsAudio ? SelectedAudioFormat : SelectedVideoFormat,
+            AudioTrackLanguage = SelectedAudioTrack?.Id ?? "default",
+            SubtitleTrackLanguage = string.Join(";", OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks)
+                .Where(t => t.IsSelected).Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase)),
+            IncludeChapters = !IsAudio && IncludeChapters, AddThumbnail = !IsAudio && AddThumbnail, OutputFolder = root,
+            CreateSubfolder = CreateSubfolder, NumberItems = NumberItems,
+            NumberWidth = Math.Max(2, _res.Entries.Count.ToString().Length),
+            LastPlaylistIndex = _res.Entries.Count
+        };
+        var records = TrackingPlaylistStore.Load();
+        var existing = records.FirstOrDefault(x => x.Url.Equals(record.Url, StringComparison.OrdinalIgnoreCase));
+        if (existing == null) records.Add(record);
+        else
+        {
+            existing.Title = record.Title;
+            existing.Channel = record.Channel;
+            existing.Thumbnail = record.Thumbnail;
+            existing.KnownVideoIds = record.KnownVideoIds;
+            existing.IsAudio = record.IsAudio;
+            existing.Height = record.Height;
+            existing.Kbps = record.Kbps;
+            existing.Format = record.Format;
+            existing.AudioTrackLanguage = record.AudioTrackLanguage;
+            existing.SubtitleTrackLanguage = record.SubtitleTrackLanguage;
+            existing.IncludeChapters = record.IncludeChapters;
+            existing.AddThumbnail = record.AddThumbnail;
+            existing.OutputFolder = record.OutputFolder;
+            existing.CreateSubfolder = record.CreateSubfolder;
+            existing.NumberItems = record.NumberItems;
+            existing.NumberWidth = record.NumberWidth;
+            existing.LastPlaylistIndex = record.LastPlaylistIndex;
+        }
+        TrackingPlaylistStore.Save(records);
     }
 
     [RelayCommand] void AddToQueue() => Submit(false);
@@ -608,14 +712,16 @@ public partial class AddVideoViewModel : ObservableObject
             ErrorText = "All selected videos are already downloaded in this destination.";
             return;
         }
-        if (!_res!.IsPlaylist && IsDuplicate(items[0]))
+        if (!IsSubtitleOnly && !_res!.IsPlaylist && IsDuplicate(items[0]))
         {
             var decision = DuplicateFilePrompt?.Invoke(items[0].Title);
             if (decision is null) return;
             if (decision == false) return;
             items[0].FileBaseName = NextAvailableBaseName(items[0].OutputFolder, items[0].FileBaseName, items[0].Format);
         }
-        if (CreateM3U && _res?.IsPlaylist == true) WritePlaylistM3U(items);
+        if (!IsSubtitleOnly && CreateM3U && _res?.IsPlaylist == true) WritePlaylistM3U(items);
+        // Register the playlist only when the user submits it for download.
+        if (_res?.IsPlaylist == true && TrackPlaylistEnabled) SaveTrackedPlaylist();
         // Queue first, then navigate. All progress callbacks are marshalled to the UI dispatcher.
         Url = "";
         _mgr.Add(items, now, respectAutoStart: false);
@@ -629,7 +735,8 @@ public partial class AddVideoViewModel : ObservableObject
         {
             var folder = items[0].OutputFolder;
             Directory.CreateDirectory(folder);
-            var path = Path.Combine(folder, Fmt.Sanitize(_res.PlaylistTitle) + ".m3u");
+            var playlistName = items[0].PlaylistTitle;
+            var path = Path.Combine(folder, Fmt.Sanitize(string.IsNullOrWhiteSpace(playlistName) ? _res.PlaylistTitle : playlistName) + ".m3u");
             var lines = new List<string> { "#EXTM3U" };
             foreach (var item in items)
             {
@@ -692,28 +799,34 @@ public partial class AddVideoViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(actualSaveFolder)) actualSaveFolder = IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
         Directory.CreateDirectory(actualSaveFolder);
 
-        DownloadItem Make(string id, string title, string folder, string baseName, long total) => new()
+        bool customNaming = SettingsStore.Current.EnableCustomNaming && UseCustomName;
+        string requestedName = customNaming ? CustomName.Trim() : "";
+        string playlistName = r.IsPlaylist && !string.IsNullOrWhiteSpace(requestedName) ? requestedName : r.PlaylistTitle;
+
+        DownloadItem Make(string id, string title, string folder, string baseName, long total, TimeSpan? duration) => new()
         {
             VideoId = id, Title = title, Thumbnail = YouTubeService.Thumb(id, "mqdefault"),
             Url = $"https://www.youtube.com/watch?v={id}",
-            IsAudio = IsAudio, Height = h, Kbps = k, Format = IsAudio ? SelectedAudioFormat : SelectedVideoFormat, AddThumbnail = IsAudio,
+            IsAudio = IsAudio, IsSubtitleOnly = IsSubtitleOnly, Height = h, Kbps = k, Format = IsAudio ? SelectedAudioFormat : SelectedVideoFormat, AddThumbnail = IsAudio || AddThumbnail,
             AudioTrackLanguage = SelectedAudioTrack?.Id ?? "default",
-            SubtitleTrackLanguage = string.Join(";", new[] { SelectedOriginalSubtitleTrack?.Id, SelectedAutoTranslatedSubtitleTrack?.Id }
-                .Where(id => !string.IsNullOrWhiteSpace(id) && id != "none").Distinct(StringComparer.OrdinalIgnoreCase)),
+            SubtitleTrackLanguage = string.Join(";", OriginalSubtitleTracks.Concat(AutoTranslatedSubtitleTracks)
+                .Where(t => t.IsSelected).Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase)),
+            SubtitleFormats = string.Join(";", SubtitleFormats.Where(f => f.IsSelected).Select(f => f.Format)),
             IncludeChapters = !IsAudio && IncludeChapters,
-            OutputFolder = folder, FileBaseName = baseName, Details = details, TotalBytes = total,
-            PlaylistGroupId = playlistGroupId, PlaylistTitle = r.IsPlaylist ? r.PlaylistTitle : "", PlaylistCount = r.IsPlaylist ? Entries.Count(e => e.IsSelected) : 0
+            OutputFolder = folder, FileBaseName = baseName, Details = IsSubtitleOnly ? "Subtitles only" : details, TotalBytes = IsSubtitleOnly ? 0 : total, Duration = duration,
+            PlaylistGroupId = playlistGroupId, PlaylistUrl = r.IsPlaylist ? Url : "", PlaylistTitle = r.IsPlaylist ? playlistName : "", PlaylistCount = r.IsPlaylist ? Entries.Count(e => e.IsSelected) : 0
         };
 
         if (!r.IsPlaylist)
         {
             long total = IsAudio ? (long)((r.Duration?.TotalSeconds ?? 0) * k * 125) : EstimateVideoBytes(r.Duration, h);
             if (total <= 0) total = SelectedVideoQuality?.SizeBytes ?? 0;
-            list.Add(Make(r.VideoId, r.Title, actualSaveFolder, r.Title, total));
+            string fileName = customNaming && !string.IsNullOrWhiteSpace(requestedName) ? requestedName : r.Title;
+            list.Add(Make(r.VideoId, r.Title, actualSaveFolder, fileName, total, r.Duration));
             return list;
         }
 
-        string folder = CreateSubfolder ? Path.Combine(actualSaveFolder, Fmt.Sanitize(r.PlaylistTitle)) : actualSaveFolder;
+        string folder = CreateSubfolder ? Path.Combine(actualSaveFolder, Fmt.Sanitize(playlistName)) : actualSaveFolder;
         int width = Math.Max(2, Entries.Count.ToString().Length);
         int playlistIndex = 0;
         foreach (var e in Entries.Where(e => e.IsSelected))
@@ -724,12 +837,12 @@ public partial class AddVideoViewModel : ObservableObject
                 && !string.IsNullOrWhiteSpace(old.FilePath) && File.Exists(old.FilePath));
             string proposedName = NumberItems ? $"{e.Index.ToString().PadLeft(width, '0')} - {e.Title}" : e.Title;
             bool fileExists = HasExistingMediaFile(folder, proposedName);
-            if ((alreadyCompleted || fileExists) && !downloadAgain) continue;
-            if (downloadAgain && (alreadyCompleted || fileExists))
+            if (!IsSubtitleOnly && (alreadyCompleted || fileExists) && !downloadAgain) continue;
+            if (!IsSubtitleOnly && downloadAgain && (alreadyCompleted || fileExists))
                 proposedName = NextAvailableBaseName(folder, proposedName, IsAudio ? SelectedAudioFormat : SelectedVideoFormat);
             playlistIndex++;
             long total = IsAudio ? (long)((e.Duration?.TotalSeconds ?? 0) * k * 125) : EstimateVideoBytes(e.Duration, h, e);
-            var item = Make(e.Id, e.Title, folder, proposedName, total);
+            var item = Make(e.Id, e.Title, folder, proposedName, total, e.Duration);
             item.PlaylistIndex = playlistIndex;
             item.PlaylistCount = Entries.Count(e => e.IsSelected);
             list.Add(item);

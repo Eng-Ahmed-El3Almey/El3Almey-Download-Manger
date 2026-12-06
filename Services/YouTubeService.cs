@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using YoutubeExplode;
 using YoutubeExplode.Playlists;
 using YoutubeExplode.Videos;
@@ -5,15 +7,21 @@ using YoutubeExplode.Videos.Streams;
 
 namespace El3Almey.Services;
 
-public class EntryInfo
+public class EntryInfo : INotifyPropertyChanged
 {
-    public int Index;
-    public string Id = "";
-    public string Title = "";
-    public string Channel = "";
-    public TimeSpan? Duration;
-    public string Thumb = "";
-    public List<YtDlpService.VideoFormatEstimate> VideoFormats = new();
+    public event PropertyChangedEventHandler? PropertyChanged;
+    bool _isSelected;
+    public bool IsSelected { get => _isSelected; set { if (_isSelected == value) return; _isSelected = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected))); } }
+    public int Index { get; set; }
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Channel { get; set; } = "";
+    public TimeSpan? Duration { get; set; }
+    public string DurationText => Duration?.ToString(@"hh\:mm\:ss") ?? "—";
+    public string Thumb { get; set; } = "";
+    public string QualityText { get; set; } = "—";
+    public string SizeText { get; set; } = "—";
+    public List<YtDlpService.VideoFormatEstimate> VideoFormats { get; set; } = new();
 }
 
 public class ResolveResult
@@ -27,6 +35,7 @@ public class ResolveResult
     public DateTimeOffset? Published;
     public string Thumb = "";
     public string PlaylistTitle = "";
+    public string PlaylistThumbnail = "";
     public string? SingleVideoId;        // set when the link had both v= and list=
     public List<EntryInfo> Entries = new();
     public StreamManifest Manifest = null!;
@@ -134,6 +143,7 @@ public static class YouTubeService
             PlaylistTitle = string.IsNullOrWhiteSpace(metadata.Title) ? pid.Value : metadata.Title,
             Title = string.IsNullOrWhiteSpace(metadata.Title) ? pid.Value : metadata.Title,
             Channel = metadata.Channel,
+            PlaylistThumbnail = metadata.Thumbnail,
             SingleVideoId = currentVideo?.Value
         };
 
@@ -203,6 +213,8 @@ public static class YouTubeService
 
         res.VideoId = representativeEntry.Id;
         res.Thumb = representativeEntry.Thumb;
+        if (string.IsNullOrWhiteSpace(res.PlaylistThumbnail))
+            res.PlaylistThumbnail = representativeEntry.Thumb;
         res.Manifest = representativeManifest;
         res.Tracks = await YtDlpService.GetTracksAsync(
             "https://www.youtube.com/watch?v=" + representativeEntry.Id, ct);

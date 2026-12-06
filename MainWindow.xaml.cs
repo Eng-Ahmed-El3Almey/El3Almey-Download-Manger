@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Diagnostics;
 using System.Media;
 using System.Windows;
 using System.Windows.Input;
@@ -17,11 +18,14 @@ public partial class MainWindow : Window
     readonly DownloadsViewModel _downloads;
     readonly AddVideoViewModel _add;
     readonly HistoryViewModel _history;
+    readonly TrackedPlaylistViewModel _tracking;
     readonly SettingsViewModel _settings = new();
+    readonly DispatcherTimer _trackingAutoCheckTimer = new();
 
     readonly AddVideoView _addView;
     readonly DownloadsView _downloadsView;
     readonly HistoryView _historyView;
+    readonly TrackingPlaylistView _trackingView;
     readonly SettingsView _settingsView;
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
@@ -53,9 +57,36 @@ public partial class MainWindow : Window
                     : dialog.DialogResult == false ? false : null;
             }
         };
+        _tracking = new TrackedPlaylistViewModel(_manager);
+        _downloads.TrackPlaylistRequested = item =>
+        {
+            var added = _tracking.AddFromDownload(item, _manager.Items);
+            if (added) ShowTrackingPlaylist();
+            else ThemedMessageDialog.Show(this, "Tracking Playlist",
+                "This playlist is already being tracked or its playlist link is unavailable.");
+        };
+
+        _trackingAutoCheckTimer.Tick += (_, _) =>
+        {
+            if (!_tracking.IsChecking && _tracking.Playlists.Count > 0)
+                _tracking.CheckAllCommand.Execute(null);
+        };
+        SettingsStore.Changed += ConfigureTrackingAutoCheck;
+        ConfigureTrackingAutoCheck();
         _history = new HistoryViewModel(_manager)
         {
-            Confirm = msg => new ClearHistoryDialog(msg, Loc.Language == "ar") { Owner = this }.ShowDialog() == true
+            Confirm = msg => new ClearHistoryDialog(msg, Loc.Language == "ar") { Owner = this }.ShowDialog() == true,
+            TrackPlaylistRequested = record =>
+            {
+                if (string.IsNullOrWhiteSpace(record.Url))
+                {
+                    var dialog = new PlaylistUrlDialog(record.Title) { Owner = this };
+                    if (dialog.ShowDialog() != true) return;
+                    record.Url = dialog.PlaylistUrl;
+                }
+                _tracking.Add(record);
+                ShowTrackingPlaylist();
+            }
         };
         _settings.PickFolder = PickFolder;
         _settings.PickFile = () =>
@@ -68,11 +99,13 @@ public partial class MainWindow : Window
         _addView = new AddVideoView { DataContext = _add };
         _downloadsView = new DownloadsView { DataContext = _downloads };
         _historyView = new HistoryView { DataContext = _history };
+        _trackingView = new TrackingPlaylistView { DataContext = _tracking };
         _settingsView = new SettingsView { DataContext = _settings };
         _errorLogView = new ErrorLogView();
         _shortcutsView = new ShortcutsView();
         _youtubeView = new YouTubeBrowserView();
         _youtubeView.DownloadRequested += YouTubeDownloadRequested;
+        _youtubeView.FullScreenChanged += SetBrowserFullScreen;
         _videoPlayerView = new VideoPlayerView();
         _audioPlayerView = new AudioPlayerView();
 
@@ -83,14 +116,33 @@ public partial class MainWindow : Window
         _manager.Pump();
     }
 
+    private void ConfigureTrackingAutoCheck()
+    {
+        _trackingAutoCheckTimer.Stop();
+        var settings = SettingsStore.Current;
+        if (!settings.AutoCheckTrackedPlaylists) return;
+
+        int minutes = Math.Clamp(settings.TrackingPlaylistCheckIntervalMinutes, 5, 1440);
+        _trackingAutoCheckTimer.Interval = TimeSpan.FromMinutes(minutes);
+        _trackingAutoCheckTimer.Start();
+    }
+
+    private bool _browserFullScreen;
+    private WindowState _preBrowserFullScreenState;
+    private Rect _preBrowserFullScreenBounds;
+    private bool _preBrowserFullScreenTopmost;
+    private ResizeMode _preBrowserFullScreenResizeMode;
+
     private bool _allowCloseAfterConfirmation;
     private bool _closeConfirmationOpen;
+    private bool _restartingForRestore;
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (_allowCloseAfterConfirmation) { _manager.Shutdown(); return; }
+        if (_restartingForRestore) return;
+        if (_allowCloseAfterConfirmation) { _trackingAutoCheckTimer.Stop(); SettingsStore.Changed -= ConfigureTrackingAutoCheck; _manager.Shutdown(); return; }
         bool hasActiveDownloads = _manager.Items.Any(item => item.Status is DownloadStatus.Downloading or DownloadStatus.Queued);
-        if (!hasActiveDownloads) { _manager.Shutdown(); return; }
+        if (!hasActiveDownloads) { _trackingAutoCheckTimer.Stop(); SettingsStore.Changed -= ConfigureTrackingAutoCheck; _manager.Shutdown(); return; }
         e.Cancel = true;
         if (_closeConfirmationOpen) return;
         bool arabic = Loc.Language == "ar";
@@ -146,14 +198,66 @@ public partial class MainWindow : Window
     void ShowAudioPlayer() => Navigate(_audioPlayerView, NavAudioPlayer, false);
     void ShowAdd() => Navigate(_addView, NavAdd, false);
 
+    private void SetBrowserFullScreen(bool isFullScreen)
+    {
+        if (_browserFullScreen == isFullScreen) return;
+        _browserFullScreen = isFullScreen;
+
+        if (isFullScreen)
+        {
+            _preBrowserFullScreenState = WindowState;
+            _preBrowserFullScreenBounds = RestoreBounds;
+            _preBrowserFullScreenTopmost = Topmost;
+            _preBrowserFullScreenResizeMode = ResizeMode;
+
+            // Chrome's fullscreen player covers the complete monitor, including the taskbar.
+            // A normal WPF maximized window is restricted to the work area by WndProc.
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            IntPtr monitor = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+                if (GetMonitorInfo(monitor, ref info))
+                {
+                    WindowState = WindowState.Normal;
+                    ResizeMode = ResizeMode.NoResize;
+                    Topmost = true;
+                    Left = info.rcMonitor.left;
+                    Top = info.rcMonitor.top;
+                    Width = info.rcMonitor.right - info.rcMonitor.left;
+                    Height = info.rcMonitor.bottom - info.rcMonitor.top;
+                }
+            }
+        }
+        else
+        {
+            Topmost = _preBrowserFullScreenTopmost;
+            ResizeMode = _preBrowserFullScreenResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _preBrowserFullScreenBounds.Left;
+            Top = _preBrowserFullScreenBounds.Top;
+            Width = _preBrowserFullScreenBounds.Width;
+            Height = _preBrowserFullScreenBounds.Height;
+            WindowState = _preBrowserFullScreenState;
+        }
+
+        // Hide the app shell so the embedded YouTube player owns the whole display.
+        TitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        Root.RowDefinitions[0].Height = new GridLength(isFullScreen ? 0 : 46);
+        SidebarPanel.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        BodyGrid.ColumnDefinitions[0].Width = new GridLength(isFullScreen ? 0 : 220);
+        Host.Margin = isFullScreen ? new Thickness(0) : new Thickness(24, 18, 20, 18);
+    }
+
     private void YouTubeDownloadRequested(string url)
     {
         _add.Url = url;
         ShowAdd();
         _add.GetVideoCommand.Execute(null);
     }
-    void ShowDownloads() { _downloads.Refresh(); Navigate(_downloadsView, NavDownloads, true); }
+    void ShowDownloads() { _downloads.Refresh(); SearchBox.DataContext = _downloads; Navigate(_downloadsView, NavDownloads, true); }
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
+    void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
     void ShowSettings() => Navigate(_settingsView, NavSettings, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
@@ -210,13 +314,36 @@ public partial class MainWindow : Window
     void NavAdd_Click(object s, RoutedEventArgs e) => ShowAdd();
     void NavDownloads_Click(object s, RoutedEventArgs e) => ShowDownloads();
     void NavHistory_Click(object s, RoutedEventArgs e) => ShowHistory();
+    void NavTrackingPlaylist_Click(object s, RoutedEventArgs e) => ShowTrackingPlaylist();
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
-    
+
+    void ExportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
+    void ImportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
+
+    void OpenBackupTransfer()
+    {
+        _trackingAutoCheckTimer.Stop();
+        var window = new BackupTransferWindow(_manager, RestartAfterRestore) { Owner = this };
+        window.Closed += (_, _) => { if (!_restartingForRestore) ConfigureTrackingAutoCheck(); };
+        window.ShowDialog();
+    }
+
+    void RestartAfterRestore()
+    {
+        _restartingForRestore = true;
+        var executable = Environment.ProcessPath;
+        if (!string.IsNullOrWhiteSpace(executable))
+            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
+        Application.Current.Shutdown();
+    }
+
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
+        // WPF reports Alt+letter combinations as Key.System; read the actual key.
+        var pressedKey = e.Key == Key.System ? e.SystemKey : e.Key;
 
         // Ctrl+Tab / Ctrl+Shift+Tab: cycle through the main pages.
         if (e.Key == Key.Tab && modifiers.HasFlag(ModifierKeys.Control)
@@ -224,14 +351,15 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             bool reverse = modifiers.HasFlag(ModifierKeys.Shift);
-            var pages = new Action[] { ShowYouTube, ShowVideoPlayer, ShowAudioPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowErrors, ShowSettings, ShowShortcuts };
+            var pages = new Action[] { ShowYouTube, ShowVideoPlayer, ShowAudioPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowErrors, ShowSettings, ShowShortcuts };
             int current = NavYouTube.IsChecked == true ? 0
                 : NavVideoPlayer.IsChecked == true ? 1
                 : NavAudioPlayer.IsChecked == true ? 2
                 : NavAdd.IsChecked == true ? 3
                 : NavDownloads.IsChecked == true ? 4
                 : NavHistory.IsChecked == true ? 5
-                : NavErrors.IsChecked == true ? 6 : NavSettings.IsChecked == true ? 7 : 8;
+                : NavTrackingPlaylist.IsChecked == true ? 6
+                : NavErrors.IsChecked == true ? 7 : NavSettings.IsChecked == true ? 8 : 9;
             int next = (current + (reverse ? pages.Length - 1 : 1)) % pages.Length;
             pages[next]();
             return;
@@ -247,6 +375,26 @@ public partial class MainWindow : Window
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
         bool typing = Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase
             || Keyboard.FocusedElement is System.Windows.Controls.PasswordBox;
+
+        if (modifiers == ModifierKeys.Alt && !typing)
+        {
+            switch (pressedKey)
+            {
+                case Key.Y: ShowYouTube(); break;
+                case Key.V: ShowVideoPlayer(); break;
+                case Key.A: ShowAudioPlayer(); break;
+                case Key.D: ShowAdd(); break;
+                case Key.N: ShowDownloads(); break;
+                case Key.H: ShowHistory(); break;
+                case Key.T: ShowTrackingPlaylist(); break;
+                case Key.E: ShowErrors(); break;
+                case Key.S: ShowSettings(); break;
+                case Key.K: ShowShortcuts(); break;
+                default: return;
+            }
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.F1 && modifiers == ModifierKeys.None)
         {
@@ -266,6 +414,7 @@ public partial class MainWindow : Window
         {
             if (NavDownloads.IsChecked == true) ShowDownloads();
             else if (NavHistory.IsChecked == true) ShowHistory();
+            else if (NavTrackingPlaylist.IsChecked == true) _tracking.CheckSelectedCommand.Execute(null);
             else if (NavErrors.IsChecked == true) _errorLogView.Refresh();
             e.Handled = true;
             return;
@@ -295,6 +444,7 @@ public partial class MainWindow : Window
         {
             if (NavAdd.IsChecked == true && _add.IsPlaylistMode) _add.AllSelected = !shift;
             else if (NavDownloads.IsChecked == true) _downloads.AllSelected = !shift;
+            else if (NavTrackingPlaylist.IsChecked == true) _tracking.AllVideosSelected = !shift;
             e.Handled = true; return;
         }
         if (e.Key == Key.Delete && !typing && modifiers == ModifierKeys.Control)
@@ -322,12 +472,17 @@ public partial class MainWindow : Window
             case Key.D4: case Key.NumPad4: ShowAdd(); e.Handled = true; break;
             case Key.D5: case Key.NumPad5: ShowDownloads(); e.Handled = true; break;
             case Key.D6: case Key.NumPad6: ShowHistory(); e.Handled = true; break;
-            case Key.D7: case Key.NumPad7: ShowErrors(); e.Handled = true; break;
-            case Key.D8: case Key.NumPad8: ShowSettings(); e.Handled = true; break;
-            case Key.D9: case Key.NumPad9: ShowShortcuts(); e.Handled = true; break;
+            case Key.D7: case Key.NumPad7: ShowTrackingPlaylist(); e.Handled = true; break;
+            case Key.D8: case Key.NumPad8: ShowErrors(); e.Handled = true; break;
+            case Key.D9: case Key.NumPad9: ShowSettings(); e.Handled = true; break;
+            case Key.D0: case Key.NumPad0: ShowShortcuts(); e.Handled = true; break;
             case Key.P: _downloads.PauseAllCommand.Execute(null); e.Handled = true; break;
             case Key.R: _downloads.ResumeAllCommand.Execute(null); e.Handled = true; break;
-            case Key.F: ShowDownloads(); SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; break;
+            case Key.F when shift && NavTrackingPlaylist.IsChecked == true:
+                _tracking.CheckAllCommand.Execute(null); e.Handled = true; break;
+            case Key.F:
+                if (NavDownloads.IsChecked != true && NavTrackingPlaylist.IsChecked != true) ShowDownloads();
+                SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; break;
             case Key.OemComma: ShowSettings(); e.Handled = true; break;
         }
     }

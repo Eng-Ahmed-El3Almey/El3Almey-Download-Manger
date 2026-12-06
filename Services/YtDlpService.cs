@@ -3,16 +3,25 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace El3Almey.Services;
 
-public sealed class MediaTrackOption
+public partial class MediaTrackOption : ObservableObject
 {
     public string Id { get; init; } = "";
     public string Language { get; init; } = "";
     public string Label { get; init; } = "";
     public bool IsDefault { get; init; }
+    [ObservableProperty] private bool _isSelected;
     public override string ToString() => Label;
+}
+
+public partial class SubtitleFormatOption : ObservableObject
+{
+    public string Format { get; init; } = "SRT";
+    [ObservableProperty] private bool _isSelected;
+    public string Label => Format;
 }
 
 public sealed class MediaTrackInfo
@@ -28,6 +37,28 @@ public static class YtDlpService
     static readonly SemaphoreSlim Gate = new(1, 1);
     static string ToolDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "Tools");
     static string ExePath => Path.Combine(ToolDir, "yt-dlp.exe");
+    static string? FindJavaScriptRuntime()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "Tools", "deno.exe"),
+            Path.Combine(AppContext.BaseDirectory, "deno.exe"),
+            Path.Combine(ToolDir, "deno.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "El3AlmeyDownloadManager", "Tools", "deno.exe")
+        };
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    static void AddJavaScriptRuntimeArguments(List<string> args)
+    {
+        var deno = FindJavaScriptRuntime();
+        if (!string.IsNullOrWhiteSpace(deno))
+        {
+            args.Add("--js-runtimes");
+            args.Add("deno:" + deno);
+        }
+    }
 
     public static async Task<string> EnsureAsync(CancellationToken ct)
     {
@@ -71,6 +102,7 @@ public static class YtDlpService
     {
         public string Title { get; init; } = "";
         public string Channel { get; init; } = "";
+        public string Thumbnail { get; init; } = "";
         public List<PlaylistEntryMetadata> Entries { get; init; } = new();
     }
 
@@ -135,6 +167,7 @@ public static class YtDlpService
         {
             Title = FirstNonEmpty(Str(root, "title"), Str(root, "playlist_title")),
             Channel = FirstNonEmpty(Str(root, "channel"), Str(root, "uploader")),
+            Thumbnail = Str(root, "thumbnail"),
             Entries = entries
         };
     }
@@ -292,14 +325,11 @@ public static class YtDlpService
     static void AddSubtitleMap(JsonElement root, string key, Dictionary<string, MediaTrackOption> dest, bool automatic)
     {
         if (!root.TryGetProperty(key, out var map) || map.ValueKind != JsonValueKind.Object) return;
-        // Keep the selector useful: common languages only, and one entry per base language
-        // in each category. YouTube often exposes region/script variants that look duplicated.
-        var popular = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        { "ar", "en", "es", "fr", "de", "pt", "ru", "ja", "ko", "hi", "tr", "it", "id", "zh", "bn", "ur", "fa", "nl", "pl", "uk", "vi", "th" };
+        // Show every language exposed by YouTube, while keeping one entry per base language
+        // in each category to avoid duplicate region/script variants in the selector.
         foreach (var item in map.EnumerateObject())
         {
             var baseCode = item.Name.Replace('_', '-').Split('-')[0];
-            if (!popular.Contains(baseCode)) continue;
             string prefix = automatic ? "auto:" : "original:";
             // Keep the exact YouTube language key for yt-dlp (for example en-orig), while
             // de-duplicating variants by their base language in the UI.
@@ -336,11 +366,19 @@ public static class YtDlpService
     {
         var exe = await EnsureAsync(ct);
         Directory.CreateDirectory(item.OutputFolder);
+        if (item.IsSubtitleOnly)
+        {
+            await DownloadSubtitlesOnlyAsync(item, exe, ct);
+            item.Progress = 100;
+            return;
+        }
         var workspace = TempFileService.CreateWorkspace(item.OutputFolder, item.Id);
         bool completed = false;
         try
         {
-        var args = new List<string>
+        var args = new List<string>();
+        AddJavaScriptRuntimeArguments(args);
+        args.AddRange(new[]
         {
             "--no-warnings", "--newline", "--no-playlist", "--windows-filenames", "--progress",
             // Emit progress more frequently so the UI does not appear frozen and then jump.
@@ -359,7 +397,7 @@ public static class YtDlpService
             "--retry-sleep", "fragment:exp=1:10",
             "--concurrent-fragments", "4",
             "--output", Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName) + ".%(ext)s")
-        };
+        });
         string audioLang = string.IsNullOrWhiteSpace(item.AudioTrackLanguage) || item.AudioTrackLanguage == "default" ? "" : item.AudioTrackLanguage;
         if (item.IsAudio)
         {
@@ -372,6 +410,7 @@ public static class YtDlpService
         {
             args.Add("-f"); args.Add(string.IsNullOrEmpty(audioLang) ? $"bestvideo[height<={item.Height}]+bestaudio/best[height<={item.Height}]/best" : $"bestvideo[height<={item.Height}]+bestaudio[language^={audioLang.Split('-', '_')[0]}]");
             args.Add("--merge-output-format"); args.Add(item.Format.Equals("MKV", StringComparison.OrdinalIgnoreCase) ? "mkv" : "mp4");
+            if (item.AddThumbnail) args.Add("--embed-thumbnail");
             if (item.IncludeChapters) args.Add("--embed-chapters");
         }
         args.Add(item.Url);
@@ -422,42 +461,91 @@ public static class YtDlpService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
+        var formats = (item.SubtitleFormats ?? "VTT").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(f => f.ToLowerInvariant())
+            .Where(f => new[] { "srt", "vtt", "ass", "lrc" }.Contains(f, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (formats.Length == 0) formats = new[] { "vtt" };
         foreach (var selection in selections)
-            await DownloadSingleSubtitleBestEffortAsync(item, exe, ct, selection);
+        foreach (var format in formats)
+        {
+            try
+            {
+                await DownloadSingleSubtitleBestEffortAsync(item, exe, ct, selection, format);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { LogSubtitleResult(item, selection + " [" + format + "]", -1, 0, "Subtitle exception: " + ex); }
+        }
     }
 
-    static async Task DownloadSingleSubtitleBestEffortAsync(ViewModels.DownloadItem item, string exe, CancellationToken ct, string selected)
+    static async Task DownloadSubtitlesOnlyAsync(ViewModels.DownloadItem item, string exe, CancellationToken ct)
     {
+        var selections = (item.SubtitleTrackLanguage ?? "none").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(x => !x.Equals("none", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var formats = (item.SubtitleFormats ?? "SRT").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(f => f.ToLowerInvariant())
+            .Where(f => new[] { "srt", "vtt", "ass", "lrc" }.Contains(f, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (selections.Length == 0) throw new InvalidOperationException("Select at least one subtitle language.");
+        if (formats.Length == 0) throw new InvalidOperationException("Select at least one subtitle format.");
+        int created = 0;
+        foreach (var selection in selections)
+        foreach (var format in formats)
+        {
+            ct.ThrowIfCancellationRequested();
+            created += await DownloadSingleSubtitleBestEffortAsync(item, exe, ct, selection, format);
+        }
+        if (created == 0)
+        {
+            string selectedTracks = string.Join(", ", selections);
+            string selectedFormats = string.Join(", ", formats.Select(f => f.ToUpperInvariant()));
+            throw new InvalidOperationException(
+                $"No subtitle files were downloaded for '{item.Title}'. The video may not provide the selected caption language(s) [{selectedTracks}] or may not support the requested output format(s) [{selectedFormats}]. Try another available language or format. See subtitle-warnings.log for yt-dlp details.");
+        }
+        item.FilePath = item.OutputFolder;
+    }
 
+    static async Task<int> DownloadSingleSubtitleBestEffortAsync(ViewModels.DownloadItem item, string exe, CancellationToken ct, string selected, string outputFormat)
+    {
         bool automatic = selected.StartsWith("auto:", StringComparison.OrdinalIgnoreCase);
         bool original = selected.StartsWith("original:", StringComparison.OrdinalIgnoreCase);
         string language = automatic || original
             ? selected[(selected.IndexOf(':') + 1)..]
             : selected;
 
-        if (string.IsNullOrWhiteSpace(language)) return;
+        if (string.IsNullOrWhiteSpace(language)) return 0;
 
         Directory.CreateDirectory(item.OutputFolder);
         string baseName = Fmt.Sanitize(item.FileBaseName);
         string workspace = TempFileService.CreateWorkspace(item.OutputFolder, item.Id);
-        string outputTemplate = Path.Combine(workspace, baseName + ".%(ext)s");
-        (int ExitCode, string Stdout, string Stderr) result = (-1, "", "Subtitle command did not run.");
-        var found = new List<string>();
+        // Keep original and generated captions separate, even when both are VTT in the same language.
+        string captionKind = automatic ? "generated" : original ? "original" : "subtitle";
+        string outputStem = Fmt.Sanitize($"{baseName}.{captionKind}.{language}");
+        string outputTemplate = Path.Combine(workspace, outputStem + ".%(ext)s");
+        int exitCode = -1;
+        string stdout = "";
+        string stderr = "";
+        int movedCount = 0;
 
-        async Task<(int ExitCode, string Stdout, string Stderr)> RunSubtitleCommandAsync(bool useAutomatic)
+        try
         {
-            var runArgs = new List<string>
+            var runArgs = new List<string>();
+            AddJavaScriptRuntimeArguments(runArgs);
+            runArgs.AddRange(new[]
             {
-                "--no-warnings",
                 "--no-playlist",
-                "--ignore-errors",
                 "--skip-download",
-                useAutomatic ? "--write-auto-subs" : "--write-subs",
+                automatic ? "--write-auto-subs" : "--write-subs",
                 "--sub-langs", language,
-                "--sub-format", "vtt/best",
+                "--sub-format", "best",
+                "--convert-subs", outputFormat,
+                "--retries", "5",
+                "--extractor-retries", "5",
+                "--retry-sleep", "http:exp=5:60",
+                "--sleep-requests", "1",
                 "--output", outputTemplate,
                 item.Url
-            };
+            });
 
             var psi = new ProcessStartInfo(exe)
             {
@@ -467,57 +555,68 @@ public static class YtDlpService
                 RedirectStandardOutput = true
             };
             foreach (var arg in runArgs) psi.ArgumentList.Add(arg);
-            using var process = Process.Start(psi);
-            if (process == null) return (-1, "", "yt-dlp could not start.");
+
+            using var process = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp could not start the subtitle process.");
             var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
             var stderrTask = process.StandardError.ReadToEndAsync(ct);
             try
             {
                 await process.WaitForExitAsync(ct);
-                return (process.ExitCode, await stdoutTask, await stderrTask);
+                stdout = await stdoutTask;
+                stderr = await stderrTask;
+                exitCode = process.ExitCode;
             }
             catch (OperationCanceledException)
             {
                 try { process.Kill(true); } catch { }
                 throw;
             }
-        }
 
-        try
-        {
-            // Use a clean workspace so existing media/subtitle files cannot make yt-dlp
-            // incorrectly skip the caption or make the app mistake an old file for a new one.
-            result = await RunSubtitleCommandAsync(automatic);
-            found = Directory.Exists(workspace)
-                ? Directory.EnumerateFiles(workspace, baseName + ".*", SearchOption.TopDirectoryOnly).Where(IsSubtitleFile).ToList()
+            var found = Directory.Exists(workspace)
+                ? Directory.EnumerateFiles(workspace, outputStem + ".*", SearchOption.TopDirectoryOnly)
+                    .Where(IsSubtitleFile).ToList()
                 : new List<string>();
-
-            if (found.Count == 0)
-            {
-                // Some videos expose only original captions or only generated captions.
-                result = await RunSubtitleCommandAsync(!automatic);
-                found = Directory.Exists(workspace)
-                    ? Directory.EnumerateFiles(workspace, baseName + ".*", SearchOption.TopDirectoryOnly).Where(IsSubtitleFile).ToList()
-                    : new List<string>();
-            }
 
             foreach (var source in found)
             {
                 var destination = Path.Combine(item.OutputFolder, Path.GetFileName(source));
                 File.Move(source, destination, true);
+                movedCount++;
             }
+
+            if (movedCount > 0)
+            {
+                string languageName = GetLanguageName(language);
+                string kind = automatic ? "Generated" : original ? "Original" : "Subtitle";
+                string displayName = $"{languageName} ({kind})";
+                var downloaded = (item.DownloadedSubtitleLanguages ?? "")
+                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+                if (!downloaded.Contains(displayName, StringComparer.OrdinalIgnoreCase))
+                {
+                    downloaded.Add(displayName);
+                    item.DownloadedSubtitleLanguages = string.Join("; ", downloaded);
+                }
+            }
+
+            LogSubtitleResult(item, selected + " [" + outputFormat + "]", exitCode, movedCount,
+                $"yt-dlp subtitle output. stderr: {stderr}{Environment.NewLine}stdout: {stdout}");
+            return movedCount;
         }
         finally
         {
             TempFileService.TryDeleteWorkspace(workspace);
         }
+    }
 
+    static void LogSubtitleResult(ViewModels.DownloadItem item, string selected, int exitCode, int filesCreated, string details)
+    {
         try
         {
             var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "logs");
             Directory.CreateDirectory(logDir);
             File.AppendAllText(Path.Combine(logDir, "subtitle-warnings.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {item.Title} [{language}; requested={(automatic ? "generated" : original ? "original" : "legacy")}] ExitCode={result.ExitCode}; FilesCreated={found.Count}{Environment.NewLine}{result.Stderr}{Environment.NewLine}{result.Stdout}{Environment.NewLine}---{Environment.NewLine}");
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {item.Title} [{selected}] ExitCode={exitCode}; FilesCreated={filesCreated}{Environment.NewLine}{details}{Environment.NewLine}---{Environment.NewLine}");
         }
         catch { }
     }
@@ -558,7 +657,10 @@ public static class YtDlpService
     static async Task<string> RunCaptureAsync(string exe, IEnumerable<string> args, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        var allArgs = new List<string>();
+        AddJavaScriptRuntimeArguments(allArgs);
+        allArgs.AddRange(args);
+        foreach (var arg in allArgs) psi.ArgumentList.Add(arg);
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp could not start.");
         var stdoutTask = p.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = p.StandardError.ReadToEndAsync(ct);

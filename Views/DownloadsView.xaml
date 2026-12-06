@@ -8,7 +8,7 @@
     <GridLength x:Key="ColStatus">126</GridLength>
     <GridLength x:Key="ColProgress">160</GridLength>
     <GridLength x:Key="ColSize">130</GridLength>
-    <GridLength x:Key="ColActions">260</GridLength>
+    <GridLength x:Key="ColActions">310</GridLength>
 
     <!-- one menu row -->
     <Style x:Key="MenuRow" TargetType="Button" BasedOn="{StaticResource MenuItemBtn}">
@@ -82,7 +82,7 @@
             </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="DownloadRow" Height="72" BorderBrush="#263957" BorderThickness="0,0,0,1" PreviewMouseRightButtonDown="DownloadRow_PreviewMouseRightButtonDown" MouseLeftButtonDown="PlaylistRow_MouseLeftButtonDown">
+                  <Border x:Name="DownloadRow" Height="72" BorderBrush="#263957" BorderThickness="0,0,0,1" PreviewMouseRightButtonDown="DownloadRow_PreviewMouseRightButtonDown" MouseLeftButtonDown="PlaylistRow_MouseLeftButtonDown" ToolTip="{Binding HoverInfo}" ToolTipService.InitialShowDelay="400" ToolTipService.ShowDuration="20000">
                     <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="#263957"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1A3155"/><Setter Property="BorderBrush" Value="#4A9BFF"/></Trigger></Style.Triggers></Style></Border.Style>
                     <Grid>
                       <Grid.ColumnDefinitions>
@@ -105,11 +105,11 @@
                             <TextBlock Text="YouTube" FontSize="12" Style="{StaticResource Muted}" Margin="7,0,0,0"/>
                             <TextBlock Text="{Binding PlaylistTotalSizeText}" FontSize="11" Foreground="#8EBEFF" Margin="10,0,0,0" VerticalAlignment="Center"/>
                           </StackPanel>
-                          <TextBlock Text="{Binding DisplayDetails}" FontSize="12" Style="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" MaxWidth="350" ToolTip="{Binding Error}"/>
+                          <TextBlock Text="{Binding DisplayDetails}" FontSize="12" Style="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="NoWrap" ToolTip="{Binding Error}"/>
                         </StackPanel></Border></StackPanel>
                       </StackPanel>
 
-                      <Border Grid.Column="2" Background="{Binding StatusBg}" CornerRadius="6" Padding="12,5"
+                      <Border Grid.Column="2" Background="{Binding DisplayStatusBg}" CornerRadius="6" Padding="12,5"
                               HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="{Binding Error}">
                         <TextBlock Text="{Binding DisplayStatusText}" Foreground="{Binding DisplayStatusFg}" FontSize="13" FontWeight="SemiBold"/>
                       </Border>
@@ -123,21 +123,11 @@
 
                       <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource IconBtn}" Width="38" Height="38" Margin="0,0,8,0"
-                                Visibility="{Binding CanRetry, Converter={StaticResource B2V}}"
-                                ToolTip="Retry download" ToolTipService.Placement="Bottom"
+                                Visibility="{Binding CanRetryAction, Converter={StaticResource B2V}}"
+                                ToolTip="Retry download / failed playlist videos" ToolTipService.Placement="Bottom"
                                 Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
                           <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="16"/>
-                        </Button>
-                        <Button Style="{StaticResource GhostBtn}" Width="76" Height="38" Padding="6,0" Margin="0,0,8,0"
-                                Visibility="{Binding CanRetryPlaylist, Converter={StaticResource B2V}}"
-                                ToolTip="Retry failed playlist videos" ToolTipService.Placement="Bottom"
-                                Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="14" Margin="0,0,5,0"/>
-                            <TextBlock Text="{DynamicResource S.Retry}" FontSize="12"/>
-                          </StackPanel>
                         </Button>
                         <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
                                 Visibility="{Binding CanShowPrimaryAction, Converter={StaticResource B2V}}"
@@ -147,17 +137,26 @@
                           <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="16"/>
                         </Button>
                         <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
-                                ToolTip="Open download location" ToolTipService.Placement="Bottom"
                                 Visibility="{Binding CanOpenFolder, Converter={StaticResource B2V}}"
+                                ToolTip="Open download location" ToolTipService.Placement="Bottom"
+                                IsEnabled="{Binding CanOpenFolder}"
                                 Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
                           <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="16"/>
                         </Button>
 
                         <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
-                                ToolTip="View playlist contents" ToolTipService.Placement="Bottom" Visibility="{Binding CanOpenPlaylist, Converter={StaticResource B2V}}"
+                                Visibility="{Binding CanOpenPlaylist, Converter={StaticResource B2V}}"
+                                ToolTip="View playlist contents" ToolTipService.Placement="Bottom" IsEnabled="{Binding CanOpenPlaylist}"
                                 Command="{Binding DataContext.OpenPlaylistDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                           <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="16"/>
+                        </Button>
+                        <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
+                                Visibility="{Binding CanTrackPlaylist, Converter={StaticResource B2V}}"
+                                ToolTip="Add playlist to Tracking Playlist" ToolTipService.Placement="Bottom"
+                                IsEnabled="{Binding CanTrackPlaylist}"
+                                Command="{Binding DataContext.TrackPlaylistCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                          <TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" FontSize="16"/>
                         </Button>
                         <!-- ⋯ menu -->
                         <Grid>
@@ -175,7 +174,8 @@
                             <Border Width="214" Padding="6" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10">
                               <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.5"/></Border.Effect>
                               <StackPanel>
-                                <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="OpenFile">
+                                <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="OpenFile"
+                                        IsEnabled="{Binding IsCompleted}">
                                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" FontSize="15" Width="26"/><TextBlock Text="{DynamicResource S.OpenFile}" FontSize="14"/></StackPanel></Button>
                                 <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="OpenFolder">
                                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="15" Width="26"/><TextBlock Text="{DynamicResource S.OpenFolder}" FontSize="14"/></StackPanel></Button>
@@ -184,8 +184,12 @@
                                 <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="CopyUrl">
                                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE71B;" FontSize="15" Width="26"/><TextBlock Text="{DynamicResource S.CopyUrl}" FontSize="14"/></StackPanel></Button>
                                 <Border Height="1" Background="{StaticResource CardBorder}" Margin="8,5"/>
-                                <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="Retry">
+                                <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="Retry"
+                                        IsEnabled="{Binding CanRetryAction}">
                                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="15" Width="26"/><TextBlock Text="{DynamicResource S.Retry}" FontSize="14"/></StackPanel></Button>
+                                <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="TrackPlaylist"
+                                        IsEnabled="{Binding CanTrackPlaylist}">
+                                  <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" FontSize="15" Width="26"/><TextBlock Text="Add to Tracking Playlist" FontSize="14"/></StackPanel></Button>
                                 <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="AddToQueue">
                                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8FD;" FontSize="15" Width="26"/><TextBlock Text="{DynamicResource S.AddToQueue}" FontSize="14"/></StackPanel></Button>
                                 <Border Height="1" Background="{StaticResource CardBorder}" Margin="8,5"/>
@@ -281,12 +285,12 @@
       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
         <ItemsControl ItemsSource="{Binding PlaylistItems}">
           <ItemsControl.ItemTemplate><DataTemplate>
-            <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1" Padding="8">
+            <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1" Padding="8" ToolTip="{Binding HoverInfo}" ToolTipService.InitialShowDelay="400" ToolTipService.ShowDuration="20000">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="120"/><ColumnDefinition Width="88"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
                 <StackPanel><TextBlock Text="{Binding PlaylistIndex}" Foreground="{StaticResource TextMuted}"/>
                   <TextBlock Text="{Binding PlaylistVideoDisplayTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextMuted}" FontSize="12"/></StackPanel>
+                  <TextBlock Text="{Binding DisplayDetails}" Foreground="{StaticResource TextMuted}" FontSize="12"/></StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusFg}" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="{Binding ProgressText}" Margin="0,0,0,5"/><ProgressBar Value="{Binding Progress}"/></StackPanel>
                 <Button Grid.Column="3" Style="{StaticResource IconBtn}" Width="38" Height="34" Padding="0" Margin="0,0,6,0"
