@@ -27,6 +27,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
     public bool HasSelectedPlaylist => SelectedPlaylist != null;
     public bool CanCheck => HasSelectedPlaylist && !IsChecking;
     public bool CanCheckAll => Playlists.Count > 0 && !IsChecking;
+    public bool CanDownloadAll => Playlists.Count > 1 && !IsChecking;
 
     partial void OnSelectedPlaylistChanged(TrackedPlaylist? value)
     {
@@ -111,6 +112,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         OnPropertyChanged(nameof(LastCheckedText));
         OnPropertyChanged(nameof(HasNewVideos));
         OnPropertyChanged(nameof(CanCheckAll));
+        OnPropertyChanged(nameof(CanDownloadAll));
     }
 
     public bool Add(TrackedPlaylist item)
@@ -124,6 +126,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         TrackingPlaylistStore.Save(_records);
         OnPropertyChanged(nameof(PlaylistCountText));
         OnPropertyChanged(nameof(CanCheckAll));
+        OnPropertyChanged(nameof(CanDownloadAll));
         return true;
     }
 
@@ -286,14 +289,84 @@ public partial class TrackedPlaylistViewModel : ObservableObject
     {
         var item = SelectedPlaylist;
         if (item == null || NewVideos.Count == 0) return;
+
+        var entries = NewVideos.Where(x => x.IsSelected).ToList();
+        int queued = QueueNewVideos(item, entries);
+        if (queued == 0) return;
+
+        RestorePendingRows(item);
+        TrackingPlaylistStore.Save(_records);
+        StatusMessage = Loc.Language == "ar"
+            ? $"تمت إضافة {queued} فيديو إلى التنزيلات."
+            : $"{queued} new video(s) added to Downloads.";
+        OnPropertyChanged(nameof(CanDownloadAll));
+    }
+
+    [RelayCommand]
+    void DownloadAll()
+    {
+        if (!CanDownloadAll) return;
+
+        int totalQueued = 0;
+        int playlistsQueued = 0;
+        var alreadyQueuedIds = _manager.Items
+            .Where(x => !string.IsNullOrWhiteSpace(x.VideoId))
+            .Select(x => x.VideoId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in Playlists.ToList())
+        {
+            var entries = item.PendingNewVideos
+                .Where(x => !alreadyQueuedIds.Contains(x.Id))
+                .ToList();
+
+            // Remove videos that are already present in Downloads, so they are not
+            // offered again by Tracking Playlist.
+            var alreadyPresent = item.PendingNewVideoIds
+                .Where(id => alreadyQueuedIds.Contains(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (alreadyPresent.Count > 0)
+            {
+                item.KnownVideoIds.AddRange(alreadyPresent.Where(id =>
+                    !item.KnownVideoIds.Contains(id, StringComparer.OrdinalIgnoreCase)));
+                item.PendingNewVideoIds.RemoveAll(id => alreadyPresent.Contains(id));
+                item.PendingNewVideos.RemoveAll(video => alreadyPresent.Contains(video.Id));
+                item.NewVideoCount = item.PendingNewVideoIds.Count;
+            }
+
+            if (entries.Count == 0) continue;
+
+            int queued = QueueNewVideos(item, entries);
+            if (queued == 0) continue;
+
+            totalQueued += queued;
+            playlistsQueued++;
+            foreach (var entry in entries) alreadyQueuedIds.Add(entry.Id);
+        }
+
+        TrackingPlaylistStore.Save(_records);
+        RestorePendingRows(SelectedPlaylist);
+        OnPropertyChanged(nameof(CanDownloadAll));
+
+        StatusMessage = totalQueued == 0
+            ? (Loc.Language == "ar"
+                ? "لا توجد فيديوهات جديدة جاهزة للتنزيل في قوائم التشغيل."
+                : "There are no new videos ready to download in the tracked playlists.")
+            : (Loc.Language == "ar"
+                ? $"تمت إضافة {totalQueued} فيديو من {playlistsQueued} قائمة تشغيل إلى التنزيلات."
+                : $"Added {totalQueued} video(s) from {playlistsQueued} playlist(s) to Downloads.");
+    }
+
+    int QueueNewVideos(TrackedPlaylist item, List<EntryInfo> entries)
+    {
+        if (entries.Count == 0) return 0;
+
         string root = string.IsNullOrWhiteSpace(item.OutputFolder)
             ? (item.IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder) : item.OutputFolder;
         string folder = item.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(item.Title)) : root;
         Directory.CreateDirectory(folder);
-        int width = Math.Max(item.NumberWidth, resultWidth(NewVideos.Select(x => x.Index).DefaultIfEmpty(1).Max()));
+        int width = Math.Max(item.NumberWidth, resultWidth(entries.Select(x => x.Index).DefaultIfEmpty(1).Max()));
         string groupId = Guid.NewGuid().ToString("N");
-        var entries = NewVideos.Where(x => x.IsSelected).ToList();
-        if (entries.Count == 0) return;
         var downloads = new List<DownloadItem>();
         foreach (var entry in entries)
         {
@@ -317,21 +390,14 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         }
         foreach (var download in downloads) download.PlaylistCount = downloads.Count;
         _manager.Add(downloads, true, respectAutoStart: false);
+
         var queuedIds = entries.Select(x => x.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        item.KnownVideoIds.AddRange(queuedIds.Where(id => !item.KnownVideoIds.Contains(id, StringComparer.OrdinalIgnoreCase)));
+        item.KnownVideoIds.AddRange(queuedIds.Where(id =>
+            !item.KnownVideoIds.Contains(id, StringComparer.OrdinalIgnoreCase)));
         item.PendingNewVideoIds.RemoveAll(id => queuedIds.Contains(id));
         item.PendingNewVideos.RemoveAll(video => queuedIds.Contains(video.Id));
         item.NewVideoCount = item.PendingNewVideoIds.Count;
-        TrackingPlaylistStore.Save(_records);
-        NewVideos.Clear();
-        VisibleNewVideos.Clear();
-        AllVideosSelected = false;
-        OnPropertyChanged(nameof(AllVideosSelected));
-        OnPropertyChanged(nameof(SelectedVideoCount));
-        OnPropertyChanged(nameof(HasSelectedVideos));
-        NewVideoCount = item.NewVideoCount;
-        StatusMessage = Loc.Language == "ar" ? "تمت إضافة الفيديوهات المحددة إلى التنزيلات." : "Selected new videos added to Downloads.";
-        OnPropertyChanged(nameof(HasNewVideos));
+        return downloads.Count;
     }
 
     static string EstimateSizeText(TrackedPlaylist playlist, EntryInfo entry)
@@ -391,5 +457,6 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         OnPropertyChanged(nameof(LastCheckedText));
         OnPropertyChanged(nameof(HasNewVideos));
         OnPropertyChanged(nameof(CanCheckAll));
+        OnPropertyChanged(nameof(CanDownloadAll));
     }
 }
