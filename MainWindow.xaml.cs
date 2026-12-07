@@ -106,6 +106,7 @@ public partial class MainWindow : Window
         _youtubeView.DownloadRequested += YouTubeDownloadRequested;
         _youtubeView.FullScreenChanged += SetBrowserFullScreen;
         _mediaPlayerView = new MediaPlayerView();
+        _mediaPlayerView.FullScreenChanged += SetBrowserFullScreen;
 
         ShowYouTube();                     // open the built-in YouTube browser first
         Closing += MainWindow_Closing;
