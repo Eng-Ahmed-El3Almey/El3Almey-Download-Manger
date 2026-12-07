@@ -76,8 +76,17 @@
           </Grid>
           <Grid Grid.Row="1" Margin="0,14,0,12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBox x:Name="FilterBox" Height="36" FontSize="12" VerticalContentAlignment="Center"
-                     Padding="10,0" TextChanged="FilterBox_TextChanged"/>
+            <TextBox x:Name="FilterBox" Height="38" FontSize="12" VerticalContentAlignment="Center"
+                     Padding="12,0" TextChanged="FilterBox_TextChanged"
+                     Background="#09152A" Foreground="{StaticResource TextMain}"
+                     BorderBrush="#29466F" BorderThickness="1" CaretBrush="#75B5FF"
+                     SelectionBrush="#315F9C" ToolTip="Search the play queue">
+              <TextBox.Resources>
+                <Style TargetType="Border">
+                  <Setter Property="CornerRadius" Value="8"/>
+                </Style>
+              </TextBox.Resources>
+            </TextBox>
             <TextBlock Text="Search media..." Grid.Column="0" Margin="12,0,0,0" VerticalAlignment="Center"
                        Foreground="{StaticResource TextMuted}" IsHitTestVisible="False">
               <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
