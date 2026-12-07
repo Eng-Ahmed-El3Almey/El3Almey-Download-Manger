@@ -54,9 +54,6 @@ public partial class MediaPlayerView : UserControl
     private DateTime _sleepDeadline;
     private bool _isMuted;
     private bool _isFullScreen;
-    private WindowState _previousWindowState;
-    private WindowStyle _previousWindowStyle;
-    private ResizeMode _previousResizeMode;
     private bool _isSeeking;
     private bool _repeat;
     private bool _shuffle;
@@ -335,7 +332,7 @@ public partial class MediaPlayerView : UserControl
         VideoContainer.Padding = _isFullScreen ? new Thickness(0) : new Thickness(14);
         VideoContainer.CornerRadius = _isFullScreen ? new CornerRadius(0) : new CornerRadius(14);
         ControlsPanel.Margin = _isFullScreen ? new Thickness(18, 0, 18, 18) : new Thickness(0, 12, 14, 0);
-        ControlsPanel.Padding = _isFullScreen ? new Thickness(18, 12, 18, 12) : new Thickness(16, 10);
+        ControlsPanel.Padding = _isFullScreen ? new Thickness(18, 12, 18, 12) : new Thickness(16, 10, 16, 10);
         ControlsPanel.Background = _isFullScreen ? new SolidColorBrush(Color.FromArgb(238, 10, 20, 38)) : (Brush)FindResource("CardBg");
         ControlsPanel.Visibility = Visibility.Visible;
         if (_isFullScreen) ShowFullScreenControls(); else _fullScreenControlsTimer.Stop();
