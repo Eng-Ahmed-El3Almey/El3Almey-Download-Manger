@@ -134,7 +134,19 @@ public partial class MediaPlayerView : UserControl
         {
             var thumbnail = await Task.Run(() => MediaThumbnailProvider.GetThumbnail(item.Path, item.IsAudio));
             if (thumbnail is not null && !Dispatcher.HasShutdownStarted)
-                await Dispatcher.InvokeAsync(() => item.Thumbnail = thumbnail);
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    item.Thumbnail = thumbnail;
+                    if (_currentIndex >= 0 && _currentIndex < _queue.Count
+                        && ReferenceEquals(_queue[_currentIndex], item) && item.IsAudio)
+                    {
+                        AudioCoverImage.Source = thumbnail;
+                        AudioCoverImage.Visibility = Visibility.Visible;
+                        AudioArtworkFallback.Visibility = Visibility.Collapsed;
+                    }
+                });
+            }
         }
         catch { }
     }
@@ -311,6 +323,7 @@ public partial class MediaPlayerView : UserControl
 
     private void FullScreen_Click(object sender, RoutedEventArgs e)
     {
+        if (_currentMedia is null) return;
         _isFullScreen = !_isFullScreen;
         HeaderPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         QueuePanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
