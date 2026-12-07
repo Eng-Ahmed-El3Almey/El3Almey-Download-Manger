@@ -50,6 +50,7 @@ public partial class MediaPlayerView : UserControl
     private Media? _currentMedia;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _fullScreenControlsTimer = new() { Interval = TimeSpan.FromMilliseconds(2600) };
     private DateTime _sleepDeadline;
     private bool _isMuted;
     private bool _isFullScreen;
@@ -79,6 +80,7 @@ public partial class MediaPlayerView : UserControl
         QueueList.ItemsSource = _filtered;
         _timer.Tick += (_, _) => UpdatePosition();
         _sleepTimer.Tick += (_, _) => UpdateSleepTimer();
+        _fullScreenControlsTimer.Tick += (_, _) => HideFullScreenControls();
         VolumeSlider.Value = 70;
         UpdateQueueState();
     }
@@ -328,14 +330,38 @@ public partial class MediaPlayerView : UserControl
         HeaderPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         QueuePanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         PlayerLayout.ColumnDefinitions[1].Width = new GridLength(_isFullScreen ? 0 : 330);
-        ControlsPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetRowSpan(VideoContainer, _isFullScreen ? 2 : 1);
         VideoContainer.Margin = _isFullScreen ? new Thickness(0) : new Thickness(0, 0, 14, 0);
         VideoContainer.Padding = _isFullScreen ? new Thickness(0) : new Thickness(14);
         VideoContainer.CornerRadius = _isFullScreen ? new CornerRadius(0) : new CornerRadius(14);
+        ControlsPanel.Margin = _isFullScreen ? new Thickness(18, 0, 18, 18) : new Thickness(0, 12, 14, 0);
+        ControlsPanel.Padding = _isFullScreen ? new Thickness(18, 12, 18, 12) : new Thickness(16, 10);
+        ControlsPanel.Background = _isFullScreen ? new SolidColorBrush(Color.FromArgb(238, 10, 20, 38)) : (Brush)FindResource("CardBg");
+        ControlsPanel.Visibility = Visibility.Visible;
+        if (_isFullScreen) ShowFullScreenControls(); else _fullScreenControlsTimer.Stop();
         FullScreenGlyph.Data = (Geometry)FindResource(_isFullScreen ? "ExitFullscreenIcon" : "FullscreenIcon");
         FullScreenButton.ToolTip = _isFullScreen ? "Exit full screen (Esc)" : "Full screen";
+        if (!_isFullScreen) _fullScreenControlsTimer.Stop();
         FullScreenChanged?.Invoke(_isFullScreen);
+    }
+
+    private void ShowFullScreenControls()
+    {
+        if (!_isFullScreen) return;
+        ControlsPanel.Visibility = Visibility.Visible;
+        _fullScreenControlsTimer.Stop();
+        _fullScreenControlsTimer.Start();
+    }
+
+    private void HideFullScreenControls()
+    {
+        _fullScreenControlsTimer.Stop();
+        if (_isFullScreen) ControlsPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void Root_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_isFullScreen) ShowFullScreenControls();
     }
 
     private void Root_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -464,6 +490,7 @@ public partial class MediaPlayerView : UserControl
         _currentMedia?.Dispose();
             _currentMedia = null;
         _timer.Stop();
+        _fullScreenControlsTimer.Stop();
         CancelSleepTimer();
         _queue.Clear();
         _currentIndex = -1;
