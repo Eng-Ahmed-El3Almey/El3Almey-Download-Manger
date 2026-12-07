@@ -70,7 +70,7 @@ public partial class MediaPlayerView : UserControl
         InitializeComponent();
         Core.Initialize();
         _libVlc = new LibVLC("--no-video-title-show");
-        _mediaPlayer = new MediaPlayer(_libVlc);
+        _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVlc);
         VideoSurface.MediaPlayer = _mediaPlayer;
         _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(new Action(OnMediaOpened));
         _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(OnMediaEnded));
