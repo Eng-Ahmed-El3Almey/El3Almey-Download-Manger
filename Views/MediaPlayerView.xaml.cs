@@ -46,7 +46,7 @@ public partial class MediaPlayerView : UserControl
     private readonly ObservableCollection<MediaQueueItem> _queue = new();
     private readonly ICollectionView _filtered;
     private readonly LibVLC _libVlc;
-    private readonly MediaPlayer _mediaPlayer;
+    private readonly LibVLCSharp.Shared.MediaPlayer _mediaPlayer;
     private Media? _currentMedia;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(1) };
