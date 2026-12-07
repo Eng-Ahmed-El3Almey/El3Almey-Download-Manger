@@ -156,7 +156,7 @@ public partial class MediaPlayerView : UserControl
             AudioArtwork.Visibility = item.IsAudio ? Visibility.Visible : Visibility.Collapsed;
             AudioTitle.Text = item.Name;
             MediaTypeLabel.Text = item.Kind;
-            PlayPauseButton.Content = "Ⅱ";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PauseIcon");
             _changingSelection = true;
             QueueList.SelectedItem = item;
             QueueList.ScrollIntoView(item);
@@ -190,7 +190,7 @@ public partial class MediaPlayerView : UserControl
     private void OnPlaybackError(string message)
     {
         _timer.Stop();
-        PlayPauseButton.Content = "▶";
+        PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
         MessageBox.Show(Window.GetWindow(this), message, "Media playback error", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
@@ -224,12 +224,12 @@ public partial class MediaPlayerView : UserControl
         if (_mediaPlayer.IsPlaying)
         {
             _mediaPlayer.Pause();
-            PlayPauseButton.Content = "▶";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
         }
         else
         {
             _mediaPlayer.Play();
-            PlayPauseButton.Content = "Ⅱ";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PauseIcon");
         }
     }
 
@@ -251,7 +251,7 @@ public partial class MediaPlayerView : UserControl
         if (!_repeat && !_shuffle && _currentIndex == _queue.Count - 1)
         {
             _timer.Stop();
-            PlayPauseButton.Content = "▶";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
             return;
         }
         PlayIndex(next);
@@ -261,7 +261,7 @@ public partial class MediaPlayerView : UserControl
     {
         _mediaPlayer.Stop();
         _timer.Stop();
-        PlayPauseButton.Content = "▶";
+        PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
         PositionSlider.Value = 0;
         ElapsedText.Text = "00:00";
     }
@@ -270,7 +270,7 @@ public partial class MediaPlayerView : UserControl
     {
         _isMuted = !_isMuted;
         _mediaPlayer.Mute = _isMuted;
-        MuteButton.Content = _isMuted ? "×" : "◖";
+        MuteGlyph.Data = (Geometry)FindResource(_isMuted ? "MutedIcon" : "VolumeIcon");
         MuteButton.ToolTip = _isMuted ? "Unmute" : "Mute";
     }
 
@@ -351,7 +351,7 @@ public partial class MediaPlayerView : UserControl
         {
             _sleepTimer.Stop();
             _mediaPlayer.Pause();
-            PlayPauseButton.Content = "▶";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
             SleepTimerButton.ToolTip = "Sleep timer finished";
             SleepTimerButton.Opacity = 0.62;
             return;
@@ -384,7 +384,7 @@ public partial class MediaPlayerView : UserControl
             {
                 _isMuted = false;
                 _mediaPlayer.Mute = false;
-                if (MuteButton is not null) MuteButton.Content = "◖";
+                if (MuteButton is not null) MuteGlyph.Data = (Geometry)FindResource("VolumeIcon");
             }
         }
     }
@@ -413,7 +413,7 @@ public partial class MediaPlayerView : UserControl
             _currentIndex = -1;
             EmptyState.Visibility = Visibility.Visible;
             AudioArtwork.Visibility = Visibility.Collapsed;
-            PlayPauseButton.Content = "▶";
+            PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
             if (_queue.Count > 0) PlayIndex(Math.Min(index, _queue.Count - 1));
         }
         else if (index < _currentIndex) _currentIndex--;
@@ -431,7 +431,7 @@ public partial class MediaPlayerView : UserControl
         _currentIndex = -1;
         EmptyState.Visibility = Visibility.Visible;
         AudioArtwork.Visibility = Visibility.Collapsed;
-        PlayPauseButton.Content = "▶";
+        PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
         PositionSlider.Value = 0;
         ElapsedText.Text = DurationText.Text = "00:00";
         UpdateQueueState();
