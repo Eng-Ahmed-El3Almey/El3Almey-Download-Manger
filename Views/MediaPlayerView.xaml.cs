@@ -7,11 +7,27 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace El3Almey.Wpf.Views;
 
-public sealed class MediaQueueItem
+public sealed class MediaQueueItem : INotifyPropertyChanged
 {
+    private ImageSource? _thumbnail;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public ImageSource? Thumbnail
+    {
+        get => _thumbnail;
+        set
+        {
+            if (ReferenceEquals(_thumbnail, value)) return;
+            _thumbnail = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+        }
+    }
     public required string Path { get; init; }
     public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Kind => IsAudio ? "AUDIO" : "VIDEO";
@@ -46,6 +62,8 @@ public partial class MediaPlayerView : UserControl
     private bool _changingSelection;
     private int _currentIndex = -1;
     private TimeSpan _duration;
+
+    public event Action<bool>? FullScreenChanged;
 
     public MediaPlayerView()
     {
@@ -97,7 +115,9 @@ public partial class MediaPlayerView : UserControl
         foreach (var path in paths.Where(File.Exists).Where(IsSupported))
         {
             if (_queue.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase))) continue;
-            _queue.Add(new MediaQueueItem { Path = path });
+            var queueItem = new MediaQueueItem { Path = path };
+            _queue.Add(queueItem);
+            _ = LoadThumbnailAsync(queueItem);
             added++;
         }
         UpdateQueueState();
@@ -106,6 +126,17 @@ public partial class MediaPlayerView : UserControl
             QueueList.SelectedIndex = 0;
             if (added > 0) PlayIndex(0);
         }
+    }
+
+    private async Task LoadThumbnailAsync(MediaQueueItem item)
+    {
+        try
+        {
+            var thumbnail = await Task.Run(() => MediaThumbnailProvider.GetThumbnail(item.Path, item.IsAudio));
+            if (thumbnail is not null && !Dispatcher.HasShutdownStarted)
+                await Dispatcher.InvokeAsync(() => item.Thumbnail = thumbnail);
+        }
+        catch { }
     }
 
     private static bool IsSupported(string path)
@@ -153,7 +184,11 @@ public partial class MediaPlayerView : UserControl
             _mediaPlayer.Mute = _isMuted;
             _mediaPlayer.Play(_currentMedia);
             EmptyState.Visibility = Visibility.Collapsed;
+            VideoSurface.Visibility = item.IsAudio ? Visibility.Collapsed : Visibility.Visible;
             AudioArtwork.Visibility = item.IsAudio ? Visibility.Visible : Visibility.Collapsed;
+            AudioCoverImage.Source = item.Thumbnail;
+            AudioCoverImage.Visibility = item.IsAudio && item.Thumbnail is not null ? Visibility.Visible : Visibility.Collapsed;
+            AudioArtworkFallback.Visibility = item.Thumbnail is null ? Visibility.Visible : Visibility.Collapsed;
             AudioTitle.Text = item.Name;
             MediaTypeLabel.Text = item.Kind;
             PlayPauseGlyph.Data = (Geometry)FindResource("PauseIcon");
@@ -276,29 +311,17 @@ public partial class MediaPlayerView : UserControl
 
     private void FullScreen_Click(object sender, RoutedEventArgs e)
     {
-        var window = Window.GetWindow(this);
-        if (window is null) return;
-        if (!_isFullScreen)
-        {
-            _previousWindowState = window.WindowState;
-            _previousWindowStyle = window.WindowStyle;
-            _previousResizeMode = window.ResizeMode;
-            window.WindowStyle = WindowStyle.None;
-            window.ResizeMode = ResizeMode.NoResize;
-            window.WindowState = WindowState.Maximized;
-            _isFullScreen = true;
-            FullScreenButton.Content = "\uE73F";
-            FullScreenButton.ToolTip = "Exit full screen (Esc)";
-        }
-        else
-        {
-            window.WindowState = _previousWindowState;
-            window.WindowStyle = _previousWindowStyle;
-            window.ResizeMode = _previousResizeMode;
-            _isFullScreen = false;
-            FullScreenButton.Content = "\uE740";
-            FullScreenButton.ToolTip = "Full screen";
-        }
+        _isFullScreen = !_isFullScreen;
+        HeaderPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        QueuePanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        ControlsPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetRowSpan(VideoContainer, _isFullScreen ? 2 : 1);
+        VideoContainer.Margin = _isFullScreen ? new Thickness(0) : new Thickness(0, 0, 14, 0);
+        VideoContainer.Padding = _isFullScreen ? new Thickness(0) : new Thickness(14);
+        VideoContainer.CornerRadius = _isFullScreen ? new CornerRadius(0) : new CornerRadius(14);
+        FullScreenGlyph.Data = (Geometry)FindResource(_isFullScreen ? "ExitFullscreenIcon" : "FullscreenIcon");
+        FullScreenButton.ToolTip = _isFullScreen ? "Exit full screen (Esc)" : "Full screen";
+        FullScreenChanged?.Invoke(_isFullScreen);
     }
 
     private void Root_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -412,6 +435,7 @@ public partial class MediaPlayerView : UserControl
             _currentMedia = null;
             _currentIndex = -1;
             EmptyState.Visibility = Visibility.Visible;
+            VideoSurface.Visibility = Visibility.Collapsed;
             AudioArtwork.Visibility = Visibility.Collapsed;
             PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
             if (_queue.Count > 0) PlayIndex(Math.Min(index, _queue.Count - 1));
@@ -430,6 +454,7 @@ public partial class MediaPlayerView : UserControl
         _queue.Clear();
         _currentIndex = -1;
         EmptyState.Visibility = Visibility.Visible;
+        VideoSurface.Visibility = Visibility.Collapsed;
         AudioArtwork.Visibility = Visibility.Collapsed;
         PlayPauseGlyph.Data = (Geometry)FindResource("PlayIcon");
         PositionSlider.Value = 0;
@@ -443,4 +468,83 @@ public partial class MediaPlayerView : UserControl
         QueueCount.Text = $"{_queue.Count} item{(_queue.Count == 1 ? "" : "s")}";
         QueueEmpty.Visibility = _filtered?.IsEmpty == true ? Visibility.Visible : Visibility.Collapsed;
     }
+
+internal static class MediaThumbnailProvider
+{
+    private static readonly Guid ImageFactoryId = new("BCC18B79-BA16-442F-80C4-8A59C30C463B");
+
+    public static ImageSource? GetThumbnail(string path, bool isAudio)
+    {
+        if (isAudio)
+        {
+            try
+            {
+                using var taggedFile = TagLib.File.Create(path);
+                var cover = taggedFile.Tag.Pictures.FirstOrDefault();
+                if (cover is not null)
+                {
+                    using var stream = new MemoryStream(cover.Data.Data);
+                    var image = new BitmapImage();
+                    image.BeginInit();
+                    image.CacheOption = BitmapCacheOption.OnLoad;
+                    image.DecodePixelWidth = 180;
+                    image.StreamSource = stream;
+                    image.EndInit();
+                    image.Freeze();
+                    return image;
+                }
+            }
+            catch { }
+        }
+        return GetShellThumbnail(path);
+    }
+
+    private static ImageSource? GetShellThumbnail(string path)
+    {
+        IShellItemImageFactory? factory = null;
+        IntPtr bitmapHandle = IntPtr.Zero;
+        try
+        {
+            Guid iid = ImageFactoryId;
+            int result = SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory);
+            if (result < 0 || factory is null) return null;
+            result = factory.GetImage(new NativeSize { Width = 180, Height = 112 },
+                ShellImageFlags.ThumbnailOnly | ShellImageFlags.BiggerSizeOk, out bitmapHandle);
+            if (result < 0 || bitmapHandle == IntPtr.Zero) return null;
+            var bitmap = Imaging.CreateBitmapSourceFromHBitmap(bitmapHandle, IntPtr.Zero,
+                Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(180, 112));
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch { return null; }
+        finally
+        {
+            if (bitmapHandle != IntPtr.Zero) DeleteObject(bitmapHandle);
+            if (factory is not null && Marshal.IsComObject(factory)) Marshal.ReleaseComObject(factory);
+        }
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+    private static extern int SHCreateItemFromParsingName(string path, IntPtr bindContext,
+        ref Guid interfaceId, out IShellItemImageFactory imageFactory);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr handle);
+
+    [ComImport]
+    [Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemImageFactory
+    {
+        [PreserveSig]
+        int GetImage(NativeSize size, ShellImageFlags flags, out IntPtr bitmap);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeSize { public int Width; public int Height; }
+
+    [Flags]
+    private enum ShellImageFlags : uint { ThumbnailOnly = 0x08, BiggerSizeOk = 0x01 }
+}
+
 }
