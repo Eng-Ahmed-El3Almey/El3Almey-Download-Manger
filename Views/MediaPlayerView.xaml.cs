@@ -251,7 +251,7 @@ public partial class MediaPlayerView : UserControl
     {
         _mediaPlayer.Stop();
         _timer.Stop();
-        PlayPauseButton.Content = "\uE768";
+        PlayPauseButton.Content = "▶";
         PositionSlider.Value = 0;
         ElapsedText.Text = "00:00";
     }
@@ -260,7 +260,7 @@ public partial class MediaPlayerView : UserControl
     {
         _isMuted = !_isMuted;
         _mediaPlayer.Mute = _isMuted;
-        MuteButton.Content = _isMuted ? "\uE74F" : "\uE767";
+        MuteButton.Content = _isMuted ? "×" : "◖";
         MuteButton.ToolTip = _isMuted ? "Unmute" : "Mute";
     }
 
@@ -341,7 +341,7 @@ public partial class MediaPlayerView : UserControl
         {
             _sleepTimer.Stop();
             _mediaPlayer.Pause();
-            PlayPauseButton.Content = "\uE768";
+            PlayPauseButton.Content = "▶";
             SleepTimerButton.ToolTip = "Sleep timer finished";
             SleepTimerButton.Opacity = 0.62;
             return;
@@ -374,7 +374,7 @@ public partial class MediaPlayerView : UserControl
             {
                 _isMuted = false;
                 _mediaPlayer.Mute = false;
-                if (MuteButton is not null) MuteButton.Content = "\uE767";
+                if (MuteButton is not null) MuteButton.Content = "◖";
             }
         }
     }
@@ -403,7 +403,7 @@ public partial class MediaPlayerView : UserControl
             _currentIndex = -1;
             EmptyState.Visibility = Visibility.Visible;
             AudioArtwork.Visibility = Visibility.Collapsed;
-            PlayPauseButton.Content = "\uE768";
+            PlayPauseButton.Content = "▶";
             if (_queue.Count > 0) PlayIndex(Math.Min(index, _queue.Count - 1));
         }
         else if (index < _currentIndex) _currentIndex--;
@@ -421,7 +421,7 @@ public partial class MediaPlayerView : UserControl
         _currentIndex = -1;
         EmptyState.Visibility = Visibility.Visible;
         AudioArtwork.Visibility = Visibility.Collapsed;
-        PlayPauseButton.Content = "\uE768";
+        PlayPauseButton.Content = "▶";
         PositionSlider.Value = 0;
         ElapsedText.Text = DurationText.Text = "00:00";
         UpdateQueueState();
