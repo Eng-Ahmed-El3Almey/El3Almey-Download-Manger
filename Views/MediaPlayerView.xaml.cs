@@ -327,6 +327,7 @@ public partial class MediaPlayerView : UserControl
         _isFullScreen = !_isFullScreen;
         HeaderPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         QueuePanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+        PlayerLayout.ColumnDefinitions[1].Width = new GridLength(_isFullScreen ? 0 : 330);
         ControlsPanel.Visibility = _isFullScreen ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetRowSpan(VideoContainer, _isFullScreen ? 2 : 1);
         VideoContainer.Margin = _isFullScreen ? new Thickness(0) : new Thickness(0, 0, 14, 0);
