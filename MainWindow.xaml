@@ -73,11 +73,8 @@
             <RadioButton x:Name="NavYouTube" GroupName="nav" IsChecked="True" Style="{StaticResource NavItem}" Click="NavYouTube_Click" ToolTip="Ctrl + 1  |  Alt + Y">
               <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE714;" Width="26" FontSize="18"/><TextBlock FontSize="15" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center">YouTube Browser</TextBlock></StackPanel>
             </RadioButton>
-            <RadioButton x:Name="NavVideoPlayer" GroupName="nav" Style="{StaticResource NavItem}" Click="NavVideoPlayer_Click" ToolTip="Ctrl + 2  |  Alt + V">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE714;" Width="26" FontSize="18"/><TextBlock FontSize="15" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center">Video Player</TextBlock></StackPanel>
-            </RadioButton>
-            <RadioButton x:Name="NavAudioPlayer" GroupName="nav" Style="{StaticResource NavItem}" Click="NavAudioPlayer_Click" ToolTip="Ctrl + 3  |  Alt + A">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8D6;" Width="26" FontSize="18"/><TextBlock FontSize="15" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center">Audio Player</TextBlock></StackPanel>
+            <RadioButton x:Name="NavMediaPlayer" GroupName="nav" Style="{StaticResource NavItem}" Click="NavMediaPlayer_Click" ToolTip="Ctrl + 2  |  Alt + M">
+              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE714;" Width="26" FontSize="18"/><TextBlock FontSize="15" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center">Media Player</TextBlock></StackPanel>
             </RadioButton>
 
             <Border Height="1" Background="{StaticResource CardBorder}" Margin="8,10,8,8"/>
