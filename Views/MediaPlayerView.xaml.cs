@@ -14,7 +14,7 @@ public sealed class MediaQueueItem
     public required string Path { get; init; }
     public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Kind => IsAudio ? "AUDIO" : "VIDEO";
-    public string Icon => IsAudio ? "\\uE8D6" : "\\uE714";
+    public string Icon => IsAudio ? "\uE8D6" : "\uE714";
     public bool IsAudio => MediaPlayerView.AudioExtensions.Contains(System.IO.Path.GetExtension(Path));
     public string DurationText { get; set; } = "";
 }
@@ -143,7 +143,7 @@ public partial class MediaPlayerView : UserControl
             AudioArtwork.Visibility = item.IsAudio ? Visibility.Visible : Visibility.Collapsed;
             AudioTitle.Text = item.Name;
             MediaTypeLabel.Text = item.Kind;
-            PlayPauseButton.Content = "\\uE769";
+            PlayPauseButton.Content = "\uE769";
             _changingSelection = true;
             QueueList.SelectedItem = item;
             QueueList.ScrollIntoView(item);
@@ -173,7 +173,7 @@ public partial class MediaPlayerView : UserControl
     private void Player_MediaFailed(object sender, ExceptionRoutedEventArgs e)
     {
         _timer.Stop();
-        PlayPauseButton.Content = "\\uE768";
+        PlayPauseButton.Content = "\uE768";
         MessageBox.Show(Window.GetWindow(this), e.ErrorException?.Message ?? "This media format or codec is not supported.",
             "Media playback error", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
@@ -205,15 +205,15 @@ public partial class MediaPlayerView : UserControl
             else AddFiles_Click(sender, e);
             return;
         }
-        if (Player.CanPause && PlayPauseButton.Content?.ToString() == "\\uE769")
+        if (Player.CanPause && PlayPauseButton.Content?.ToString() == "\uE769")
         {
             Player.Pause();
-            PlayPauseButton.Content = "\\uE768";
+            PlayPauseButton.Content = "\uE768";
         }
         else
         {
             Player.Play();
-            PlayPauseButton.Content = "\\uE769";
+            PlayPauseButton.Content = "\uE769";
         }
     }
 
@@ -235,10 +235,114 @@ public partial class MediaPlayerView : UserControl
         if (!_repeat && !_shuffle && _currentIndex == _queue.Count - 1)
         {
             _timer.Stop();
-            PlayPauseButton.Content = "\\uE768";
+            PlayPauseButton.Content = "\uE768";
             return;
         }
         PlayIndex(next);
+    }
+
+    private void Stop_Click(object sender, RoutedEventArgs e)
+    {
+        Player.Stop();
+        _timer.Stop();
+        PlayPauseButton.Content = "\uE768";
+        PositionSlider.Value = 0;
+        ElapsedText.Text = "00:00";
+    }
+
+    private void Mute_Click(object sender, RoutedEventArgs e)
+    {
+        _isMuted = !_isMuted;
+        Player.IsMuted = _isMuted;
+        MuteButton.Content = _isMuted ? "\uE74F" : "\uE767";
+        MuteButton.ToolTip = _isMuted ? "Unmute" : "Mute";
+    }
+
+    private void FullScreen_Click(object sender, RoutedEventArgs e)
+    {
+        var window = Window.GetWindow(this);
+        if (window is null) return;
+        if (!_isFullScreen)
+        {
+            _previousWindowState = window.WindowState;
+            _previousWindowStyle = window.WindowStyle;
+            _previousResizeMode = window.ResizeMode;
+            window.WindowStyle = WindowStyle.None;
+            window.ResizeMode = ResizeMode.NoResize;
+            window.WindowState = WindowState.Maximized;
+            _isFullScreen = true;
+            FullScreenButton.Content = "\uE73F";
+            FullScreenButton.ToolTip = "Exit full screen (Esc)";
+        }
+        else
+        {
+            window.WindowState = _previousWindowState;
+            window.WindowStyle = _previousWindowStyle;
+            window.ResizeMode = _previousResizeMode;
+            _isFullScreen = false;
+            FullScreenButton.Content = "\uE740";
+            FullScreenButton.ToolTip = "Full screen";
+        }
+    }
+
+    private void Root_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _isFullScreen)
+        {
+            FullScreen_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+    }
+
+    private void SleepTimer_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu();
+        foreach (var minutes in new[] { 15, 30, 45, 60, 120 })
+        {
+            var label = minutes < 60 ? $"{minutes} minutes" : $"{minutes / 60} hour{(minutes == 60 ? "" : "s")}";
+            var item = new MenuItem { Header = label };
+            item.Click += (_, _) => StartSleepTimer(TimeSpan.FromMinutes(minutes));
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var cancel = new MenuItem { Header = "Cancel sleep timer" };
+        cancel.Click += (_, _) => CancelSleepTimer();
+        menu.Items.Add(cancel);
+        SleepTimerButton.ContextMenu = menu;
+        menu.PlacementTarget = SleepTimerButton;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+        menu.IsOpen = true;
+    }
+    }
+
+    private void StartSleepTimer(TimeSpan duration)
+    {
+        _sleepDeadline = DateTime.Now.Add(duration);
+        _sleepTimer.Start();
+        UpdateSleepTimer();
+    }
+
+    private void CancelSleepTimer()
+    {
+        _sleepTimer.Stop();
+        SleepTimerButton.ToolTip = "Sleep timer";
+        SleepTimerButton.Opacity = 0.62;
+    }
+
+    private void UpdateSleepTimer()
+    {
+        var remaining = _sleepDeadline - DateTime.Now;
+        if (remaining <= TimeSpan.Zero)
+        {
+            _sleepTimer.Stop();
+            Player.Pause();
+            PlayPauseButton.Content = "\uE768";
+            SleepTimerButton.ToolTip = "Sleep timer finished";
+            SleepTimerButton.Opacity = 0.62;
+            return;
+        }
+        SleepTimerButton.ToolTip = $"Sleep timer: {remaining:mm\\:ss} remaining";
+        SleepTimerButton.Opacity = 1;
     }
 
     private void Shuffle_Click(object sender, RoutedEventArgs e)
@@ -265,7 +369,7 @@ public partial class MediaPlayerView : UserControl
             {
                 _isMuted = false;
                 Player.IsMuted = false;
-                if (MuteButton is not null) MuteButton.Content = "\\\\uE767";
+                if (MuteButton is not null) MuteButton.Content = "\uE767";
             }
         }
     }
@@ -293,7 +397,7 @@ public partial class MediaPlayerView : UserControl
             _currentIndex = -1;
             EmptyState.Visibility = Visibility.Visible;
             AudioArtwork.Visibility = Visibility.Collapsed;
-            PlayPauseButton.Content = "\\uE768";
+            PlayPauseButton.Content = "\uE768";
             if (_queue.Count > 0) PlayIndex(Math.Min(index, _queue.Count - 1));
         }
         else if (index < _currentIndex) _currentIndex--;
@@ -309,7 +413,7 @@ public partial class MediaPlayerView : UserControl
         _currentIndex = -1;
         EmptyState.Visibility = Visibility.Visible;
         AudioArtwork.Visibility = Visibility.Collapsed;
-        PlayPauseButton.Content = "\\uE768";
+        PlayPauseButton.Content = "\uE768";
         PositionSlider.Value = 0;
         ElapsedText.Text = DurationText.Text = "00:00";
         UpdateQueueState();
