@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using LibVLCSharp.Shared;
 
 namespace El3Almey.Wpf.Views;
 
@@ -14,7 +15,7 @@ public sealed class MediaQueueItem
     public required string Path { get; init; }
     public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Kind => IsAudio ? "AUDIO" : "VIDEO";
-    public string Icon => IsAudio ? "\uE8D6" : "\uE714";
+    public string Icon => IsAudio ? "♫" : "▶";
     public bool IsAudio => MediaPlayerView.AudioExtensions.Contains(System.IO.Path.GetExtension(Path));
     public string DurationText { get; set; } = "";
 }
@@ -28,6 +29,9 @@ public partial class MediaPlayerView : UserControl
 
     private readonly ObservableCollection<MediaQueueItem> _queue = new();
     private readonly ICollectionView _filtered;
+    private readonly LibVLC _libVlc;
+    private readonly MediaPlayer _mediaPlayer;
+    private Media? _currentMedia;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private DateTime _sleepDeadline;
@@ -46,11 +50,18 @@ public partial class MediaPlayerView : UserControl
     public MediaPlayerView()
     {
         InitializeComponent();
+        Core.Initialize();
+        _libVlc = new LibVLC("--no-video-title-show");
+        _mediaPlayer = new MediaPlayer(_libVlc);
+        VideoSurface.MediaPlayer = _mediaPlayer;
+        _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(new Action(OnMediaOpened));
+        _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(PlayNext));
+        _mediaPlayer.EncounteredError += (_, _) => Dispatcher.BeginInvoke(new Action(() => OnPlaybackError("The media engine could not decode this file. Try another file or check that it is not damaged.")));
         _filtered = System.Windows.Data.CollectionViewSource.GetDefaultView(_queue);
         QueueList.ItemsSource = _filtered;
         _timer.Tick += (_, _) => UpdatePosition();
         _sleepTimer.Tick += (_, _) => UpdateSleepTimer();
-        VolumeSlider.Value = 0.7;
+        VolumeSlider.Value = 70;
         UpdateQueueState();
     }
 
@@ -131,19 +142,21 @@ public partial class MediaPlayerView : UserControl
         try
         {
             _timer.Stop();
-            Player.Stop();
+            _mediaPlayer.Stop();
+            _currentMedia?.Dispose();
+            _currentMedia = new Media(_libVlc, new Uri(item.Path));
             _duration = TimeSpan.Zero;
             PositionSlider.Value = 0;
             ElapsedText.Text = "00:00";
             DurationText.Text = "00:00";
-            Player.Source = new Uri(item.Path);
-            Player.Volume = VolumeSlider.Value;
-            Player.Play();
+            _mediaPlayer.Volume = (int)VolumeSlider.Value;
+            _mediaPlayer.Mute = _isMuted;
+            _mediaPlayer.Play(_currentMedia);
             EmptyState.Visibility = Visibility.Collapsed;
             AudioArtwork.Visibility = item.IsAudio ? Visibility.Visible : Visibility.Collapsed;
             AudioTitle.Text = item.Name;
             MediaTypeLabel.Text = item.Kind;
-            PlayPauseButton.Content = "\uE769";
+            PlayPauseButton.Content = "Ⅱ";
             _changingSelection = true;
             QueueList.SelectedItem = item;
             QueueList.ScrollIntoView(item);
@@ -156,32 +169,25 @@ public partial class MediaPlayerView : UserControl
         }
     }
 
-    private void Player_MediaOpened(object sender, RoutedEventArgs e)
+    private void OnMediaOpened()
     {
-        _duration = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan : TimeSpan.Zero;
+        _duration = TimeSpan.FromMilliseconds(Math.Max(0, _mediaPlayer.Length));
         PositionSlider.Maximum = Math.Max(1, _duration.TotalSeconds);
         DurationText.Text = FormatTime(_duration);
         _timer.Start();
     }
 
-    private void Player_MediaEnded(object sender, RoutedEventArgs e)
-    {
-        if (_repeat && _currentIndex >= 0) { PlayIndex(_currentIndex); return; }
-        PlayNext();
-    }
-
-    private void Player_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+    private void OnPlaybackError(string message)
     {
         _timer.Stop();
-        PlayPauseButton.Content = "\uE768";
-        MessageBox.Show(Window.GetWindow(this), e.ErrorException?.Message ?? "This media format or codec is not supported.",
-            "Media playback error", MessageBoxButton.OK, MessageBoxImage.Warning);
+        PlayPauseButton.Content = "▶";
+        MessageBox.Show(Window.GetWindow(this), message, "Media playback error", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void UpdatePosition()
     {
-        if (Player.Source is null || !Player.NaturalDuration.HasTimeSpan) return;
-        var position = Player.Position;
+        if (_currentMedia is null || _duration <= TimeSpan.Zero) return;
+        var position = TimeSpan.FromMilliseconds(Math.Max(0, _mediaPlayer.Time));
         if (!_isSeeking) PositionSlider.Value = Math.Clamp(position.TotalSeconds, 0, Math.Max(1, PositionSlider.Maximum));
         ElapsedText.Text = FormatTime(position);
     }
@@ -193,34 +199,34 @@ public partial class MediaPlayerView : UserControl
 
     private void PositionSlider_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (Player.Source is not null) Player.Position = TimeSpan.FromSeconds(PositionSlider.Value);
+        if (_currentMedia is not null) _mediaPlayer.Time = (long)(PositionSlider.Value * 1000);
         _isSeeking = false;
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e)
     {
-        if (Player.Source is null)
+        if (_currentMedia is null)
         {
             if (_queue.Count > 0) PlayIndex(Math.Max(0, _currentIndex));
             else AddFiles_Click(sender, e);
             return;
         }
-        if (Player.CanPause && PlayPauseButton.Content?.ToString() == "\uE769")
+        if (_mediaPlayer.IsPlaying)
         {
-            Player.Pause();
-            PlayPauseButton.Content = "\uE768";
+            _mediaPlayer.Pause();
+            PlayPauseButton.Content = "▶";
         }
         else
         {
-            Player.Play();
-            PlayPauseButton.Content = "\uE769";
+            _mediaPlayer.Play();
+            PlayPauseButton.Content = "Ⅱ";
         }
     }
 
     private void Previous_Click(object sender, RoutedEventArgs e)
     {
         if (_queue.Count == 0) return;
-        if (Player.Position.TotalSeconds > 3) { Player.Position = TimeSpan.Zero; return; }
+        if (_mediaPlayer.Time > 3000) { _mediaPlayer.Time = 0; return; }
         PlayIndex(_currentIndex <= 0 ? _queue.Count - 1 : _currentIndex - 1);
     }
 
@@ -235,7 +241,7 @@ public partial class MediaPlayerView : UserControl
         if (!_repeat && !_shuffle && _currentIndex == _queue.Count - 1)
         {
             _timer.Stop();
-            PlayPauseButton.Content = "\uE768";
+            PlayPauseButton.Content = "▶";
             return;
         }
         PlayIndex(next);
@@ -243,7 +249,7 @@ public partial class MediaPlayerView : UserControl
 
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
-        Player.Stop();
+        _mediaPlayer.Stop();
         _timer.Stop();
         PlayPauseButton.Content = "\uE768";
         PositionSlider.Value = 0;
@@ -253,7 +259,7 @@ public partial class MediaPlayerView : UserControl
     private void Mute_Click(object sender, RoutedEventArgs e)
     {
         _isMuted = !_isMuted;
-        Player.IsMuted = _isMuted;
+        _mediaPlayer.Mute = _isMuted;
         MuteButton.Content = _isMuted ? "\uE74F" : "\uE767";
         MuteButton.ToolTip = _isMuted ? "Unmute" : "Mute";
     }
@@ -334,13 +340,13 @@ public partial class MediaPlayerView : UserControl
         if (remaining <= TimeSpan.Zero)
         {
             _sleepTimer.Stop();
-            Player.Pause();
+            _mediaPlayer.Pause();
             PlayPauseButton.Content = "\uE768";
             SleepTimerButton.ToolTip = "Sleep timer finished";
             SleepTimerButton.Opacity = 0.62;
             return;
         }
-        SleepTimerButton.ToolTip = $"Sleep timer: {remaining:mm\\:ss} remaining";
+        SleepTimerButton.ToolTip = $"Sleep timer: {(int)remaining.TotalMinutes:00}:{remaining.Seconds:00} remaining";
         SleepTimerButton.Opacity = 1;
     }
 
@@ -361,13 +367,13 @@ public partial class MediaPlayerView : UserControl
 
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (Player is not null)
+        if (_mediaPlayer is not null)
         {
-            Player.Volume = e.NewValue;
+            _mediaPlayer.Volume = (int)e.NewValue;
             if (e.NewValue > 0 && _isMuted)
             {
                 _isMuted = false;
-                Player.IsMuted = false;
+                _mediaPlayer.Mute = false;
                 if (MuteButton is not null) MuteButton.Content = "\uE767";
             }
         }
@@ -391,8 +397,9 @@ public partial class MediaPlayerView : UserControl
         _queue.Remove(item);
         if (wasCurrent)
         {
-            Player.Stop();
-            Player.Source = null;
+            _mediaPlayer.Stop();
+            _currentMedia?.Dispose();
+            _currentMedia = null;
             _currentIndex = -1;
             EmptyState.Visibility = Visibility.Visible;
             AudioArtwork.Visibility = Visibility.Collapsed;
@@ -405,8 +412,9 @@ public partial class MediaPlayerView : UserControl
 
     private void ClearQueue_Click(object sender, RoutedEventArgs e)
     {
-        Player.Stop();
-        Player.Source = null;
+        _mediaPlayer.Stop();
+        _currentMedia?.Dispose();
+            _currentMedia = null;
         _timer.Stop();
         CancelSleepTimer();
         _queue.Clear();
