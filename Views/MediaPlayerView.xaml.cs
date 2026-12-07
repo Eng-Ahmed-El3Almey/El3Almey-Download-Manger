@@ -409,6 +409,7 @@ public partial class MediaPlayerView : UserControl
         Player.Stop();
         Player.Source = null;
         _timer.Stop();
+        CancelSleepTimer();
         _queue.Clear();
         _currentIndex = -1;
         EmptyState.Visibility = Visibility.Visible;
