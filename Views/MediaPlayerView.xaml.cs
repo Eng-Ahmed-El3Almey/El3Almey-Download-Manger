@@ -50,6 +50,10 @@ public partial class MediaPlayerView : UserControl
     private Media? _currentMedia;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _cursorMonitorTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer _controlsHideTimer = new() { Interval = TimeSpan.FromMilliseconds(2500) };
+    private NativePoint _lastCursorPosition;
+    private bool _hasCursorPosition;
     private DateTime _sleepDeadline;
     private bool _isMuted;
     private bool _isFullScreen;
@@ -59,6 +63,12 @@ public partial class MediaPlayerView : UserControl
     private bool _changingSelection;
     private int _currentIndex = -1;
     private TimeSpan _duration;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
 
     public event Action<bool>? FullScreenChanged;
 
@@ -76,6 +86,8 @@ public partial class MediaPlayerView : UserControl
         QueueList.ItemsSource = _filtered;
         _timer.Tick += (_, _) => UpdatePosition();
         _sleepTimer.Tick += (_, _) => UpdateSleepTimer();
+        _cursorMonitorTimer.Tick += (_, _) => MonitorFullScreenCursor();
+        _controlsHideTimer.Tick += (_, _) => HideFullScreenControls();
         VolumeSlider.Value = 70;
         UpdateQueueState();
     }
@@ -249,12 +261,30 @@ public partial class MediaPlayerView : UserControl
     private static string FormatTime(TimeSpan value) =>
         value.TotalHours >= 1 ? value.ToString(@"h\:mm\:ss") : value.ToString(@"mm\:ss");
 
-    private void PositionSlider_MouseDown(object sender, MouseButtonEventArgs e) => _isSeeking = true;
+    private void PositionSlider_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _isSeeking = true;
+        SeekToSliderPosition();
+    }
 
     private void PositionSlider_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (_currentMedia is not null) _mediaPlayer.Time = (long)(PositionSlider.Value * 1000);
+        SeekToSliderPosition();
         _isSeeking = false;
+    }
+
+    private void PositionSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isSeeking && ElapsedText is not null)
+            ElapsedText.Text = FormatTime(TimeSpan.FromSeconds(Math.Max(0, PositionSlider.Value)));
+    }
+
+    private void SeekToSliderPosition()
+    {
+        if (_currentMedia is null || _duration <= TimeSpan.Zero) return;
+        var seconds = Math.Clamp(PositionSlider.Value, 0, _duration.TotalSeconds);
+        _mediaPlayer.Time = (long)(seconds * 1000);
+        ElapsedText.Text = FormatTime(TimeSpan.FromSeconds(seconds));
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e)
@@ -329,13 +359,72 @@ public partial class MediaPlayerView : UserControl
         VideoContainer.Margin = _isFullScreen ? new Thickness(0) : new Thickness(0, 0, 14, 0);
         VideoContainer.Padding = _isFullScreen ? new Thickness(0) : new Thickness(14);
         VideoContainer.CornerRadius = _isFullScreen ? new CornerRadius(0) : new CornerRadius(14);
-        ControlsPanel.Margin = _isFullScreen ? new Thickness(18, 0, 18, 18) : new Thickness(0, 12, 14, 0);
+        Grid.SetRow(ControlsPanel, _isFullScreen ? 0 : 1);
+        ControlsPanel.VerticalAlignment = _isFullScreen ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
+        ControlsPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        ControlsPanel.Margin = _isFullScreen ? new Thickness(24, 0, 24, 22) : new Thickness(0, 12, 14, 0);
         ControlsPanel.Padding = _isFullScreen ? new Thickness(18, 12, 18, 12) : new Thickness(16, 10, 16, 10);
         ControlsPanel.Background = _isFullScreen ? new SolidColorBrush(Color.FromArgb(238, 10, 20, 38)) : (Brush)FindResource("CardBg");
         ControlsPanel.Visibility = Visibility.Visible;
+        if (_isFullScreen)
+        {
+            _hasCursorPosition = false;
+            GetCursorPos(out _lastCursorPosition);
+            _hasCursorPosition = true;
+            _cursorMonitorTimer.Start();
+            ShowFullScreenControls();
+        }
+        else
+        {
+            _cursorMonitorTimer.Stop();
+            _controlsHideTimer.Stop();
+            ControlsPanel.Visibility = Visibility.Visible;
+        }
         FullScreenGlyph.Data = (Geometry)FindResource(_isFullScreen ? "ExitFullscreenIcon" : "FullscreenIcon");
         FullScreenButton.ToolTip = _isFullScreen ? "Exit full screen (Esc)" : "Full screen";
         FullScreenChanged?.Invoke(_isFullScreen);
+    }
+
+    private void Root_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_isFullScreen) ShowFullScreenControls();
+    }
+
+    private void MonitorFullScreenCursor()
+    {
+        if (!_isFullScreen || !GetCursorPos(out var current)) return;
+        if (!_hasCursorPosition || Math.Abs(current.X - _lastCursorPosition.X) > 1
+            || Math.Abs(current.Y - _lastCursorPosition.Y) > 1)
+        {
+            _lastCursorPosition = current;
+            _hasCursorPosition = true;
+            ShowFullScreenControls();
+        }
+    }
+
+    private void ShowFullScreenControls()
+    {
+        if (!_isFullScreen) return;
+        ControlsPanel.Visibility = Visibility.Visible;
+        _controlsHideTimer.Stop();
+        _controlsHideTimer.Start();
+    }
+
+    private void HideFullScreenControls()
+    {
+        _controlsHideTimer.Stop();
+        if (!_isFullScreen) return;
+        if (GetCursorPos(out var cursor))
+        {
+            var local = ControlsPanel.PointFromScreen(new Point(cursor.X, cursor.Y));
+            if (local.X >= 0 && local.Y >= 0
+                && local.X <= ControlsPanel.ActualWidth && local.Y <= ControlsPanel.ActualHeight)
+            {
+                _controlsHideTimer.Start();
+                return;
+            }
+        }
+        ControlsPanel.Visibility = Visibility.Collapsed;
     }
 
     private void Root_PreviewKeyDown(object sender, KeyEventArgs e)
