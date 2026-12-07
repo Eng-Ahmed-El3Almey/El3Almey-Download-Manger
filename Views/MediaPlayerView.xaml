@@ -148,23 +148,30 @@
           <Grid Grid.Row="1" Margin="0,9,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <Button Content="&#xE8B8;" FontFamily="Segoe MDL2 Assets" Click="Shuffle_Click" ToolTip="Shuffle"
+              <Button x:Name="ShuffleButton" Content="&#xE8B8;" FontFamily="Segoe MDL2 Assets" Click="Shuffle_Click" ToolTip="Shuffle"
                       Style="{StaticResource IconBtn}" Width="34" Height="34"/>
-              <Button Content="&#xE892;" FontFamily="Segoe MDL2 Assets" Click="Previous_Click" ToolTip="Previous"
+              <Button Content="&#xE892;" FontFamily="Segoe MDL2 Assets" Click="Previous_Click" ToolTip="Previous track"
                       Style="{StaticResource IconBtn}" Width="38" Height="38" Margin="5,0"/>
+              <Button Content="&#xE71A;" FontFamily="Segoe MDL2 Assets" Click="Stop_Click" ToolTip="Stop"
+                      Style="{StaticResource IconBtn}" Width="34" Height="34"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
               <Button x:Name="PlayPauseButton" Content="&#xE768;" FontFamily="Segoe MDL2 Assets" Click="PlayPause_Click"
                       Style="{StaticResource PrimaryBtn}" Width="48" Height="42" FontSize="17"/>
-              <Button Content="&#xE893;" FontFamily="Segoe MDL2 Assets" Click="Next_Click" ToolTip="Next"
+              <Button Content="&#xE893;" FontFamily="Segoe MDL2 Assets" Click="Next_Click" ToolTip="Next track"
                       Style="{StaticResource IconBtn}" Width="38" Height="38" Margin="5,0"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <Button x:Name="RepeatButton" Content="&#xE8EE;" FontFamily="Segoe MDL2 Assets" Click="Repeat_Click"
-                      Style="{StaticResource IconBtn}" Width="34" Height="34" ToolTip="Repeat"/>
-              <TextBlock Text="VOL" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="10,0,5,0"/>
-              <Slider x:Name="VolumeSlider" Width="82" Minimum="0" Maximum="1" Value="0.7"
+                      Style="{StaticResource IconBtn}" Width="34" Height="34" ToolTip="Repeat current track"/>
+              <Button x:Name="MuteButton" Content="&#xE767;" FontFamily="Segoe MDL2 Assets" Click="Mute_Click"
+                      Style="{StaticResource IconBtn}" Width="34" Height="34" ToolTip="Mute"/>
+              <Slider x:Name="VolumeSlider" Width="76" Minimum="0" Maximum="1" Value="0.7"
                       ValueChanged="VolumeSlider_ValueChanged" VerticalAlignment="Center"/>
+              <Button x:Name="SleepTimerButton" Content="&#xE823;" FontFamily="Segoe MDL2 Assets" Click="SleepTimer_Click"
+                      Style="{StaticResource IconBtn}" Width="34" Height="34" ToolTip="Sleep timer"/>
+              <Button x:Name="FullScreenButton" Content="&#xE740;" FontFamily="Segoe MDL2 Assets" Click="FullScreen_Click"
+                      Style="{StaticResource IconBtn}" Width="34" Height="34" ToolTip="Full screen"/>
             </StackPanel>
           </Grid>
         </Grid>
