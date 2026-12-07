@@ -1,7 +1,7 @@
 <UserControl x:Class="El3Almey.Wpf.Views.MediaPlayerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             AllowDrop="True" Drop="Root_Drop" DragOver="Root_DragOver">
+             AllowDrop="True" Drop="Root_Drop" DragOver="Root_DragOver" PreviewKeyDown="Root_PreviewKeyDown">
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
