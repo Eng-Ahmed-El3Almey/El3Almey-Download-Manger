@@ -313,7 +313,6 @@ public partial class MediaPlayerView : UserControl
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
         menu.IsOpen = true;
     }
-    }
 
     private void StartSleepTimer(TimeSpan duration)
     {
