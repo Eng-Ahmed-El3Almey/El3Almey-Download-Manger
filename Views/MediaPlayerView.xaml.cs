@@ -55,7 +55,7 @@ public partial class MediaPlayerView : UserControl
         _mediaPlayer = new MediaPlayer(_libVlc);
         VideoSurface.MediaPlayer = _mediaPlayer;
         _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(new Action(OnMediaOpened));
-        _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(PlayNext));
+        _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(OnMediaEnded));
         _mediaPlayer.EncounteredError += (_, _) => Dispatcher.BeginInvoke(new Action(() => OnPlaybackError("The media engine could not decode this file. Try another file or check that it is not damaged.")));
         _filtered = System.Windows.Data.CollectionViewSource.GetDefaultView(_queue);
         QueueList.ItemsSource = _filtered;
@@ -175,6 +175,16 @@ public partial class MediaPlayerView : UserControl
         PositionSlider.Maximum = Math.Max(1, _duration.TotalSeconds);
         DurationText.Text = FormatTime(_duration);
         _timer.Start();
+    }
+
+    private void OnMediaEnded()
+    {
+        if (_repeat && _currentIndex >= 0)
+        {
+            PlayIndex(_currentIndex);
+            return;
+        }
+        PlayNext();
     }
 
     private void OnPlaybackError(string message)
