@@ -29,6 +29,13 @@ public partial class MediaPlayerView : UserControl
     private readonly ObservableCollection<MediaQueueItem> _queue = new();
     private readonly ICollectionView _filtered;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private DateTime _sleepDeadline;
+    private bool _isMuted;
+    private bool _isFullScreen;
+    private WindowState _previousWindowState;
+    private WindowStyle _previousWindowStyle;
+    private ResizeMode _previousResizeMode;
     private bool _isSeeking;
     private bool _repeat;
     private bool _shuffle;
@@ -42,6 +49,7 @@ public partial class MediaPlayerView : UserControl
         _filtered = System.Windows.Data.CollectionViewSource.GetDefaultView(_queue);
         QueueList.ItemsSource = _filtered;
         _timer.Tick += (_, _) => UpdatePosition();
+        _sleepTimer.Tick += (_, _) => UpdateSleepTimer();
         VolumeSlider.Value = 0.7;
         UpdateQueueState();
     }
@@ -250,7 +258,16 @@ public partial class MediaPlayerView : UserControl
 
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (Player is not null) Player.Volume = e.NewValue;
+        if (Player is not null)
+        {
+            Player.Volume = e.NewValue;
+            if (e.NewValue > 0 && _isMuted)
+            {
+                _isMuted = false;
+                Player.IsMuted = false;
+                if (MuteButton is not null) MuteButton.Content = "\\\\uE767";
+            }
+        }
     }
 
     private void FilterBox_TextChanged(object sender, TextChangedEventArgs e)
