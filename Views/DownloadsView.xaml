@@ -266,44 +266,134 @@
 
     <!-- playlist detail panel -->
     <Grid Visibility="{Binding IsPlaylistDetailOpen, Converter={StaticResource B2V}}" Background="{StaticResource WindowBg}">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-        <Button Style="{StaticResource GhostBtn}" Height="42" Width="112" Command="{Binding BackFromPlaylistCommand}">
-          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" Margin="0,0,8,0"/><TextBlock Text="Back"/></StackPanel>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <!-- Playlist heading -->
+      <Grid Margin="0,0,0,20">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Button Style="{StaticResource GhostBtn}" Height="44" Width="112" Command="{Binding BackFromPlaylistCommand}" VerticalAlignment="Top">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" Margin="0,0,8,0"/>
+            <TextBlock Text="Back"/>
+          </StackPanel>
         </Button>
-        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="{Binding PlaylistDetailTitle}" FontSize="21" FontWeight="SemiBold"/>
-          <TextBlock Text="{Binding PlaylistDetailSummary}" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding PlaylistDetailTitle}" FontSize="23" FontWeight="SemiBold"
+                     TextTrimming="CharacterEllipsis" ToolTip="{Binding PlaylistDetailTitle}"/>
+          <TextBlock Text="{Binding PlaylistDetailSummary}" Foreground="{StaticResource TextMuted}"
+                     FontSize="13" Margin="0,5,0,0"/>
         </StackPanel>
-      </StackPanel>
-      <Grid Grid.Row="1" Margin="0,0,0,10">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/><ColumnDefinition Width="180"/></Grid.ColumnDefinitions>
-        <TextBlock Text="Playlist videos" FontWeight="SemiBold" FontSize="14"/>
-        <TextBlock Grid.Column="1" Text="Status" FontWeight="SemiBold"/>
-        <TextBlock Grid.Column="2" Text="Progress" FontWeight="SemiBold"/>
       </Grid>
-      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+
+      <!-- Column headings -->
+      <Border Grid.Row="1" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}"
+              BorderThickness="1,1,1,0" CornerRadius="10,10,0,0" Padding="14,12">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="54"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="VIDEO DETAILS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" Text="STATUS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Text="DOWNLOAD PROGRESS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="3" Text="ACTION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding PlaylistItems}">
-          <ItemsControl.ItemTemplate><DataTemplate>
-            <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1" Padding="8" ToolTip="{Binding HoverInfo}" ToolTipService.InitialShowDelay="400" ToolTipService.ShowDuration="20000">
-              <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="120"/><ColumnDefinition Width="88"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-                <StackPanel><TextBlock Text="{Binding PlaylistIndex}" Foreground="{StaticResource TextMuted}"/>
-                  <TextBlock Text="{Binding PlaylistVideoDisplayTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding DisplayDetails}" Foreground="{StaticResource TextMuted}" FontSize="12"/></StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusFg}" VerticalAlignment="Center"/>
-                <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="{Binding ProgressText}" Margin="0,0,0,5"/><ProgressBar Value="{Binding Progress}"/></StackPanel>
-                <Button Grid.Column="3" Style="{StaticResource IconBtn}" Width="38" Height="34" Padding="0" Margin="0,0,6,0"
-                        Visibility="{Binding CanRetry, Converter={StaticResource B2V}}"
-                        ToolTip="Retry this failed video"
-                        Command="{Binding DataContext.RetryVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                  <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="15"/>
-                </Button>
-                <Button Grid.Column="4" Style="{StaticResource IconBtn}" Command="{Binding DataContext.PlaylistItemActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                  <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}"/></Button>
-              </Grid>
-            </Border>
-          </DataTemplate></ItemsControl.ItemTemplate>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Background="#0D1930" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                      CornerRadius="9" Padding="12" Margin="0,0,0,8"
+                      ToolTip="{Binding HoverInfo}" ToolTipService.InitialShowDelay="500" ToolTipService.ShowDuration="20000">
+                <Grid MinHeight="72">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition Width="54"/>
+                  </Grid.ColumnDefinitions>
+
+                  <!-- Thumbnail, index and metadata -->
+                  <Grid Grid.Column="0" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="30"/>
+                      <ColumnDefinition Width="104"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding PlaylistIndex}" Foreground="{StaticResource TextMuted}"
+                               FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Border Grid.Column="1" Width="96" Height="58" CornerRadius="7" Background="#1D3358"
+                            BorderBrush="#29466F" BorderThickness="1" ClipToBounds="True" VerticalAlignment="Center">
+                      <Grid>
+                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                        <Border Background="#99071120" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                CornerRadius="4,0,0,0" Padding="5,2">
+                          <TextBlock Text="{Binding Format}" Foreground="White" FontSize="9" FontWeight="Bold"/>
+                        </Border>
+                      </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="2" Margin="14,0,12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PlaylistVideoDisplayTitle}" FontSize="14" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                      <TextBlock Text="{Binding DisplayDetails}" Foreground="{StaticResource TextMuted}"
+                                 FontSize="11" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE787;" Foreground="{StaticResource TextMuted}" FontSize="10" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="5,0,14,0"/>
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7C3;" Foreground="{StaticResource TextMuted}" FontSize="10" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TotalSizeText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="5,0,0,0"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- Status -->
+                  <Border Grid.Column="1" Background="{Binding StatusBg}" CornerRadius="6" Padding="10,6"
+                          HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse Width="7" Height="7" Fill="{Binding StatusFg}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                      <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusFg}" FontSize="11" FontWeight="SemiBold"
+                                 VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Progress and transferred size -->
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <Grid Margin="0,0,0,7">
+                      <TextBlock Text="{Binding ProgressText}" FontSize="12" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding SizeText}" FontSize="10" Foreground="{StaticResource TextMuted}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ProgressBar Value="{Binding Progress}" Height="7" Minimum="0" Maximum="100"
+                                 Foreground="{Binding StatusFg}" Background="#1C2D4A"/>
+                  </StackPanel>
+
+                  <!-- Per-video actions -->
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconBtn}" Width="36" Height="36" Padding="0"
+                            Visibility="{Binding CanRetry, Converter={StaticResource B2V}}"
+                            ToolTip="Retry this failed video"
+                            Command="{Binding DataContext.RetryVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}">
+                      <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="15"/>
+                    </Button>
+                    <Button Style="{StaticResource IconBtn}" Width="36" Height="36" Padding="0"
+                            Command="{Binding DataContext.PlaylistItemActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" ToolTip="{Binding PrimaryActionTooltip}">
+                      <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="15"/>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
         </ItemsControl>
       </ScrollViewer>
     </Grid>
