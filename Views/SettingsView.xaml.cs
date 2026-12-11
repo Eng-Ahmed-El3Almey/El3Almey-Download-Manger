@@ -8,7 +8,11 @@ public partial class SettingsView : UserControl
 {
     readonly string _selectedBackground = "#173B70";
 
-    public SettingsView() => InitializeComponent();
+    public SettingsView()
+    {
+        InitializeComponent();
+        FlowDirection = Loc.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    }
 
     void SelectPage(string page)
     {
