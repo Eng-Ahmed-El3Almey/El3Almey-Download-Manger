@@ -151,6 +151,7 @@ public partial class DownloadItem : ObservableObject
     public string SizeText => TotalBytes <= 0 ? "—"
         : $"{Fmt.Bytes((long)(TotalBytes * Progress / 100.0))} / {Fmt.Bytes(TotalBytes)}";
     public string TotalSizeText => TotalBytes <= 0 ? "—" : Fmt.Bytes(TotalBytes);
+    public string DurationText => Duration.HasValue ? Fmt.Duration(Duration.Value) : "Duration unavailable";
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
     public bool IsCompleted => Status == DownloadStatus.Completed;
