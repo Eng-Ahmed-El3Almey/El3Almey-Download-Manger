@@ -159,12 +159,14 @@ public partial class DownloadItem : ObservableObject
             _ => "Start download"
         };
 
-    public string PrimaryIcon => IsPlaylistRepresentative && _playlistHasActiveDownloads ? "\uE769" : Status switch
-    {
-        DownloadStatus.Downloading => "\uE769",   // pause
-        DownloadStatus.Failed => "\uE72C",        // retry
-        _ => "\uE768"                             // play
-    };
+    public string PrimaryIcon => IsPlaylistRepresentative
+        ? (_playlistHasActiveDownloads ? "\uE769" : "\uE768")
+        : Status switch
+        {
+            DownloadStatus.Downloading => "\uE769",   // pause
+            DownloadStatus.Failed => "\uE72C",        // retry
+            _ => "\uE768"                             // play
+        };
 
     static Brush B(string hex)
     {
