@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 
 namespace El3Almey.Wpf.Views;
 
@@ -28,7 +27,7 @@ public partial class SettingsWindow : Window
     void ToggleMaximize() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     void UpdateMaximizeGlyph()
     {
-        if (MaximizeGlyph != null) MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\\uE923" : "\\uE922";
+        if (MaximizeGlyph != null) MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
     }
     void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
