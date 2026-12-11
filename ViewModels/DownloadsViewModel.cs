@@ -154,8 +154,12 @@ public partial class DownloadsViewModel : ObservableObject
     static string BuildPlaylistSummary(IReadOnlyCollection<DownloadItem> children)
     {
         long knownBytes = children.Sum(i => Math.Max(0, i.TotalBytes));
+        double overallProgress = children.Count == 0 ? 0 : children.Average(i => i.Progress);
+        int completed = children.Count(i => i.Status == DownloadStatus.Completed);
+        int failed = children.Count(i => i.Status == DownloadStatus.Failed);
+        int active = children.Count(i => i.Status == DownloadStatus.Downloading);
         string size = knownBytes > 0 ? $" • Total size: {Fmt.Bytes(knownBytes)}" : " • Total size unavailable";
-        return $"{children.Count} videos • {children.Count(i => i.Status == DownloadStatus.Completed)} completed • {children.Count(i => i.Status == DownloadStatus.Failed)} failed{size}";
+        return $"{children.Count} videos • {completed} completed • {active} downloading • {failed} failed • {overallProgress:0}% overall{size}";
     }
 
     [RelayCommand] void OpenPlaylistDetails(DownloadItem item) => OpenPlaylist(item);
