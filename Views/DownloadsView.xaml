@@ -346,10 +346,10 @@
                       <TextBlock Text="{Binding DisplayDetails}" Foreground="{StaticResource TextMuted}"
                                  FontSize="11" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
                       <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE787;" Foreground="{StaticResource TextMuted}" FontSize="10" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="5,0,14,0"/>
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7C3;" Foreground="{StaticResource TextMuted}" FontSize="10" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding TotalSizeText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="5,0,0,0"/>
+                        <TextBlock Text="Duration:" Foreground="{StaticResource TextMuted}" FontSize="10"/>
+                        <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="4,0,14,0"/>
+                        <TextBlock Text="Total:" Foreground="{StaticResource TextMuted}" FontSize="10"/>
+                        <TextBlock Text="{Binding TotalSizeText}" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="4,0,0,0"/>
                       </StackPanel>
                     </StackPanel>
                   </Grid>
@@ -386,7 +386,8 @@
                     </Button>
                     <Button Style="{StaticResource IconBtn}" Width="36" Height="36" Padding="0"
                             Command="{Binding DataContext.PlaylistItemActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" ToolTip="{Binding PrimaryActionTooltip}">
+                            CommandParameter="{Binding}" ToolTip="{Binding PrimaryActionTooltip}"
+                            Visibility="{Binding CanShowPlaylistItemPrimaryAction, Converter={StaticResource B2V}}">
                       <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="15"/>
                     </Button>
                   </StackPanel>
