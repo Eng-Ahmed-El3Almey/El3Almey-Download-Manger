@@ -44,6 +44,12 @@ public partial class DownloadsViewModel : ObservableObject
     IEnumerable<DownloadItem> TopLevelItems => _mgr.Items.Where(i => !i.IsPlaylist || i.IsPlaylistRepresentative);
     public int AllCount => TopLevelItems.Count();
     int Count(DownloadStatus s) => TopLevelItems.Count(i => i.Status == s);
+    IEnumerable<DownloadItem> FileItems => _mgr.Items.Where(i => !i.IsPlaylist || !i.IsPlaylistRepresentative);
+    int FileCount(DownloadStatus s) => FileItems.Count(i => i.Status == s);
+    public int CompletedFileCount => FileCount(DownloadStatus.Completed);
+    public int FailedFileCount => FileCount(DownloadStatus.Failed);
+    public int DownloadingFileCount => FileCount(DownloadStatus.Downloading);
+    public int QueuedFileCount => FileCount(DownloadStatus.Queued);
     string L(string key, int n) => $"{Loc.T(key)} ({n})";
     public string AllLabel => "All";
     public string DownloadingLabel => L("S.St.Downloading", Count(DownloadStatus.Downloading));
@@ -83,7 +89,7 @@ public partial class DownloadsViewModel : ObservableObject
     void RaiseLabels()
     {
         foreach (var n in new[] { nameof(AllCount), nameof(AllLabel), nameof(DownloadingLabel), nameof(PausedLabel),
-                                  nameof(FailedLabel), nameof(QueuedLabel), nameof(FooterText) })
+                                  nameof(FailedLabel), nameof(QueuedLabel), nameof(FooterText), nameof(CompletedFileCount), nameof(FailedFileCount), nameof(DownloadingFileCount), nameof(QueuedFileCount) })
             OnPropertyChanged(n);
     }
 
