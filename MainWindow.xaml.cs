@@ -30,7 +30,9 @@ public partial class MainWindow : Window
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
     readonly YouTubeBrowserView _youtubeView;
-    readonly MediaPlayerView _mediaPlayerView;
+    readonly VideoPlayerView _videoPlayerView;
+    readonly AudioPlayerView _audioPlayerView;
+    readonly ThumbnailEmbedderView _thumbnailEmbedderView;
 
     public MainWindow()
     {
@@ -105,8 +107,9 @@ public partial class MainWindow : Window
         _youtubeView = new YouTubeBrowserView();
         _youtubeView.DownloadRequested += YouTubeDownloadRequested;
         _youtubeView.FullScreenChanged += SetBrowserFullScreen;
-        _mediaPlayerView = new MediaPlayerView();
-        _mediaPlayerView.FullScreenChanged += SetBrowserFullScreen;
+        _videoPlayerView = new VideoPlayerView();
+        _audioPlayerView = new AudioPlayerView();
+        _thumbnailEmbedderView = new ThumbnailEmbedderView();
 
         ShowYouTube();                     // open the built-in YouTube browser first
         Closing += MainWindow_Closing;
@@ -193,7 +196,8 @@ public partial class MainWindow : Window
     }
 
     void ShowYouTube() => Navigate(_youtubeView, NavYouTube, false);
-    void ShowMediaPlayer() => Navigate(_mediaPlayerView, NavMediaPlayer, false);
+    void ShowVideoPlayer() => Navigate(_videoPlayerView, NavVideoPlayer, false);
+    void ShowAudioPlayer() => Navigate(_audioPlayerView, NavAudioPlayer, false);
     void ShowAdd() => Navigate(_addView, NavAdd, false);
 
     private void SetBrowserFullScreen(bool isFullScreen)
@@ -256,6 +260,7 @@ public partial class MainWindow : Window
     void ShowDownloads() { _downloads.Refresh(); SearchBox.DataContext = _downloads; Navigate(_downloadsView, NavDownloads, true); }
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
+    void ShowThumbnailEmbedder() => Navigate(_thumbnailEmbedderView, NavThumbnailEmbedder, false);
     void ShowSettings()
     {
         NavSettings.IsChecked = true;
@@ -313,11 +318,13 @@ public partial class MainWindow : Window
     static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
 
     void NavYouTube_Click(object s, RoutedEventArgs e) => ShowYouTube();
-    void NavMediaPlayer_Click(object s, RoutedEventArgs e) => ShowMediaPlayer();
+    void NavVideoPlayer_Click(object s, RoutedEventArgs e) => ShowVideoPlayer();
+    void NavAudioPlayer_Click(object s, RoutedEventArgs e) => ShowAudioPlayer();
     void NavAdd_Click(object s, RoutedEventArgs e) => ShowAdd();
     void NavDownloads_Click(object s, RoutedEventArgs e) => ShowDownloads();
     void NavHistory_Click(object s, RoutedEventArgs e) => ShowHistory();
     void NavTrackingPlaylist_Click(object s, RoutedEventArgs e) => ShowTrackingPlaylist();
+    void NavThumbnailEmbedder_Click(object s, RoutedEventArgs e) => ShowThumbnailEmbedder();
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
@@ -354,14 +361,16 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             bool reverse = modifiers.HasFlag(ModifierKeys.Shift);
-            var pages = new Action[] { ShowYouTube, ShowMediaPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowErrors, ShowSettings, ShowShortcuts };
+            var pages = new Action[] { ShowYouTube, ShowVideoPlayer, ShowAudioPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowThumbnailEmbedder, ShowErrors, ShowSettings, ShowShortcuts };
             int current = NavYouTube.IsChecked == true ? 0
-                : NavMediaPlayer.IsChecked == true ? 1
-                : NavAdd.IsChecked == true ? 2
-                : NavDownloads.IsChecked == true ? 3
-                : NavHistory.IsChecked == true ? 4
-                : NavTrackingPlaylist.IsChecked == true ? 5
-                : NavErrors.IsChecked == true ? 6 : NavSettings.IsChecked == true ? 7 : 8;
+                : NavVideoPlayer.IsChecked == true ? 1
+                : NavAudioPlayer.IsChecked == true ? 2
+                : NavAdd.IsChecked == true ? 3
+                : NavDownloads.IsChecked == true ? 4
+                : NavHistory.IsChecked == true ? 5
+                : NavTrackingPlaylist.IsChecked == true ? 6
+                : NavThumbnailEmbedder.IsChecked == true ? 7
+                : NavErrors.IsChecked == true ? 8 : NavSettings.IsChecked == true ? 9 : 10;
             int next = (current + (reverse ? pages.Length - 1 : 1)) % pages.Length;
             pages[next]();
             return;
@@ -383,11 +392,13 @@ public partial class MainWindow : Window
             switch (pressedKey)
             {
                 case Key.Y: ShowYouTube(); break;
-                case Key.M: ShowMediaPlayer(); break;
+                case Key.V: ShowVideoPlayer(); break;
+                case Key.A: ShowAudioPlayer(); break;
                 case Key.D: ShowAdd(); break;
                 case Key.N: ShowDownloads(); break;
                 case Key.H: ShowHistory(); break;
                 case Key.T: ShowTrackingPlaylist(); break;
+                case Key.M: ShowThumbnailEmbedder(); break;
                 case Key.E: ShowErrors(); break;
                 case Key.S: ShowSettings(); break;
                 case Key.K: ShowShortcuts(); break;
@@ -468,14 +479,16 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.D1: case Key.NumPad1: ShowYouTube(); e.Handled = true; break;
-            case Key.D2: case Key.NumPad2: ShowMediaPlayer(); e.Handled = true; break;
-            case Key.D3: case Key.NumPad3: ShowAdd(); e.Handled = true; break;
-            case Key.D4: case Key.NumPad4: ShowDownloads(); e.Handled = true; break;
-            case Key.D5: case Key.NumPad5: ShowHistory(); e.Handled = true; break;
-            case Key.D6: case Key.NumPad6: ShowTrackingPlaylist(); e.Handled = true; break;
-            case Key.D7: case Key.NumPad7: ShowErrors(); e.Handled = true; break;
-            case Key.D8: case Key.NumPad8: ShowSettings(); e.Handled = true; break;
-            case Key.D9: case Key.NumPad9: ShowShortcuts(); e.Handled = true; break;
+            case Key.D2: case Key.NumPad2: ShowVideoPlayer(); e.Handled = true; break;
+            case Key.D3: case Key.NumPad3: ShowAudioPlayer(); e.Handled = true; break;
+            case Key.D4: case Key.NumPad4: ShowAdd(); e.Handled = true; break;
+            case Key.D5: case Key.NumPad5: ShowDownloads(); e.Handled = true; break;
+            case Key.D6: case Key.NumPad6: ShowHistory(); e.Handled = true; break;
+            case Key.D7: case Key.NumPad7: ShowTrackingPlaylist(); e.Handled = true; break;
+            case Key.D8: case Key.NumPad8: ShowErrors(); e.Handled = true; break;
+            case Key.D9: case Key.NumPad9: ShowSettings(); e.Handled = true; break;
+            case Key.D0: case Key.NumPad0: ShowShortcuts(); e.Handled = true; break;
+            case Key.M: ShowThumbnailEmbedder(); e.Handled = true; break;
             case Key.P: _downloads.PauseAllCommand.Execute(null); e.Handled = true; break;
             case Key.R: _downloads.ResumeAllCommand.Execute(null); e.Handled = true; break;
             case Key.F when shift && NavTrackingPlaylist.IsChecked == true:
