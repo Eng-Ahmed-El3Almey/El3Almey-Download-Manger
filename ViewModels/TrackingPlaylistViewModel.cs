@@ -367,7 +367,30 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         string folder = item.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(item.Title)) : root;
         Directory.CreateDirectory(folder);
         int width = Math.Max(item.NumberWidth, resultWidth(entries.Select(x => x.Index).DefaultIfEmpty(1).Max()));
-        string groupId = Guid.NewGuid().ToString("N");
+
+        // Reuse the original download group so tracked additions remain part of the same playlist.
+        var existingChildren = _manager.Items
+            .Where(x => x.IsPlaylist && x.PlaylistGroupId == item.DownloadGroupId)
+            .OrderBy(x => x.PlaylistIndex).ToList();
+        if (existingChildren.Count == 0)
+        {
+            var matchingGroups = _manager.Items
+                .Where(x => x.IsPlaylist && x.PlaylistUrl.Equals(item.Url, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(x => x.PlaylistGroupId)
+                .OrderByDescending(g => g.Count())
+                .FirstOrDefault();
+            if (matchingGroups != null)
+            {
+                item.DownloadGroupId = matchingGroups.Key;
+                existingChildren = matchingGroups.OrderBy(x => x.PlaylistIndex).ToList();
+            }
+        }
+
+        string groupId = existingChildren.Count > 0
+            ? existingChildren[0].PlaylistGroupId
+            : (!string.IsNullOrWhiteSpace(item.DownloadGroupId) ? item.DownloadGroupId : Guid.NewGuid().ToString("N"));
+        item.DownloadGroupId = groupId;
+        int nextPlaylistIndex = existingChildren.Count > 0 ? existingChildren.Max(x => x.PlaylistIndex) : 0;
         var downloads = new List<DownloadItem>();
         foreach (var entry in entries)
         {
@@ -386,10 +409,13 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                 OutputFolder = folder, FileBaseName = name,
                 Details = item.IsAudio ? $"{item.Format} • {item.Kbps}kbps" : $"{item.Format} • {item.Height}p",
                 TotalBytes = bytes, PlaylistGroupId = groupId, PlaylistUrl = item.Url, PlaylistTitle = item.Title,
-                PlaylistIndex = downloads.Count + 1, PlaylistCount = entries.Count
+                PlaylistIndex = ++nextPlaylistIndex, PlaylistCount = existingChildren.Count + entries.Count
             });
         }
-        foreach (var download in downloads) download.PlaylistCount = downloads.Count;
+
+        int totalPlaylistCount = existingChildren.Count + downloads.Count;
+        foreach (var child in existingChildren) child.UpdatePlaylistCount(totalPlaylistCount);
+        foreach (var download in downloads) download.UpdatePlaylistCount(totalPlaylistCount);
         _manager.Add(downloads, true, respectAutoStart: false);
 
         var queuedIds = entries.Select(x => x.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -422,6 +448,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         var item = new TrackedPlaylist
         {
             Url = download.PlaylistUrl,
+            DownloadGroupId = download.PlaylistGroupId,
             Title = string.IsNullOrWhiteSpace(download.PlaylistTitle) ? download.Title : download.PlaylistTitle,
             Channel = "",
             Thumbnail = download.Thumbnail ?? "",
