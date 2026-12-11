@@ -44,7 +44,7 @@ public partial class DownloadsViewModel : ObservableObject
     IEnumerable<DownloadItem> TopLevelItems => _mgr.Items.Where(i => !i.IsPlaylist || i.IsPlaylistRepresentative);
     public int AllCount => TopLevelItems.Count();
     int Count(DownloadStatus s) => TopLevelItems.Count(i => i.Status == s);
-    IEnumerable<DownloadItem> FileItems => _mgr.Items.Where(i => !i.IsPlaylist || !i.IsPlaylistRepresentative);
+    IEnumerable<DownloadItem> FileItems => _mgr.Items;
     int FileCount(DownloadStatus s) => FileItems.Count(i => i.Status == s);
     public int CompletedFileCount => FileCount(DownloadStatus.Completed);
     public int FailedFileCount => FileCount(DownloadStatus.Failed);
