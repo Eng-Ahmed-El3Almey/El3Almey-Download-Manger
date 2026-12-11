@@ -256,7 +256,13 @@ public partial class MainWindow : Window
     void ShowDownloads() { _downloads.Refresh(); SearchBox.DataContext = _downloads; Navigate(_downloadsView, NavDownloads, true); }
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
-    void ShowSettings() => Navigate(_settingsView, NavSettings, false);
+    void ShowSettings()
+    {
+        NavSettings.IsChecked = true;
+        SearchBox.Visibility = Visibility.Collapsed;
+        var window = new SettingsWindow(_settingsView) { Owner = this };
+        window.ShowDialog();
+    }
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
 
