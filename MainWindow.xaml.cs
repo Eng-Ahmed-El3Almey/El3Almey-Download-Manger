@@ -261,27 +261,7 @@ public partial class MainWindow : Window
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
     void ShowThumbnailEmbedder() => Navigate(_thumbnailEmbedderView, NavThumbnailEmbedder, false);
-    void ShowSettings()
-    {
-        NavSettings.IsChecked = true;
-        SearchBox.Visibility = Visibility.Collapsed;
-        var window = new SettingsWindow(_settingsView) { Owner = this };
-        window.ShowDialog();
-
-        if (ReferenceEquals(Host.Content, _youtubeView)) NavYouTube.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _videoPlayerView)) NavVideoPlayer.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _audioPlayerView)) NavAudioPlayer.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _addView)) NavAdd.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _downloadsView)) NavDownloads.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _historyView)) NavHistory.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _trackingView)) NavTrackingPlaylist.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _thumbnailEmbedderView)) NavThumbnailEmbedder.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _errorLogView)) NavErrors.IsChecked = true;
-        else if (ReferenceEquals(Host.Content, _shortcutsView)) NavShortcuts.IsChecked = true;
-
-        SearchBox.Visibility = ReferenceEquals(Host.Content, _downloadsView) || ReferenceEquals(Host.Content, _trackingView)
-            ? Visibility.Visible : Visibility.Collapsed;
-    }
+    void ShowSettings() => Navigate(_settingsView, NavSettings, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
 
