@@ -400,9 +400,7 @@
           </StackPanel>
         </Grid>
       </Border>
-  </StackPanel>
- </ScrollViewer>
-   <ScrollViewer x:Name="NotificationsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer x:Name="NotificationsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
    <TextBlock Text="Notifications" FontSize="25" FontWeight="Bold"/>
    <TextBlock Text="Choose how the app alerts you about completed downloads and errors." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
