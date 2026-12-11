@@ -431,6 +431,12 @@ public static class YtDlpService
         {
             var details = stderrBuilder.ToString().Trim();
             if (details.Length == 0) details = stdout.Trim();
+            if (details.Contains("Postprocessing", StringComparison.OrdinalIgnoreCase)
+                || details.Contains("Error opening output files", StringComparison.OrdinalIgnoreCase))
+            {
+                // Discard potentially invalid merge intermediates after postprocessing failure.
+                TempFileService.TryDeleteWorkspace(workspace);
+            }
             throw new InvalidOperationException("yt-dlp download failed: " + details);
         }
         var expected = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName));
