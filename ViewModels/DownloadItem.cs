@@ -93,6 +93,16 @@ public partial class DownloadItem : ObservableObject
     public Brush DisplayStatusBg => IsPlaylistRepresentative ? _displayStatusBg : StatusBg;
     public bool CanRetryAction => CanRetry || CanRetryPlaylist;
 
+    public void UpdatePlaylistCount(int count)
+    {
+        if (PlaylistCount == count) return;
+        PlaylistCount = count;
+        OnPropertyChanged(nameof(PlaylistCount));
+        OnPropertyChanged(nameof(DisplayDetails));
+        OnPropertyChanged(nameof(DisplayProgressText));
+        OnPropertyChanged(nameof(CanShowPrimaryAction));
+    }
+
     public void UpdatePlaylistSummary(IReadOnlyCollection<DownloadItem> children)
     {
         if (!IsPlaylistRepresentative || children.Count == 0) return;
