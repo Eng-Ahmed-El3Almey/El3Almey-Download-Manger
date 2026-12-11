@@ -141,12 +141,14 @@ public partial class DownloadItem : ObservableObject
     public string SizeText => TotalBytes <= 0 ? "—"
         : $"{Fmt.Bytes((long)(TotalBytes * Progress / 100.0))} / {Fmt.Bytes(TotalBytes)}";
     public string TotalSizeText => TotalBytes <= 0 ? "—" : Fmt.Bytes(TotalBytes);
+    public string DurationText => Duration.HasValue ? Fmt.Duration(Duration.Value) : "Duration unavailable";
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
     public bool IsCompleted => Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
     public bool CanRetry => Status == DownloadStatus.Failed;
+    public bool CanShowPlaylistItemPrimaryAction => Status != DownloadStatus.Failed;
     public bool CanRetryPlaylist => IsPlaylistRepresentative && PlaylistFailedCount > 0;
     public string PrimaryActionTooltip => IsPlaylistRepresentative
         ? (_playlistHasActiveDownloads ? "Pause playlist" : "Start / resume playlist")
@@ -207,7 +209,7 @@ public partial class DownloadItem : ObservableObject
     partial void OnStatusChanged(DownloadStatus value)
     {
         foreach (var n in new[] { nameof(StatusText), nameof(StatusFg), nameof(StatusBg), nameof(PrimaryIcon),
-                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanRetryAction), nameof(CanShowPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(DisplayStatusBg), nameof(PrimaryActionTooltip) })
+                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanRetryAction), nameof(CanShowPrimaryAction), nameof(CanShowPlaylistItemPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(DisplayStatusBg), nameof(PrimaryActionTooltip) })
             OnPropertyChanged(n);
     }
     partial void OnProgressChanged(double value) { OnPropertyChanged(nameof(ProgressText)); OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText)); }
