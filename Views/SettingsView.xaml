@@ -60,29 +60,51 @@
     <Style x:Key="SettingCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
       <Setter Property="MinWidth" Value="150"/>
     </Style>
+
+    <Style x:Key="SettingsNavButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="12,11"/>
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
   </UserControl.Resources>
-
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel MaxWidth="1040" HorizontalAlignment="Stretch" Margin="0,0,12,10">
-      <!-- Page heading -->
-      <Grid Margin="0,0,0,20">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel>
-          <TextBlock Text="{DynamicResource S.Settings}" FontSize="29" FontWeight="Bold"/>
-          <TextBlock Text="Personalize how your downloads are saved and managed."
-                     FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,6,0,0"/>
-        </StackPanel>
-        <Border Grid.Column="1" Background="#142B50" BorderBrush="#244B83" BorderThickness="1"
-                CornerRadius="12" Padding="14,10" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Foreground="#68A8FF" FontSize="18" Margin="0,0,9,0"/>
-            <TextBlock Text="APP PREFERENCES" Foreground="#B9D5FF" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
-          </StackPanel>
-        </Border>
-      </Grid>
-
-      <!-- General -->
-      <Border Style="{StaticResource SectionCard}">
+<Grid Margin="0,0,12,0">
+ <Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Border Grid.Column="0" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="14" Padding="12">
+  <DockPanel>
+   <StackPanel DockPanel.Dock="Top" Margin="4,4,4,18">
+    <TextBlock Text="SETTINGS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMuted}"/>
+    <TextBlock Text="Preferences" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/>
+    <TextBlock Text="Customize your manager" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+   </StackPanel>
+   <StackPanel>
+    <Button x:Name="GeneralButton" Style="{StaticResource SettingsNavButton}" Content="General" Click="General_Click" Background="#173B70"/>
+    <Button x:Name="DownloadDefaultsButton" Style="{StaticResource SettingsNavButton}" Content="Download defaults" Click="DownloadDefaults_Click"/>
+    <Button x:Name="PlaylistsButton" Style="{StaticResource SettingsNavButton}" Content="Playlists &amp; naming" Click="Playlists_Click"/>
+    <Button x:Name="MediaButton" Style="{StaticResource SettingsNavButton}" Content="Media &amp; metadata" Click="Media_Click"/>
+    <Button x:Name="NotificationsButton" Style="{StaticResource SettingsNavButton}" Content="Notifications" Click="Notifications_Click"/>
+    <Button x:Name="TrackingButton" Style="{StaticResource SettingsNavButton}" Content="Tracking" Click="Tracking_Click"/>
+    <Button x:Name="ApplicationButton" Style="{StaticResource SettingsNavButton}" Content="Application" Click="Application_Click"/>
+   </StackPanel>
+   <Border DockPanel.Dock="Bottom" Background="#101F38" CornerRadius="9" Padding="10" Margin="2,16,2,2">
+    <StackPanel><TextBlock Text="AUTO SAVE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMuted}"/>
+     <TextBlock Text="Changes are saved automatically." FontSize="11" Foreground="{StaticResource TextMain}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+    </StackPanel>
+   </Border>
+  </DockPanel>
+ </Border>
+ <Border Grid.Column="2" Background="{StaticResource WindowBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
+  <Grid>
+   <ScrollViewer x:Name="GeneralPage" Visibility="Visible" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="General" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Language and default save locations." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#183D75" VerticalAlignment="Top">
@@ -134,9 +156,13 @@
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- Defaults -->
-      <Border Style="{StaticResource SectionCard}">
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="DownloadDefaultsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Download defaults" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Choose default format, quality and video options." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#153C35" VerticalAlignment="Top">
@@ -163,10 +189,7 @@
             </Grid>
           </StackPanel>
         </Grid>
-      </Border>
-
-      <!-- Video options -->
-      <Border Style="{StaticResource SectionCard}">
+      </Border><Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#183D75" VerticalAlignment="Top">
@@ -183,48 +206,7 @@
             </CheckBox>
           </StackPanel>
         </Grid>
-      </Border>
-
-      <!-- Playlist behavior -->
-      <Border Style="{StaticResource SectionCard}">
-        <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Width="38" Height="38" CornerRadius="11" Background="#3B2D5E" VerticalAlignment="Top">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Foreground="#C5A7FF" FontSize="19"/>
-          </Border>
-          <StackPanel Grid.Column="1" Margin="8,0,0,0">
-            <TextBlock Text="{DynamicResource S.Playlists}" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Text="Keep playlist downloads organized automatically." Style="{StaticResource SectionSubtitle}"/>
-            <Border Background="#0B1630" CornerRadius="10" Padding="12,4">
-              <StackPanel>
-                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding CreateSubfolder}">
-                  <StackPanel>
-                    <TextBlock Text="{DynamicResource S.PlaylistSubDefault}" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBlock Text="Save each playlist in its own folder." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
-                  </StackPanel>
-                </CheckBox>
-                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
-                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding NumberItems}">
-                  <StackPanel>
-                    <TextBlock Text="{DynamicResource S.NumberDefault}" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBlock Text="Prefix filenames with their playlist order." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
-                  </StackPanel>
-                </CheckBox>
-                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
-                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding EnableCustomNaming}">
-                  <StackPanel>
-                    <TextBlock Text="{DynamicResource S.EnableCustomNaming}" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBlock Text="{DynamicResource S.CustomNamingDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                  </StackPanel>
-                </CheckBox>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <!-- Download queue -->
-      <Border Style="{StaticResource SectionCard}">
+      </Border><Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#4A321C" VerticalAlignment="Top">
@@ -272,11 +254,7 @@
             </CheckBox>
           </StackPanel>
         </Grid>
-      </Border>
-
-
-      <!-- Advanced download behavior (visual design only; not wired yet) -->
-      <Border Style="{StaticResource SectionCard}">
+      </Border><Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#4A321C" VerticalAlignment="Top">
@@ -320,9 +298,71 @@
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- Media and metadata -->
-      <Border Style="{StaticResource SectionCard}">
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="PlaylistsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Playlists &amp; naming" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Organize playlist downloads and control file naming." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#3B2D5E" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Foreground="#C5A7FF" FontSize="19"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <TextBlock Text="{DynamicResource S.Playlists}" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Keep playlist downloads organized automatically." Style="{StaticResource SectionSubtitle}"/>
+            <Border Background="#0B1630" CornerRadius="10" Padding="12,4">
+              <StackPanel>
+                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding CreateSubfolder}">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource S.PlaylistSubDefault}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="Save each playlist in its own folder." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </CheckBox>
+                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
+                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding NumberItems}">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource S.NumberDefault}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="Prefix filenames with their playlist order." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </CheckBox>
+                <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,4"/>
+                <CheckBox Style="{StaticResource SettingToggle}" IsChecked="{Binding EnableCustomNaming}">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource S.EnableCustomNaming}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource S.CustomNamingDesc}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </CheckBox>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border><Border Style="{StaticResource SectionCard}">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#3B2D5E" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Foreground="#C5A7FF" FontSize="19"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <DockPanel LastChildFill="False">
+              <StackPanel><TextBlock Text="Playlists, channels &amp; search" Style="{StaticResource SectionTitle}"/><TextBlock Text="Keep multi-video downloads consistently named and organized." Style="{StaticResource SectionSubtitle}"/></StackPanel>
+              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
+            </DockPanel>
+            <TextBlock Text="The existing numbering option above will also cover channel and search-result downloads when those download types are enabled." Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,10"/>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Skip duplicate videos automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Avoid adding the same video more than once to the queue or results." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Create an M3U playlist file" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Generate a media playlist alongside downloaded playlist files." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+          </StackPanel>
+        </Grid>
+      </Border>
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="MediaPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Media &amp; metadata" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Manage media metadata and media-processing tools." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#183B4D" VerticalAlignment="Top">
@@ -342,29 +382,31 @@
             </Border>
           </StackPanel>
         </Grid>
-      </Border>
-
-      <!-- Playlist, channel and search organization -->
-      <Border Style="{StaticResource SectionCard}">
+      </Border><Border Style="{StaticResource SectionCard}" Margin="0,0,0,4">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Width="38" Height="38" CornerRadius="11" Background="#3B2D5E" VerticalAlignment="Top">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Foreground="#C5A7FF" FontSize="19"/>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#183B4D" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE943;" Foreground="#75D8F5" FontSize="19"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="8,0,0,0">
-            <DockPanel LastChildFill="False">
-              <StackPanel><TextBlock Text="Playlists, channels &amp; search" Style="{StaticResource SectionTitle}"/><TextBlock Text="Keep multi-video downloads consistently named and organized." Style="{StaticResource SectionSubtitle}"/></StackPanel>
-              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
-            </DockPanel>
-            <TextBlock Text="The existing numbering option above will also cover channel and search-result downloads when those download types are enabled." Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,10"/>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Skip duplicate videos automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Avoid adding the same video more than once to the queue or results." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Create an M3U playlist file" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Generate a media playlist alongside downloaded playlist files." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <TextBlock Text="{DynamicResource S.Conversion}" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="{DynamicResource S.FfmpegAuto}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextMuted}"/>
+            <Border Background="#0B1630" CornerRadius="9" Padding="12" Margin="0,14,0,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{StaticResource Success}" FontSize="16" Margin="0,0,9,0"/>
+                <TextBlock Text="Media tools are managed by the application." FontSize="12" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- Notifications -->
-      <Border Style="{StaticResource SectionCard}">
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="NotificationsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Notifications" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Choose how the app alerts you about completed downloads and errors." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#49304C" VerticalAlignment="Top">
@@ -380,29 +422,13 @@
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- App behavior -->
-      <Border Style="{StaticResource SectionCard}">
-        <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Width="38" Height="38" CornerRadius="11" Background="#263C58" VerticalAlignment="Top">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Foreground="#9FC5F8" FontSize="19"/>
-          </Border>
-          <StackPanel Grid.Column="1" Margin="8,0,0,0">
-            <DockPanel LastChildFill="False">
-              <StackPanel><TextBlock Text="Application behavior" Style="{StaticResource SectionTitle}"/><TextBlock Text="Control how the download manager starts, closes and stays available." Style="{StaticResource SectionSubtitle}"/></StackPanel>
-              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
-            </DockPanel>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Start with Windows" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Launch the app automatically when you sign in." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Minimize to system tray" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Keep the app running near the Windows clock when minimized or closed." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Confirm before exiting during active downloads" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Prevent accidentally closing the app while downloads are running." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
-            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Check for application updates automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Let the app notify you when a newer version is available." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <!-- Tracking playlist updates -->
-      <Border Style="{StaticResource SectionCard}">
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="TrackingPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Tracking" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Control automatic checks for tracked playlists." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#193D61" VerticalAlignment="Top">
@@ -422,9 +448,30 @@
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- Scheduling and maintenance -->
-      <Border Style="{StaticResource SectionCard}">
+  </StackPanel>
+ </ScrollViewer>
+   <ScrollViewer x:Name="ApplicationPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,24,28,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+   <TextBlock Text="Application" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Text="Application behavior and maintenance options." Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,6,0,20"/>
+   <Border Style="{StaticResource SectionCard}">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#263C58" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Foreground="#9FC5F8" FontSize="19"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <DockPanel LastChildFill="False">
+              <StackPanel><TextBlock Text="Application behavior" Style="{StaticResource SectionTitle}"/><TextBlock Text="Control how the download manager starts, closes and stays available." Style="{StaticResource SectionSubtitle}"/></StackPanel>
+              <Border Background="#26344D" CornerRadius="8" Padding="9,5" VerticalAlignment="Top"><TextBlock Text="COMING LATER" FontSize="9" FontWeight="Bold" Foreground="#B8C8E2"/></Border>
+            </DockPanel>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Start with Windows" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Launch the app automatically when you sign in." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Minimize to system tray" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Keep the app running near the Windows clock when minimized or closed." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Confirm before exiting during active downloads" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Prevent accidentally closing the app while downloads are running." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+            <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Check for application updates automatically" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Let the app notify you when a newer version is available." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
+          </StackPanel>
+        </Grid>
+      </Border><Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Border Width="38" Height="38" CornerRadius="11" Background="#24443F" VerticalAlignment="Top">
@@ -446,26 +493,9 @@
           </StackPanel>
         </Grid>
       </Border>
-
-      <!-- Media tools -->
-      <Border Style="{StaticResource SectionCard}" Margin="0,0,0,4">
-        <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Width="38" Height="38" CornerRadius="11" Background="#183B4D" VerticalAlignment="Top">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE943;" Foreground="#75D8F5" FontSize="19"/>
-          </Border>
-          <StackPanel Grid.Column="1" Margin="8,0,0,0">
-            <TextBlock Text="{DynamicResource S.Conversion}" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Text="{DynamicResource S.FfmpegAuto}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextMuted}"/>
-            <Border Background="#0B1630" CornerRadius="9" Padding="12" Margin="0,14,0,0">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{StaticResource Success}" FontSize="16" Margin="0,0,9,0"/>
-                <TextBlock Text="Media tools are managed by the application." FontSize="12" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </Grid>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+  </StackPanel>
+ </ScrollViewer>
+  </Grid>
+ </Border>
+</Grid>
 </UserControl>
