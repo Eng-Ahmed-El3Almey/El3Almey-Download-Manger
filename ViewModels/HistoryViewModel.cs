@@ -101,6 +101,7 @@ public partial class HistoryViewModel : ObservableObject
         var record = new TrackedPlaylist
         {
             Url = item.PlaylistUrl,
+            DownloadGroupId = item.PlaylistGroupId,
             Title = item.PlaylistTitle,
             Channel = "",
             Thumbnail = item.Thumbnail ?? "",
