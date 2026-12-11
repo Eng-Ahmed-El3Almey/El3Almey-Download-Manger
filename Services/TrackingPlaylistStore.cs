@@ -11,6 +11,7 @@ public sealed class TrackedPlaylist : INotifyPropertyChanged
     public int NewVideoCount { get => _newVideoCount; set { if (_newVideoCount == value) return; _newVideoCount = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NewVideoCount))); } }
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Url { get; set; } = "";
+    public string DownloadGroupId { get; set; } = "";
     public string Title { get; set; } = "";
     public string Channel { get; set; } = "";
     public string Thumbnail { get; set; } = "";
