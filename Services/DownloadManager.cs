@@ -399,6 +399,12 @@ public class DownloadManager
         _allDownloadsFinishedRaised = false;
         if (it.IsPlaylist) _notifiedPlaylistGroups.Remove(it.PlaylistGroupId);
         if (it.Status == DownloadStatus.Completed) return;
+        if (it.Status == DownloadStatus.Failed && IsPostProcessingOutputError(it.Error))
+        {
+            var workspace = Path.Combine(it.OutputFolder, ".temp", it.Id.ToString("N"));
+            TempFileService.TryDeleteWorkspace(workspace);
+            it.Progress = 0;
+        }
         it.WantsStart = true;
         it.Error = "";
         it.Status = DownloadStatus.Queued;
@@ -417,12 +423,25 @@ public class DownloadManager
         Pump();
     }
 
+    static bool IsPostProcessingOutputError(string? error)
+    {
+        if (string.IsNullOrWhiteSpace(error)) return false;
+        return error.Contains("Postprocessing", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("Error opening output files", StringComparison.OrdinalIgnoreCase);
+    }
+
     public void Retry(DownloadItem it)
     {
         _allDownloadsFinishedRaised = false;
         if (it.IsPlaylist) _notifiedPlaylistGroups.Remove(it.PlaylistGroupId);
         if (_running.ContainsKey(it.Id)) return;
-        // Keep the last visible progress when retrying so the UI does not jump backwards.
+        if (IsPostProcessingOutputError(it.Error))
+        {
+            var workspace = Path.Combine(it.OutputFolder, ".temp", it.Id.ToString("N"));
+            TempFileService.TryDeleteWorkspace(workspace);
+            it.Progress = 0;
+        }
+        // Keep the last visible percentage for ordinary retries.
         it.Error = "";
         it.WantsStart = true;
         it.Status = DownloadStatus.Queued;
