@@ -146,7 +146,7 @@ public partial class DownloadItem : ObservableObject
     public bool IsCompleted => Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
-    public bool CanRetry => Status == DownloadStatus.Failed;
+    public bool CanRetry => !IsPlaylistRepresentative && Status == DownloadStatus.Failed;
     public bool CanRetryPlaylist => IsPlaylistRepresentative && PlaylistFailedCount > 0;
     public string PrimaryActionTooltip => IsPlaylistRepresentative
         ? (_playlistHasActiveDownloads ? "Pause playlist" : "Start / resume playlist")
@@ -159,12 +159,14 @@ public partial class DownloadItem : ObservableObject
             _ => "Start download"
         };
 
-    public string PrimaryIcon => IsPlaylistRepresentative && _playlistHasActiveDownloads ? "\uE769" : Status switch
-    {
-        DownloadStatus.Downloading => "\uE769",   // pause
-        DownloadStatus.Failed => "\uE72C",        // retry
-        _ => "\uE768"                             // play
-    };
+    public string PrimaryIcon => IsPlaylistRepresentative
+        ? (_playlistHasActiveDownloads ? "\uE769" : "\uE768")
+        : Status switch
+        {
+            DownloadStatus.Downloading => "\uE769",   // pause
+            DownloadStatus.Failed => "\uE72C",        // retry
+            _ => "\uE768"                             // play
+        };
 
     static Brush B(string hex)
     {
