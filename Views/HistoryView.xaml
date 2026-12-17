@@ -108,9 +108,8 @@
                           </ControlTemplate>
                         </ToggleButton.Template>
                       </ToggleButton>
-                      <Popup x:Name="HistoryActionPopup" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsOpen="{Binding IsMenuOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=HistoryMoreBtn}" Placement="Bottom" StaysOpen="True" AllowsTransparency="True">
+                      <Popup HasDropShadow="True" x:Name="HistoryActionPopup" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsOpen="{Binding IsMenuOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=HistoryMoreBtn}" Placement="Bottom" StaysOpen="True" AllowsTransparency="True">
                         <Border Width="244" Padding="6" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10">
-                          <Border.Effect><StaticResource ResourceKey="FloatingSurfaceShadow"/></Border.Effect>
                           <StackPanel>
                             <Button Style="{StaticResource MenuItemBtn}" Click="ActionMenuItem_Click" Tag="OpenPlaylist" IsEnabled="{Binding CanOpenPlaylist}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Width="26"/><TextBlock Text="View playlist contents"/></StackPanel></Button>
                             <Button Style="{StaticResource MenuItemBtn}" Click="ActionMenuItem_Click" Tag="Open" IsEnabled="{Binding IsCompleted}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Width="26"/><TextBlock Text="Play / Open file"/></StackPanel></Button>
