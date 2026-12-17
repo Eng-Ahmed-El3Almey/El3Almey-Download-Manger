@@ -415,6 +415,7 @@
               <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
                 <Border MinWidth="{Binding ActualWidth, ElementName=tb}" MaxHeight="260" Background="{StaticResource CardBg}"
                         BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="4">
+                  <Border.Effect><StaticResource ResourceKey="FloatingSurfaceShadow"/></Border.Effect>
                   <ScrollViewer><ItemsPresenter/></ScrollViewer>
                 </Border>
               </Popup>
