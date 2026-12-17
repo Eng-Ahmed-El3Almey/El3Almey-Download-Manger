@@ -51,6 +51,7 @@
       <Setter Property="MaxWidth" Value="320"/>
       <Setter Property="Placement" Value="Bottom"/>
       <Setter Property="VerticalOffset" Value="6"/>
+      <Setter Property="HasDropShadow" Value="True"/>
     </Style>
     <Style x:Key="BtnBase" TargetType="Button">
       <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
