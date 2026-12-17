@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using System.Text;
 using El3Almey.Services;
 using El3Almey.Wpf.Views;
+using El3Almey.Wpf.Services;
 
 namespace El3Almey.Wpf;
 
@@ -17,6 +18,7 @@ public partial class App : Application
         SettingsStore.Load();
         Loc.Apply(SettingsStore.Current.Language);
         base.OnStartup(e);
+        DwmWindowShadow.Register();
 
         ShutdownMode = ShutdownMode.OnLastWindowClose;
         var startupWindow = new StartupWindow();
