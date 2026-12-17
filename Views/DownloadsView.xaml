@@ -169,7 +169,7 @@
                               </ControlTemplate>
                             </ToggleButton.Template>
                           </ToggleButton>
-                          <Popup HasDropShadow="True" x:Name="DownloadActionPopup" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsOpen="{Binding IsMenuOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreBtn}"
+                          <Popup x:Name="DownloadActionPopup" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsOpen="{Binding IsMenuOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreBtn}"
                                  Placement="Bottom" StaysOpen="True" AllowsTransparency="True">
                             <Border Width="214" Padding="6" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10">
                               <StackPanel>
