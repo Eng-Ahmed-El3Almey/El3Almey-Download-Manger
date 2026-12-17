@@ -172,7 +172,7 @@
                           <Popup x:Name="DownloadActionPopup" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsOpen="{Binding IsMenuOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreBtn}"
                                  Placement="Bottom" StaysOpen="True" AllowsTransparency="True">
                             <Border Width="214" Padding="6" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10">
-                              <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.5"/></Border.Effect>
+                              Effect="{StaticResource CardSurfaceShadow}"
                               <StackPanel>
                                 <Button Style="{StaticResource MenuRow}" Click="ActionMenuItem_Click" Tag="OpenFile"
                                         IsEnabled="{Binding IsCompleted}">
@@ -225,7 +225,7 @@
     <Grid VerticalAlignment="Bottom" Margin="0,0,0,60" IsHitTestVisible="True">
       <Border HorizontalAlignment="Left" Padding="18" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12"
               Visibility="{Binding HasSelection, Converter={StaticResource B2V}}">
-        <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.5"/></Border.Effect>
+        Effect="{StaticResource FloatingSurfaceShadow}"
         <StackPanel>
           <Grid>
             <TextBlock Text="{Binding SelectedText}" FontSize="15" FontWeight="SemiBold"/>
@@ -248,7 +248,7 @@
       <!-- toast -->
       <Border HorizontalAlignment="Right" Padding="18,16" Width="320" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12"
               Visibility="{Binding IsToastVisible, Converter={StaticResource B2V}}">
-        <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.5"/></Border.Effect>
+        Effect="{StaticResource FloatingSurfaceShadow}"
         <Grid>
           <StackPanel Orientation="Horizontal">
             <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource Success}">
