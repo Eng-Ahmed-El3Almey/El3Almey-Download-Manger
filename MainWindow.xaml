@@ -155,7 +155,6 @@
     <Grid x:Name="CloseConfirmOverlay" Grid.RowSpan="2" Panel.ZIndex="1000" Visibility="Collapsed" Background="#99050A16">
       <Border Width="430" Padding="22" Background="#0F1B38" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12"
               HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Border.Effect><StaticResource ResourceKey="FloatingSurfaceShadow"/></Border.Effect>
         <StackPanel>
           <StackPanel Orientation="Horizontal">
             <Border Width="42" Height="42" CornerRadius="10" Background="#431A25">
