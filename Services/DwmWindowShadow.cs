@@ -19,6 +19,8 @@ internal static class DwmWindowShadow
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpFrameChanged = 0x0020;
     private const int DwmwaNcRenderingPolicy = 2;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwcpRound = 2;
     private const int DwmNcrpEnabled = 2;
 
     private static bool _registered;
@@ -62,6 +64,9 @@ internal static class DwmWindowShadow
 
             var policy = DwmNcrpEnabled;
             DwmSetWindowAttribute(hwnd, DwmwaNcRenderingPolicy, ref policy, sizeof(int));
+
+            var cornerPreference = DwmwcpRound;
+            DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref cornerPreference, sizeof(int));
         }
         catch
         {
@@ -75,16 +80,16 @@ internal static class DwmWindowShadow
     private static IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value) =>
         IntPtr.Size == 8 ? SetWindowLongPtr64(hwnd, index, value) : new IntPtr(SetWindowLong32(hwnd, index, value.ToInt32()));
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong32(IntPtr hwnd, int index);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern IntPtr GetWindowLongPtr64(IntPtr hwnd, int index);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
     private static extern int SetWindowLong32(IntPtr hwnd, int index, int value);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static extern IntPtr SetWindowLongPtr64(IntPtr hwnd, int index, IntPtr value);
 
     [DllImport("user32.dll", SetLastError = true)]
