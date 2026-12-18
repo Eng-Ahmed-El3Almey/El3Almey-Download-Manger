@@ -4,8 +4,8 @@
         Title="El3Almey Download Manager" Icon="{StaticResource AppIcon}"
         Width="980" Height="560" MinWidth="900" MinHeight="520"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
-        WindowStyle="None" AllowsTransparency="False"
-        Background="#06142D" ShowInTaskbar="True"
+        WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="True"
         Loaded="StartupWindow_Loaded" Closing="StartupWindow_Closing">
 
     <Window.Resources>
