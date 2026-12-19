@@ -6,6 +6,13 @@ internal static class Program
 {
     private const int MaxMessageBytes = 1024 * 1024;
 
+    private static readonly string LogDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "El3AlmeyDownloadManager",
+        "Logs");
+
+    private static readonly string LogPath = Path.Combine(LogDirectory, "BrowserNativeHost.log");
+
     private static async Task<int> Main()
     {
         try
@@ -19,7 +26,11 @@ internal static class Program
                 await input.ReadExactlyAsync(header.AsMemory(1, 3));
 
                 int length = BitConverter.ToInt32(header, 0);
-                if (length <= 0 || length > MaxMessageBytes) return 3;
+                if (length <= 0 || length > MaxMessageBytes)
+                {
+                    Log($"Rejected native message with invalid length: {length}.");
+                    return 3;
+                }
 
                 byte[] payload = new byte[length];
                 await input.ReadExactlyAsync(payload);
@@ -28,8 +39,11 @@ internal static class Program
 
                 string action = root.GetProperty("action").GetString() ?? "";
                 string rawUrl = root.GetProperty("url").GetString() ?? "";
+                Log($"Received request. Action: {action}; URL: {rawUrl}");
+
                 if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl))
                 {
+                    Log("Request rejected because the action or YouTube URL is invalid.");
                     await WriteResponseAsync(false, "Only supported YouTube video and playlist links are accepted.");
                     continue;
                 }
@@ -38,29 +52,71 @@ internal static class Program
                 string appPathFile = Path.Combine(baseDirectory, "app-path.txt");
                 if (!File.Exists(appPathFile))
                 {
+                    Log($"Application path file was not found: {appPathFile}");
                     await WriteResponseAsync(false, "The Download Manager application path is not configured.");
                     continue;
                 }
 
                 string appPath = File.ReadAllText(appPathFile).Trim();
-                if (!File.Exists(appPath))
+                if (string.IsNullOrWhiteSpace(appPath) || !File.Exists(appPath))
                 {
+                    Log($"Application executable was not found. Configured path: {appPath}");
                     await WriteResponseAsync(false, "The Download Manager executable could not be found.");
                     continue;
                 }
 
-                var start = new ProcessStartInfo(appPath) { UseShellExecute = false };
+                string? workingDirectory = Path.GetDirectoryName(appPath);
+                if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory))
+                {
+                    Log($"Application working directory is invalid: {workingDirectory}");
+                    await WriteResponseAsync(false, "The Download Manager application folder could not be found.");
+                    continue;
+                }
+
+                var start = new ProcessStartInfo(appPath)
+                {
+                    UseShellExecute = false,
+                    WorkingDirectory = workingDirectory
+                };
+
                 start.ArgumentList.Add("--browser-url");
                 start.ArgumentList.Add(normalizedUrl);
                 start.ArgumentList.Add("--browser-mode");
                 start.ArgumentList.Add(action);
-                Process.Start(start);
-                await WriteResponseAsync(true, "Request sent to El3Almey Download Manager.");
+
+                Process? process = Process.Start(start);
+                if (process is null)
+                {
+                    Log("Process.Start returned null; the application was not launched.");
+                    await WriteResponseAsync(false, "Windows could not start El3Almey Download Manager.");
+                    continue;
+                }
+
+                Log($"Application started. PID: {process.Id}; Working directory: {workingDirectory}");
+                process.Dispose();
+                await WriteResponseAsync(true, "Request sent. Check El3Almey Download Manager.");
             }
+        }
+        catch (Exception exception)
+        {
+            Log($"Fatal native host error: {exception}");
+            return 1;
+        }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            Directory.CreateDirectory(LogDirectory);
+            File.AppendAllText(
+                LogPath,
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}",
+                Encoding.UTF8);
         }
         catch
         {
-            return 1;
+            // Logging must never interfere with the native messaging protocol.
         }
     }
 
@@ -77,7 +133,6 @@ internal static class Program
             host != "m.youtube.com" && host != "youtu.be" && host != "www.youtu.be")
             return false;
 
-        
         string id = "";
         if (host.EndsWith("youtu.be", StringComparison.Ordinal))
             id = uri.AbsolutePath.Trim('/');
@@ -102,6 +157,7 @@ internal static class Program
         string list = GetQueryValue(uri, "list");
         if (list.Length < 5 || list.Length > 128 || list.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
             return false;
+
         normalized = "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
         return true;
     }
@@ -119,8 +175,12 @@ internal static class Program
                     ? Uri.UnescapeDataString(pair[1].Replace('+', ' '))
                     : "";
             }
-            catch { return ""; }
+            catch
+            {
+                return "";
+            }
         }
+
         return "";
     }
 
@@ -128,7 +188,7 @@ internal static class Program
     {
         byte[] body = JsonSerializer.SerializeToUtf8Bytes(new { ok, message });
         byte[] header = BitConverter.GetBytes(body.Length);
-        var output = Console.OpenStandardOutput();
+        Stream output = Console.OpenStandardOutput();
         await output.WriteAsync(header);
         await output.WriteAsync(body);
         await output.FlushAsync();
