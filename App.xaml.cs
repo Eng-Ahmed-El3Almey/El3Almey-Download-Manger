@@ -159,8 +159,8 @@ public partial class App : Application
                 return false;
             request = parsed with { Url = normalized.Url };
             return !request.Quick ||
-                (request.MediaType is "video" or "audio" &&
-                 request.Format is "MP4" or "MKV" or "MP3" or "M4A" &&
+                ((request.MediaType is "video" or "audio") &&
+                 (request.Format is "MP4" or "MKV" or "MP3" or "M4A") &&
                  request.Quality is >= 1 and <= 4320);
         }
         catch { return false; }
