@@ -1,8 +1,17 @@
 {
   "manifest_version": 3,
   "name": "El3Almey Download Manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Send YouTube videos and playlists to El3Almey Download Manager.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "El3Almey Download Manager"
+  },
   "permissions": ["nativeMessaging"],
   "host_permissions": ["https://www.youtube.com/*", "https://youtu.be/*"],
   "background": {
