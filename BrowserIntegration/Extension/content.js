@@ -30,6 +30,7 @@
       #${ROOT_ID}-panel input { accent-color:#168cff; }
       #${ROOT_ID}-panel .elm-start { width:100%;height:43px;margin-top:17px;border:0;border-radius:10px;background:linear-gradient(135deg,#168cff,#0865dc);color:white;font:700 13px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-panel .elm-start:disabled { opacity:.65;cursor:wait; }
+      #${ROOT_ID}-panel .elm-classic { width:100%;height:36px;margin-top:8px;border:1px solid #345273;border-radius:9px;background:#102b4b;color:#c9def3;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-notice { position:fixed;z-index:2147483647;right:24px;bottom:88px;max-width:340px;padding:13px 17px;border:1px solid rgba(104,166,230,.38);border-radius:13px;background:rgba(5,22,46,.97);color:#f4f8ff;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.35); }
       @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}#${ROOT_ID}-panel{right:12px;bottom:70px}}
       @media(prefers-reduced-motion:reduce){#${ROOT_ID} .elm-action{transition:none}}
@@ -69,7 +70,7 @@
         return;
       }
       document.getElementById(ROOT_ID + "-panel")?.remove();
-      showNotice("Quick download started. Check the Downloads screen.");
+      showNotice("Request sent. The download will appear on the Downloads screen after the link is resolved.");
     });
   }
 
@@ -94,7 +95,8 @@
         <label><input type="checkbox" id="elm-number"> Number playlist items</label>
         <label><input type="checkbox" id="elm-subfolder"> Create playlist folder</label>
       </div></div>
-      <button type="button" class="elm-start">Start Download</button>`;
+      <button type="button" class="elm-start">Start Download</button>
+      <button type="button" class="elm-classic">Open Classic Add Video</button>`;
     document.documentElement.appendChild(panel);
 
     const target = panel.querySelector("#elm-target");
@@ -116,6 +118,19 @@
     panel.querySelector(".elm-advanced-toggle").addEventListener("click",()=>{
       checks.hidden = !checks.hidden;
       panel.querySelector(".elm-advanced-toggle").textContent = checks.hidden ? "Advanced Options ▾" : "Advanced Options ▴";
+    });
+    panel.querySelector(".elm-classic").addEventListener("click",()=>{
+      const isPlaylist = target.value === "playlist";
+      const url = isPlaylist ? playlistUrl : videoUrl;
+      if (!url) { showNotice("The selected YouTube link is not available."); return; }
+      chrome.runtime.sendMessage({ action:isPlaylist ? "playlist" : "video", url }, response=>{
+        if (chrome.runtime.lastError || !response?.ok) {
+          showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
+          return;
+        }
+        panel.remove();
+        showNotice("Classic Add Video request sent to the Download Manager.");
+      });
     });
     panel.querySelector(".elm-start").addEventListener("click",event=>{
       const isPlaylist = target.value === "playlist";
