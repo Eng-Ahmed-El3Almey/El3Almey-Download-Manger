@@ -4,7 +4,8 @@
   "version": "1.1.0",
   "description": "Send YouTube videos and playlists to El3Almey Download Manager.",
   "action": {
-    "default_title": "El3Almey Download Manager"
+    "default_title": "El3Almey Download Manager",
+    "default_icon": "icons/icon128.png"
   },
   "permissions": [
     "nativeMessaging",
@@ -39,5 +40,8 @@
         "https://youtu.be/*"
       ]
     }
-  ]
+  ],
+  "icons": {
+    "128": "icons/icon128.png"
+  }
 }
