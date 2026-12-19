@@ -12,7 +12,7 @@
   "action": {
     "default_title": "El3Almey Download Manager"
   },
-  "permissions": ["nativeMessaging"],
+  "permissions": ["nativeMessaging", "storage"],
   "host_permissions": ["https://www.youtube.com/*", "https://youtu.be/*"],
   "background": {
     "service_worker": "background.js"
