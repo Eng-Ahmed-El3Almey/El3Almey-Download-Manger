@@ -512,7 +512,7 @@
 
     <!-- ===== Scrollbar (thin) ===== -->
     <Style TargetType="ScrollBar">
-      <Setter Property="Width" Value="8"/>
+      <Setter Property="Width" Value="5"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -520,7 +520,7 @@
             <Track x:Name="PART_Track" IsDirectionReversed="True">
               <Track.Thumb>
                 <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-                  <Border Background="#243A66" CornerRadius="4" Margin="1"/></ControlTemplate></Thumb.Template></Thumb>
+                  <Border Background="#243A66" CornerRadius="2.5" Margin="0.5"/></ControlTemplate></Thumb.Template></Thumb>
               </Track.Thumb>
             </Track>
           </ControlTemplate>
