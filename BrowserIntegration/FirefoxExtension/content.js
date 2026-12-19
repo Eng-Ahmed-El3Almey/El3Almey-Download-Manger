@@ -84,7 +84,7 @@
       #${ROOT_ID}-panel .elm-start:disabled { opacity:.65;cursor:wait; }
       #${ROOT_ID}-panel .elm-classic { width:100%;height:36px;margin-top:8px;border:1px solid #345273;border-radius:9px;background:#102b4b;color:#c9def3;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-notice { position:fixed;z-index:2147483647;right:24px;bottom:88px;max-width:340px;padding:13px 17px;border:1px solid rgba(104,166,230,.38);border-radius:13px;background:rgba(5,22,46,.97);color:#f4f8ff;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.35); }
-      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}#${ROOT_ID}-panel{right:12px;bottom:70px}}
+      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}}
       @media(prefers-reduced-motion:reduce){#${ROOT_ID} .elm-action{transition:none}}
     `;
     document.documentElement.appendChild(style);
