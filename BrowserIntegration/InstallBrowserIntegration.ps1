@@ -21,10 +21,11 @@ $hostDirectory = Split-Path -Parent (Resolve-Path $HostExePath)
 $appFullPath = (Resolve-Path $AppExePath).Path
 $hostFullPath = (Resolve-Path $HostExePath).Path
 $manifestName = "com.el3almey.download_manager"
+$firefoxExtensionId = "el3almey-download-manager@el3almey.com"
 
 [System.IO.File]::WriteAllText((Join-Path $hostDirectory "app-path.txt"), $appFullPath, [System.Text.UTF8Encoding]::new($false))
 
-function Register-NativeHost {
+function Register-ChromiumNativeHost {
     param(
         [string]$Browser,
         [string]$ExtensionId,
@@ -46,11 +47,26 @@ function Register-NativeHost {
     Write-Host "$Browser native host registered for extension $ExtensionId"
 }
 
-Register-NativeHost -Browser "chrome" -ExtensionId $ChromeExtensionId -RegistryPath "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName"
+Register-ChromiumNativeHost -Browser "chrome" -ExtensionId $ChromeExtensionId -RegistryPath "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName"
 
 if (-not [string]::IsNullOrWhiteSpace($EdgeExtensionId)) {
-    Register-NativeHost -Browser "edge" -ExtensionId $EdgeExtensionId -RegistryPath "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
+    Register-ChromiumNativeHost -Browser "edge" -ExtensionId $EdgeExtensionId -RegistryPath "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
 }
+
+$firefoxManifestPath = Join-Path $hostDirectory "$manifestName-firefox.json"
+$firefoxManifest = @{
+    name = $manifestName
+    description = "El3Almey Download Manager native messaging host"
+    path = $hostFullPath
+    type = "stdio"
+    allowed_extensions = @($firefoxExtensionId)
+} | ConvertTo-Json -Depth 4
+
+[System.IO.File]::WriteAllText($firefoxManifestPath, $firefoxManifest, [System.Text.UTF8Encoding]::new($false))
+$firefoxRegistryPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\$manifestName"
+New-Item -Path $firefoxRegistryPath -Force | Out-Null
+Set-Item -Path $firefoxRegistryPath -Value $firefoxManifestPath
+Write-Host "Firefox native host registered for extension $firefoxExtensionId"
 
 Write-Host "Browser integration registration completed."
 Write-Host "Native host folder: $hostDirectory"
