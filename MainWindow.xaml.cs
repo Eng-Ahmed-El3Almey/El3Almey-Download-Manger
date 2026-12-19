@@ -263,6 +263,63 @@ public partial class MainWindow : Window
         _ = _add.LoadExternalUrlAsync(url, playlist);
     }
 
+    public void HandleQuickDownloadRequest(
+        string url,
+        bool playlist,
+        string mediaType,
+        string format,
+        int quality,
+        string? outputFolder = null,
+        bool includeSubtitles = false,
+        bool includeThumbnail = false,
+        bool includeChapters = false,
+        bool numberPlaylistItems = false,
+        bool createPlaylistSubfolder = false)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => HandleQuickDownloadRequest(
+                url, playlist, mediaType, format, quality, outputFolder,
+                includeSubtitles, includeThumbnail, includeChapters,
+                numberPlaylistItems, createPlaylistSubfolder)));
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        _ = StartQuickDownloadRequestAsync(
+            url, playlist, mediaType, format, quality, outputFolder,
+            includeSubtitles, includeThumbnail, includeChapters,
+            numberPlaylistItems, createPlaylistSubfolder);
+    }
+
+    private async Task StartQuickDownloadRequestAsync(
+        string url,
+        bool playlist,
+        string mediaType,
+        string format,
+        int quality,
+        string? outputFolder,
+        bool includeSubtitles,
+        bool includeThumbnail,
+        bool includeChapters,
+        bool numberPlaylistItems,
+        bool createPlaylistSubfolder)
+    {
+        bool started = await _add.StartQuickDownloadAsync(
+            url, playlist, mediaType, format, quality, outputFolder,
+            includeSubtitles, includeThumbnail, includeChapters,
+            numberPlaylistItems, createPlaylistSubfolder);
+        if (!started)
+        {
+            ShowAdd();
+            ThemedMessageDialog.Show(this, "Quick Download",
+                "The download could not be started. Check the URL and selected format or quality.");
+        }
+    }
+
     private void YouTubeDownloadRequested(string url)
     {
         _add.Url = url;
