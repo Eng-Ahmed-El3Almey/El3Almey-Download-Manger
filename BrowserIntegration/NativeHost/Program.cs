@@ -39,9 +39,22 @@ internal static class Program
 
                 string action = root.GetProperty("action").GetString() ?? "";
                 string rawUrl = root.GetProperty("url").GetString() ?? "";
-                Log($"Received request. Action: {action}; URL: {rawUrl}");
+                bool quick = root.TryGetProperty("quick", out var quickValue) && quickValue.ValueKind == JsonValueKind.True;
+                string mediaType = root.TryGetProperty("mediaType", out var mediaTypeValue) ? mediaTypeValue.GetString() ?? "video" : "video";
+                string format = root.TryGetProperty("format", out var formatValue) ? formatValue.GetString() ?? "MP4" : "MP4";
+                int quality = root.TryGetProperty("quality", out var qualityValue) && qualityValue.TryGetInt32(out int parsedQuality) ? parsedQuality : 1080;
+                string? outputFolder = root.TryGetProperty("outputFolder", out var outputFolderValue) ? outputFolderValue.GetString() : null;
+                bool includeSubtitles = root.TryGetProperty("includeSubtitles", out var subtitlesValue) && subtitlesValue.ValueKind == JsonValueKind.True;
+                bool includeThumbnail = root.TryGetProperty("includeThumbnail", out var thumbnailValue) && thumbnailValue.ValueKind == JsonValueKind.True;
+                bool includeChapters = root.TryGetProperty("includeChapters", out var chaptersValue) && chaptersValue.ValueKind == JsonValueKind.True;
+                bool numberPlaylistItems = root.TryGetProperty("numberPlaylistItems", out var numberingValue) && numberingValue.ValueKind == JsonValueKind.True;
+                bool createPlaylistSubfolder = root.TryGetProperty("createPlaylistSubfolder", out var subfolderValue) && subfolderValue.ValueKind == JsonValueKind.True;
+                Log($"Received request. Action: {action}; Quick: {quick}; URL: {rawUrl}");
 
-                if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl))
+                if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl) ||
+                    (quick && (mediaType is not ("video" or "audio") ||
+                     format is not ("MP4" or "MKV" or "MP3" or "M4A") ||
+                     quality is < 1 or > 4320)))
                 {
                     Log("Request rejected because the action or YouTube URL is invalid.");
                     await WriteResponseAsync(false, "Only supported YouTube video and playlist links are accepted.");
@@ -79,10 +92,34 @@ internal static class Program
                     WorkingDirectory = workingDirectory
                 };
 
-                start.ArgumentList.Add("--browser-url");
-                start.ArgumentList.Add(normalizedUrl);
-                start.ArgumentList.Add("--browser-mode");
-                start.ArgumentList.Add(action);
+                if (quick)
+                {
+                    var request = new
+                    {
+                        Url = normalizedUrl,
+                        Mode = action,
+                        Quick = true,
+                        MediaType = mediaType,
+                        Format = format,
+                        Quality = quality,
+                        OutputFolder = outputFolder,
+                        IncludeSubtitles = includeSubtitles,
+                        IncludeThumbnail = includeThumbnail,
+                        IncludeChapters = includeChapters,
+                        NumberPlaylistItems = numberPlaylistItems,
+                        CreatePlaylistSubfolder = createPlaylistSubfolder
+                    };
+                    string requestJson = JsonSerializer.Serialize(request);
+                    start.ArgumentList.Add("--browser-request");
+                    start.ArgumentList.Add(Convert.ToBase64String(Encoding.UTF8.GetBytes(requestJson)));
+                }
+                else
+                {
+                    start.ArgumentList.Add("--browser-url");
+                    start.ArgumentList.Add(normalizedUrl);
+                    start.ArgumentList.Add("--browser-mode");
+                    start.ArgumentList.Add(action);
+                }
 
                 Process? process = Process.Start(start);
                 if (process is null)
