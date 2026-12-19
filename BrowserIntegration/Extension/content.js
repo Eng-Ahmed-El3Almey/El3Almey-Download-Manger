@@ -16,7 +16,7 @@
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
-      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:24px;left:auto;top:auto;bottom:84px;transform:none;width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
+      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-48%) scale(.97);opacity:0;transition:opacity .19s cubic-bezier(.2,.75,.25,1),transform .19s cubic-bezier(.2,.75,.25,1);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
       #${ROOT_ID}-panel > .elm-head { grid-area:head; }
       #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
       #${ROOT_ID}-panel > .elm-target-section { grid-area:target; }
@@ -31,6 +31,8 @@
       #${ROOT_ID}-panel .elm-quality-card { min-height:55px; }
       #${ROOT_ID}-panel .elm-start { margin-top:14px; }
       @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";row-gap:10px;}#${ROOT_ID}-panel .elm-switches{grid-template-columns:minmax(0,1fr);}}
+      #${ROOT_ID}-panel.elm-panel-visible { opacity:1;transform:translate(50%,-50%) scale(1); }
+      #${ROOT_ID}-panel.elm-panel-closing { opacity:0;transform:translate(50%,-48%) scale(.97);pointer-events:none; }
       #${ROOT_ID}-panel[hidden] { display:none!important; }
       #${ROOT_ID}-panel .elm-preview { display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:9px;border:1px solid #294665;border-radius:11px;background:#0d2038;min-width:0; }
       #${ROOT_ID}-panel .elm-preview img { width:92px;height:58px;flex:0 0 92px;object-fit:cover;border-radius:7px;background:#172c45; }
@@ -90,28 +92,10 @@
       #${ROOT_ID}-panel .elm-start:disabled { opacity:.65;cursor:wait; }
       #${ROOT_ID}-panel .elm-classic { width:100%;height:36px;margin-top:8px;border:1px solid #345273;border-radius:9px;background:#102b4b;color:#c9def3;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-notice { position:fixed;z-index:2147483647;right:24px;bottom:88px;max-width:340px;padding:13px 17px;border:1px solid rgba(104,166,230,.38);border-radius:13px;background:rgba(5,22,46,.97);color:#f4f8ff;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.35); }
-      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}#${ROOT_ID}-panel{bottom:72px;width:calc(100vw - 24px)}}
-      @media(prefers-reduced-motion:reduce){#${ROOT_ID} .elm-action{transition:none}}
+      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}}
+      @media(prefers-reduced-motion:reduce){#${ROOT_ID} .elm-action{transition:none}#${ROOT_ID}-panel{transition:none!important}}
     `;
     document.documentElement.appendChild(style);
-  }
-
-  function getYouTubeDirection() {
-    const language = (document.documentElement.lang ||
-      document.querySelector('meta[property="og:locale"]')?.content ||
-      new URL(location.href).searchParams.get("hl") || "").toLowerCase();
-    if (/^(ar|he|fa|ur|ps|sd|yi)(-|_|$)/.test(language) ||
-        document.documentElement.dir?.toLowerCase() === "rtl") return "rtl";
-    return "ltr";
-  }
-
-  function applyFloatingPosition(element) {
-    if (!element) return;
-    const rtl = getYouTubeDirection() === "rtl";
-    const offset = window.innerWidth <= 520 ? "12px" : "24px";
-    element.dataset.direction = rtl ? "rtl" : "ltr";
-    element.style.setProperty("left", rtl ? "auto" : offset);
-    element.style.setProperty("right", rtl ? offset : "auto");
   }
 
   function getVideoUrl() {
@@ -135,6 +119,13 @@
     notice._hideTimer = setTimeout(() => notice.remove(), 4000);
   }
 
+  function dismissPanel(panel) {
+    if (!panel || !panel.isConnected || panel.classList.contains("elm-panel-closing")) return;
+    panel.classList.remove("elm-panel-visible");
+    panel.classList.add("elm-panel-closing");
+    window.setTimeout(() => panel.remove(), 190);
+  }
+
   function sendQuick(action, url, settings, button) {
     button.disabled = true;
     button.textContent = "Starting…";
@@ -151,14 +142,14 @@
       }
       const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
       if (status) status.textContent = "Request accepted by Download Manager";
-      document.getElementById(ROOT_ID + "-panel")?.remove();
+      dismissPanel(document.getElementById(ROOT_ID + "-panel"));
       showNotice("Request sent. The download will appear on the Downloads screen after the link is resolved.");
     });
   }
 
   function createPanel(videoUrl, playlistUrl) {
     const existingPanel = document.getElementById(ROOT_ID + "-panel");
-    if (existingPanel) { existingPanel.remove(); return; }
+    if (existingPanel) { dismissPanel(existingPanel); return; }
     const panel = document.createElement("section");
     panel.id = ROOT_ID + "-panel";
     panel.setAttribute("aria-label","Quick Download settings");
@@ -185,7 +176,7 @@
       '<div class="elm-status"><span class="elm-status-dot"></span><span>Ready to send to Download Manager</span></div>' +
       '<button type="button" class="elm-classic">Open Classic Add Video</button>';
     document.documentElement.appendChild(panel);
-    applyFloatingPosition(panel);
+    requestAnimationFrame(() => { if (panel.isConnected) panel.classList.add("elm-panel-visible"); });
 
     const previewImage = panel.querySelector(".elm-preview-image");
     const previewTitle = panel.querySelector(".elm-preview-title");
@@ -364,7 +355,7 @@
           showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
           return;
         }
-        panel.remove();
+        dismissPanel(panel);
         showNotice("Classic Add Video request sent to the Download Manager.");
       });
     });
@@ -416,7 +407,6 @@
     if(!videoUrl && !playlistUrl){document.getElementById(ROOT_ID)?.remove();document.getElementById(ROOT_ID+"-panel")?.remove();return;}
     let root=document.getElementById(ROOT_ID);
     if(!root){root=document.createElement("div");root.id=ROOT_ID;root.setAttribute("role","group");root.setAttribute("aria-label","El3Almey Download Manager");document.documentElement.appendChild(root);}
-    applyFloatingPosition(root);
     root.replaceChildren();root.hidden=isFullscreen();
     const button=document.createElement("button");
     button.type="button";button.className="elm-action";button.innerHTML=icons.video+"<span>Quick Download</span>";
@@ -433,7 +423,7 @@
       return;
     }
     const openPanel = document.getElementById(ROOT_ID + "-panel");
-    if (openPanel) openPanel.remove();
+    if (openPanel) dismissPanel(openPanel);
     else createPanel(videoUrl, playlistUrl);
   });
 
