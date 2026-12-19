@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
     <RootNamespace>El3Almey.Wpf</RootNamespace>
     <AssemblyName>El3AlmeyDownloadManager</AssemblyName>
     <Product>El3Almey Download Manager</Product>
@@ -18,5 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="BrowserIntegration\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app-icon.ico" />
   </ItemGroup>
 </Project>
