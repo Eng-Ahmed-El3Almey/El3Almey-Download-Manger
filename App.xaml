@@ -12,16 +12,16 @@
     </DrawingImage>
 
     <!-- ===== Colors ===== -->
-    <SolidColorBrush x:Key="WindowBg" Color="#0A1225"/>
-    <SolidColorBrush x:Key="SidebarBg" Color="#0B1530"/>
-    <SolidColorBrush x:Key="CardBg" Color="#0E1A35"/>
-    <SolidColorBrush x:Key="InputBg" Color="#0B1630"/>
-    <SolidColorBrush x:Key="CardBorder" Color="#1C2F55"/>
-    <SolidColorBrush x:Key="SelectedBg" Color="#16336B"/>
-    <SolidColorBrush x:Key="SelectedCardBg" Color="#10285A"/>
-    <SolidColorBrush x:Key="Primary" Color="#1F7BFF"/>
-    <SolidColorBrush x:Key="TextMain" Color="#EAF0FB"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#8DA0C3"/>
+    <LinearGradientBrush x:Key="WindowBg" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#06142D" Offset="0"/><GradientStop Color="#082451" Offset="0.58"/><GradientStop Color="#04152F" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="SidebarBg" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#081A36" Offset="0"/><GradientStop Color="#07152D" Offset="1"/></LinearGradientBrush>
+    <SolidColorBrush x:Key="CardBg" Color="#0A1B38"/>
+    <SolidColorBrush x:Key="InputBg" Color="#091A35"/>
+    <SolidColorBrush x:Key="CardBorder" Color="#1A477A"/>
+    <SolidColorBrush x:Key="SelectedBg" Color="#103968"/>
+    <SolidColorBrush x:Key="SelectedCardBg" Color="#0D2A52"/>
+    <LinearGradientBrush x:Key="Primary" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#087BFF" Offset="0"/><GradientStop Color="#20AFFF" Offset="1"/></LinearGradientBrush>
+    <SolidColorBrush x:Key="TextMain" Color="#F4F8FF"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#9DB5D7"/>
     <SolidColorBrush x:Key="Danger" Color="#FF4D5E"/>
     <SolidColorBrush x:Key="Success" Color="#2FD27A"/>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -70,9 +70,9 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="Background" Value="#234675"/>
+                <Setter TargetName="b" Property="Background" Value="#204675"/>
                 <Setter TargetName="b" Property="Opacity" Value="1"/>
-                <Setter TargetName="b" Property="BorderBrush" Value="#4A9BFF"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="#399BFF"/>
                 <Setter TargetName="b" Property="BorderThickness" Value="1.5"/>
                 
               </Trigger>
@@ -212,15 +212,29 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Height" Value="46"/>
       <Setter Property="Margin" Value="0,0,0,6"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="16,0">
-              <ContentPresenter VerticalAlignment="Center"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Surface" Background="Transparent" CornerRadius="9" Padding="16,0">
+                <ContentPresenter VerticalAlignment="Center"/>
+              </Border>
+              <Border x:Name="SelectionMark" Width="3" Height="22" CornerRadius="2"
+                      Background="#20B8FF" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Margin="0,0,0,0" Opacity="0"/>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#234675"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SelectedBg}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#142D50"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="{StaticResource SelectedBg}"/>
+                <Setter TargetName="SelectionMark" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value="0.45"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
