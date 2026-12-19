@@ -49,7 +49,7 @@ internal static class Program
                     continue;
                 }
 
-                var start = new ProcessStartInfo(appPath) { UseShellExecute = true };
+                var start = new ProcessStartInfo(appPath) { UseShellExecute = false };
                 start.ArgumentList.Add("--browser-url");
                 start.ArgumentList.Add(normalizedUrl);
                 start.ArgumentList.Add("--browser-mode");
