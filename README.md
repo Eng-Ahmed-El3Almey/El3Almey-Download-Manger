@@ -1,135 +1,71 @@
-# 🚀 El3Almey Download Manager
+# El3Almey Download Manager
 
-<p align="center">
-  <strong>A modern Windows desktop app for downloading and organizing video, audio, and playlists.</strong>
-  <br />
-  Built with ❤️ using C#, .NET 8, and WPF.
-</p>
+A Windows desktop application for downloading and organizing video, audio, and playlists. Built with C#, .NET 8, WPF, yt-dlp, and WebView2.
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" />
-  <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" />
-  <img alt="UI" src="https://img.shields.io/badge/UI-WPF-5C2D91" />
-  <img alt="Downloader" src="https://img.shields.io/badge/Engine-yt--dlp-222222" />
-</p>
+## Main application features
 
----
+- Video and audio downloads with available quality and format selection.
+- Playlist downloads, queue management, progress, pause/resume, and download history.
+- Tracked playlists with checks for newly added videos.
+- Built-in YouTube browser and media player.
+- Settings, backup and restore, notifications, keyboard shortcuts, and error logging.
+- Startup verification for required external tools.
 
-## ✨ About the Project
+## Chrome and Microsoft Edge integration
 
-**El3Almey Download Manager** is a Windows application designed to make media downloads easier to manage from one clean desktop workspace.
+This branch includes browser extensions for Google Chrome and Microsoft Edge. On supported YouTube pages, the extension adds **Download Video** and **Download Playlist** actions.
 
-Add a video or playlist link, review the available formats, choose your preferred download options, and keep track of your downloads from start to finish.
+Selecting an action opens **Add Video** in El3Almey Download Manager and resolves the selected link. The extension does not start a download automatically; choose the desired options in the application and press **Download**.
 
-The project is built around a practical goal: **a straightforward downloading experience with useful controls, organized files, and a focused interface.**
+### Build the native messaging host
 
-## 🎯 Highlights
+From the repository root:
 
-| Feature | What it does |
-| --- | --- |
-| 🎬 **Video downloads** | Download supported videos and choose from the formats and qualities provided by the source. |
-| 🎵 **Audio downloads** | Extract and download available audio formats. |
-| 📚 **Playlist support** | Add playlists and manage their download items. |
-| ⏯️ **Download controls** | Pause, resume, and manage downloads when supported by the current task and source. |
-| 📊 **Progress tracking** | Follow active download tasks from the Downloads screen. |
-| 🗂️ **Download history** | Keep completed items organized in History. |
-| ⚙️ **Flexible settings** | Configure available download preferences and destination options. |
-| 🧩 **Media metadata** | Use available information such as formats, subtitles, and chapters when provided by the source and supported by the current version. |
-| 🌐 **YouTube browser** | Browse YouTube inside the app, navigate between pages, search, and send supported video or playlist links to the download workflow. |
-
-> ℹ️ Available formats, resolutions, subtitles, chapters, playlist behavior, and download controls depend on the source platform and the current application version.
-
-## 🧭 App Workflow
-
-1. **Open the YouTube Browser** or go to the add-download screen.
-2. **Enter or select a supported link.**
-3. **Review the available media information and options.**
-4. **Start the download** and monitor it in Downloads.
-5. **Find completed items** in History and open their saved location.
-
-## 🛠️ Built With
-
-- **C#** — application logic
-- **.NET 8** — application framework
-- **WPF (Windows Presentation Foundation)** — desktop interface
-- **yt-dlp** — media extraction and download engine
-- **WebView2** — embedded browser experience
-
-## 💻 Requirements
-
-- Windows 10 or Windows 11
-- .NET 8 SDK (for building from source)
-- The external tools and runtime dependencies configured by the project
-- Internet connection for supported online sources
-
-## 🚀 Getting Started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger.git
-cd El3Almey-Download-Manger
+```powershell
+dotnet publish .\BrowserIntegration\NativeHost\El3AlmeyBrowserHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-### 2. Find the project file
+### Load the extension
 
-Locate **`El3AlmeyDownloadManager.csproj`**. If it is inside a subfolder, open that folder in your terminal or pass the project file's relative path to the .NET commands.
+- Chrome: open `chrome://extensions`.
+- Microsoft Edge: open `edge://extensions`.
 
-### 3. Restore dependencies
+Enable **Developer mode**, select **Load unpacked**, and choose `BrowserIntegration\Extension`. Keep the folder in a stable location and copy the extension ID shown by each browser.
 
-```bash
+### Register the native host
+
+Run PowerShell as the Windows user who will use the application:
+
+```powershell
+.\BrowserIntegration\InstallBrowserIntegration.ps1 `
+  -ChromeExtensionId "CHROME_EXTENSION_ID" `
+  -EdgeExtensionId "EDGE_EXTENSION_ID" `
+  -AppExePath "FULL_PATH_TO_El3AlmeyDownloadManager.exe" `
+  -HostExePath "FULL_PATH_TO_El3AlmeyBrowserHost.exe"
+```
+
+Restart Chrome and Edge after registration. The native host validates YouTube requests and forwards them to the running application, or starts the application and waits for startup verification when it is closed.
+
+## Build
+
+Requirements: Windows 10/11 and the .NET 8 SDK.
+
+```powershell
 dotnet restore
-```
-
-### 4. Build the application
-
-```bash
 dotnet build
 ```
 
-### 5. Run
+The application also relies on yt-dlp and the runtime tools configured by the project. Ensure those tools are installed and can run before testing downloads.
 
-```bash
-dotnet run --project El3AlmeyDownloadManager.csproj
-```
+## Repository
 
-## 📦 yt-dlp
+[Eng-Ahmed-El3Almey / El3Almey-Download-Manger](https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger)
 
-The application uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to retrieve media information and process supported downloads.
+## Thumbnail Embedder
 
-Make sure the executable and any required runtime dependencies are available at the locations expected by the current project configuration. Do not assume that installing yt-dlp alone is sufficient if the project is configured to use additional tools.
+This branch additionally includes the **Thumbnail Embedder** screen and workflow for embedding YouTube thumbnails into supported downloaded media files while preserving the source filenames. The feature is maintained here alongside the regular download, playlist, and tracking workflows.
 
-- 🔗 [yt-dlp project](https://github.com/yt-dlp/yt-dlp)
-- 📖 [yt-dlp documentation](https://github.com/yt-dlp/yt-dlp#readme)
+## Branch contents
 
-## 🧑‍💻 Development
+`ThumbnailEmbedder` includes the Thumbnail Embedder feature plus the Chrome and Edge browser integration described above. It does not include Firefox support or the New-Design branch's refreshed application design.
 
-A few notes for contributors and anyone exploring the source:
-
-- Keep generated build folders such as `bin/` and `obj/` out of commits.
-- Preserve the existing application structure and visual language when making UI changes.
-- Test changes locally before merging them into `main`.
-- Verify external executable paths and runtime requirements on the target Windows machine.
-- Keep user-facing behavior consistent across the supported languages.
-
-## 🗺️ Project Direction
-
-The project is continuously evolving. Features and behavior may change as the application is improved, tested, and refined.
-
-If you find a bug or have an idea, feel free to open an issue with clear steps to reproduce it and any relevant screenshots or logs.
-
-## 🔗 Repository
-
-[**Eng-Ahmed-El3Almey / El3Almey-Download-Manger**](https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger)
-
-## 📄 License
-
-No license file is currently specified in this repository. Until a license is added, the project should not be assumed to be available for reuse, redistribution, or modification under an open-source license.
-
----
-
-<p align="center">
-  <strong>Made with ❤️ for a smoother downloading experience.</strong>
-  <br />
-  <sub>El3Almey Download Manager</sub>
-</p>
