@@ -68,7 +68,7 @@
   function getVideoUrl() {
     const url = new URL(location.href);
     let videoId = url.searchParams.get("v");
-    if (!videoId && /^\\/(shorts|live)\\//i.test(url.pathname)) {
+    if (!videoId && /^\/(shorts|live)\//i.test(url.pathname)) {
       videoId = url.pathname.split("/").filter(Boolean)[1];
     }
     if (!videoId && location.hostname === "youtu.be") {
