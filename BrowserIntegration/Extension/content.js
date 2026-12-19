@@ -1,11 +1,74 @@
 (() => {
   const ROOT_ID = "el3almey-download-manager-actions";
+  const STYLE_ID = ROOT_ID + "-styles";
   let lastUrl = location.href;
+
+  const icons = {
+    video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
+    playlist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 11h11M4 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m16 14 5 3-5 3z" fill="currentColor"/></svg>'
+  };
+
+  function installStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      #${ROOT_ID} {
+        position: fixed; z-index: 2147483646; right: 24px; bottom: 24px;
+        display: flex; align-items: center; gap: 9px; padding: 8px;
+        border: 1px solid rgba(130, 177, 230, .22); border-radius: 18px;
+        background: rgba(5, 20, 42, .88); box-shadow: 0 12px 36px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255,255,255,.07);
+        -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+      }
+      #${ROOT_ID} .elm-action {
+        display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+        min-height: 43px; padding: 0 16px; border: 1px solid transparent;
+        border-radius: 12px; color: #f7fbff; cursor: pointer;
+        font: 650 13px/1 Inter, "Segoe UI", Arial, sans-serif; letter-spacing: .1px;
+        white-space: nowrap; transition: transform .18s ease, filter .18s ease, box-shadow .18s ease, background .18s ease;
+        outline: none;
+      }
+      #${ROOT_ID} .elm-action svg { width: 18px; height: 18px; flex: 0 0 18px; }
+      #${ROOT_ID} .elm-video {
+        background: linear-gradient(135deg, #168cff 0%, #0865dc 100%);
+        border-color: rgba(111, 190, 255, .5);
+        box-shadow: 0 5px 16px rgba(0, 111, 255, .28), inset 0 1px 0 rgba(255,255,255,.2);
+      }
+      #${ROOT_ID} .elm-playlist {
+        background: linear-gradient(135deg, rgba(25, 58, 96, .98), rgba(13, 39, 70, .98));
+        border-color: rgba(115, 158, 204, .34);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+      }
+      #${ROOT_ID} .elm-action:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); }
+      #${ROOT_ID} .elm-video:hover:not(:disabled) { box-shadow: 0 8px 22px rgba(0, 111, 255, .4); }
+      #${ROOT_ID} .elm-playlist:hover:not(:disabled) { background: linear-gradient(135deg, #244e7c, #153b66); }
+      #${ROOT_ID} .elm-action:active:not(:disabled) { transform: translateY(0) scale(.98); }
+      #${ROOT_ID} .elm-action:focus-visible { outline: 2px solid #a8d7ff; outline-offset: 3px; }
+      #${ROOT_ID} .elm-action:disabled { opacity: .68; cursor: wait; }
+      #${ROOT_ID}-notice {
+        position: fixed; z-index: 2147483647; right: 24px; bottom: 88px; max-width: 340px;
+        padding: 13px 17px; border: 1px solid rgba(104, 166, 230, .38); border-radius: 13px;
+        background: rgba(5, 22, 46, .96); color: #f4f8ff;
+        font: 500 13px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+        box-shadow: 0 12px 34px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      }
+      @media (max-width: 520px) {
+        #${ROOT_ID} { right: 12px; bottom: 12px; gap: 6px; padding: 6px; }
+        #${ROOT_ID} .elm-action { min-height: 40px; padding: 0 11px; gap: 7px; font-size: 12px; }
+        #${ROOT_ID} .elm-action svg { width: 16px; height: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #${ROOT_ID} .elm-action { transition: none; }
+      }
+    `;
+    document.documentElement.appendChild(style);
+  }
 
   function getVideoUrl() {
     const url = new URL(location.href);
     let videoId = url.searchParams.get("v");
-    if (!videoId && /^\/(shorts|live)\//i.test(url.pathname)) {
+    if (!videoId && /^\\/(shorts|live)\\//i.test(url.pathname)) {
       videoId = url.pathname.split("/").filter(Boolean)[1];
     }
     if (!videoId && location.hostname === "youtu.be") {
@@ -24,11 +87,11 @@
 
   function send(action, url, button) {
     button.disabled = true;
-    const original = button.textContent;
-    button.textContent = "Sending...";
+    const original = button.innerHTML;
+    button.innerHTML = '<span class="elm-spinner" aria-hidden="true">◌</span><span>Sending…</span>';
     chrome.runtime.sendMessage({ action, url }, response => {
       button.disabled = false;
-      button.textContent = original;
+      button.innerHTML = original;
       if (chrome.runtime.lastError || !response?.ok) {
         showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
         return;
@@ -45,12 +108,12 @@
       document.documentElement.appendChild(notice);
     }
     notice.textContent = message;
-    notice.style.cssText = "position:fixed;z-index:2147483647;right:22px;bottom:86px;max-width:340px;padding:12px 16px;border:1px solid #315782;border-radius:10px;background:#071a35;color:#f4f8ff;font:13px Segoe UI,Arial,sans-serif;box-shadow:0 8px 28px #0008";
     clearTimeout(notice._hideTimer);
     notice._hideTimer = setTimeout(() => notice.remove(), 3500);
   }
 
   function render() {
+    installStyles();
     const videoUrl = getVideoUrl();
     const playlistUrl = getPlaylistUrl();
     if (!videoUrl && !playlistUrl) {
@@ -62,24 +125,24 @@
     if (!root) {
       root = document.createElement("div");
       root.id = ROOT_ID;
-      root.style.cssText = "position:fixed;z-index:2147483646;right:22px;bottom:22px;display:flex;gap:9px;align-items:center";
+      root.setAttribute("role", "group");
+      root.setAttribute("aria-label", "El3Almey Download Manager");
       document.documentElement.appendChild(root);
     }
     root.replaceChildren();
 
-    const makeButton = (label, action, url, primary) => {
+    const makeButton = (label, action, url, kind) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = label;
-      button.style.cssText = "border:1px solid " + (primary ? "#1685ff" : "#41658d") + ";border-radius:9px;padding:11px 15px;background:" + (primary ? "#087bff" : "#102b4e") + ";color:#fff;font:600 13px Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 5px 18px #0005";
-      button.addEventListener("mouseenter", () => button.style.filter = "brightness(1.15)");
-      button.addEventListener("mouseleave", () => button.style.filter = "none");
+      button.className = "elm-action elm-" + kind;
+      button.setAttribute("aria-label", label);
+      button.innerHTML = icons[kind] + "<span>" + label + "</span>";
       button.addEventListener("click", () => send(action, url, button));
       root.appendChild(button);
     };
 
-    if (videoUrl) makeButton("Download Video", "video", videoUrl, true);
-    if (playlistUrl) makeButton("Download Playlist", "playlist", playlistUrl, false);
+    if (videoUrl) makeButton("Download Video", "video", videoUrl, "video");
+    if (playlistUrl) makeButton("Download Playlist", "playlist", playlistUrl, "playlist");
   }
 
   const observer = new MutationObserver(() => {
