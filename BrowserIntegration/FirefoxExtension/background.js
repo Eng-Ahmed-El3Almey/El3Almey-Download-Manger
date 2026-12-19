@@ -1,7 +1,16 @@
 const HOST_NAME = "com.el3almey.download_manager";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (!message || !["video", "playlist"].includes(message.action) || typeof message.url !== "string") {
+  const validAction = message && ["video", "playlist"].includes(message.action);
+  const validUrl = typeof message.url === "string";
+  const validQuickOptions = !message.quick || (
+    ["video", "audio"].includes(message.mediaType) &&
+    ["MP4", "MKV", "MP3", "M4A"].includes(message.format) &&
+    Number.isInteger(message.quality) &&
+    message.quality >= 1 && message.quality <= 4320
+  );
+
+  if (!validAction || !validUrl || !validQuickOptions) {
     sendResponse({ ok: false, message: "Invalid download request." });
     return;
   }
@@ -21,6 +30,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
     }
   });
-  port.postMessage({ action: message.action, url: message.url });
+
+  port.postMessage({
+    action: message.action,
+    url: message.url,
+    quick: Boolean(message.quick),
+    mediaType: message.mediaType || "video",
+    format: message.format || "MP4",
+    quality: message.quality || 1080,
+    outputFolder: message.outputFolder || null,
+    includeSubtitles: Boolean(message.includeSubtitles),
+    includeThumbnail: Boolean(message.includeThumbnail),
+    includeChapters: Boolean(message.includeChapters),
+    numberPlaylistItems: Boolean(message.numberPlaylistItems),
+    createPlaylistSubfolder: Boolean(message.createPlaylistSubfolder)
+  });
   return true;
 });
