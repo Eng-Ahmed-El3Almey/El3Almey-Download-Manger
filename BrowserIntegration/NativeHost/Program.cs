@@ -1,0 +1,113 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+
+internal static class Program
+{
+    private const int MaxMessageBytes = 1024 * 1024;
+
+    private static async Task<int> Main()
+    {
+        try
+        {
+            while (true)
+            {
+                byte[] header = new byte[4];
+                int first = await Console.OpenStandardInput().ReadAsync(header.AsMemory(0, 4));
+                if (first == 0) return 0;
+                if (first != 4) return 2;
+
+                int length = BitConverter.ToInt32(header, 0);
+                if (length <= 0 || length > MaxMessageBytes) return 3;
+
+                byte[] payload = new byte[length];
+                await Console.OpenStandardInput().ReadExactlyAsync(payload);
+                using var document = JsonDocument.Parse(payload);
+                var root = document.RootElement;
+
+                string action = root.GetProperty("action").GetString() ?? "";
+                string rawUrl = root.GetProperty("url").GetString() ?? "";
+                if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl))
+                {
+                    await WriteResponseAsync(false, "Only supported YouTube video and playlist links are accepted.");
+                    continue;
+                }
+
+                string baseDirectory = AppContext.BaseDirectory;
+                string appPathFile = Path.Combine(baseDirectory, "app-path.txt");
+                if (!File.Exists(appPathFile))
+                {
+                    await WriteResponseAsync(false, "The Download Manager application path is not configured.");
+                    continue;
+                }
+
+                string appPath = File.ReadAllText(appPathFile).Trim();
+                if (!File.Exists(appPath))
+                {
+                    await WriteResponseAsync(false, "The Download Manager executable could not be found.");
+                    continue;
+                }
+
+                var start = new ProcessStartInfo(appPath) { UseShellExecute = true };
+                start.ArgumentList.Add("--browser-url");
+                start.ArgumentList.Add(normalizedUrl);
+                start.ArgumentList.Add("--browser-mode");
+                start.ArgumentList.Add(action);
+                Process.Start(start);
+                await WriteResponseAsync(true, "Request sent to El3Almey Download Manager.");
+            }
+        }
+        catch
+        {
+            return 1;
+        }
+    }
+
+    private static bool TryNormalizeYouTubeUrl(string value, string action, out string normalized)
+    {
+        normalized = "";
+        if (action is not ("video" or "playlist") ||
+            !Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("http" or "https"))
+            return false;
+
+        string host = uri.Host.ToLowerInvariant();
+        if (host != "youtube.com" && host != "www.youtube.com" &&
+            host != "m.youtube.com" && host != "youtu.be" && host != "www.youtu.be")
+            return false;
+
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        string id = "";
+        if (host.EndsWith("youtu.be", StringComparison.Ordinal))
+            id = uri.AbsolutePath.Trim('/');
+        else if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase))
+            id = query["v"] ?? "";
+        else if (uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase) ||
+                 uri.AbsolutePath.StartsWith("/live/", StringComparison.OrdinalIgnoreCase))
+            id = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+
+        if (action == "video")
+        {
+            if (id.Length is < 6 or > 20 || id.Any(c => !char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && id.Any(c => c is not '-' and not '_'))
+                return false;
+            normalized = "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(id);
+            return true;
+        }
+
+        string list = query["list"] ?? "";
+        if (list.Length < 5 || list.Length > 128 || list.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
+            return false;
+        normalized = "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
+        return true;
+    }
+
+    private static async Task WriteResponseAsync(bool ok, string message)
+    {
+        byte[] body = JsonSerializer.SerializeToUtf8Bytes(new { ok, message });
+        byte[] header = BitConverter.GetBytes(body.Length);
+        var output = Console.OpenStandardOutput();
+        await output.WriteAsync(header);
+        await output.WriteAsync(body);
+        await output.FlushAsync();
+    }
+}
