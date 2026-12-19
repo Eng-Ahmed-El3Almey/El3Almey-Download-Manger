@@ -5,9 +5,9 @@
   <Application.Resources><DrawingImage x:Key="AppIcon">
   <DrawingImage.Drawing>
     <DrawingGroup>
-      <GeometryDrawing Brush="#55A8F5" Geometry="M 12,0 H 52 A 12,12 0 0 1 64,12 V 52 A 12,12 0 0 1 52,64 H 12 A 12,12 0 0 1 0,52 V 12 A 12,12 0 0 1 12,0 Z"/>
-      <GeometryDrawing Brush="White" Geometry="M 29,12 H 35 V 33 L 42,26 L 46,30 L 32,44 L 18,30 L 22,26 L 29,33 Z"/>
-      <GeometryDrawing Brush="White" Geometry="M 15,39 H 21 V 47 H 43 V 39 H 49 V 50 A 3,3 0 0 1 46,53 H 18 A 3,3 0 0 1 15,50 Z"/>
+      <GeometryDrawing Brush="#087BFF" Geometry="M32,0 A32,32 0 1 1 31.999,0 Z"/>
+      <GeometryDrawing Brush="White" Geometry="M29,12 H35 V34 L42,27 L46,31 L32,45 L18,31 L22,27 L29,34 Z"/>
+      <GeometryDrawing Brush="White" Geometry="M15,40 H21 V47 H43 V40 H49 V50 A3,3 0 0 1 46,53 H18 A3,3 0 0 1 15,50 Z"/>
     </DrawingGroup>
   </DrawingImage.Drawing>
 </DrawingImage>
