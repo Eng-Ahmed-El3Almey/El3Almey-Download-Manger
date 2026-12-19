@@ -1,135 +1,66 @@
-# 🚀 El3Almey Download Manager
+# El3Almey Download Manager — New Design
 
-<p align="center">
-  <strong>A modern Windows desktop app for downloading and organizing video, audio, and playlists.</strong>
-  <br />
-  Built with ❤️ using C#, .NET 8, and WPF.
-</p>
+A Windows desktop media downloader built with C#, .NET 8, and WPF. This branch contains the refreshed application design and the Chrome / Microsoft Edge browser integration.
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" />
-  <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" />
-  <img alt="UI" src="https://img.shields.io/badge/UI-WPF-5C2D91" />
-  <img alt="Downloader" src="https://img.shields.io/badge/Engine-yt--dlp-222222" />
-</p>
+## Features
 
----
+- Video, audio, and playlist downloads powered by yt-dlp.
+- Download queue, progress controls, history, and tracked playlists.
+- Built-in YouTube browser and media player.
+- Application settings, backup and restore, notifications, and error logging.
+- Updated application visual design and navigation.
+- Chrome and Microsoft Edge extensions for sending YouTube videos and playlists to the application.
+- Native messaging host with single-instance forwarding, URL validation, and startup tool verification.
 
-## ✨ About the Project
+## Browser integration (Chrome and Edge)
 
-**El3Almey Download Manager** is a Windows application designed to make media downloads easier to manage from one clean desktop workspace.
+The browser extensions add **Download Video** and **Download Playlist** actions to supported YouTube pages. Selecting an action opens the application's **Add Video** screen and resolves the link. It does not start a download automatically; the user chooses the download options and presses **Download**.
 
-Add a video or playlist link, review the available formats, choose your preferred download options, and keep track of your downloads from start to finish.
+### Build the native messaging host
 
-The project is built around a practical goal: **a straightforward downloading experience with useful controls, organized files, and a focused interface.**
+Run from the repository root:
 
-## 🎯 Highlights
-
-| Feature | What it does |
-| --- | --- |
-| 🎬 **Video downloads** | Download supported videos and choose from the formats and qualities provided by the source. |
-| 🎵 **Audio downloads** | Extract and download available audio formats. |
-| 📚 **Playlist support** | Add playlists and manage their download items. |
-| ⏯️ **Download controls** | Pause, resume, and manage downloads when supported by the current task and source. |
-| 📊 **Progress tracking** | Follow active download tasks from the Downloads screen. |
-| 🗂️ **Download history** | Keep completed items organized in History. |
-| ⚙️ **Flexible settings** | Configure available download preferences and destination options. |
-| 🧩 **Media metadata** | Use available information such as formats, subtitles, and chapters when provided by the source and supported by the current version. |
-| 🌐 **YouTube browser** | Browse YouTube inside the app, navigate between pages, search, and send supported video or playlist links to the download workflow. |
-
-> ℹ️ Available formats, resolutions, subtitles, chapters, playlist behavior, and download controls depend on the source platform and the current application version.
-
-## 🧭 App Workflow
-
-1. **Open the YouTube Browser** or go to the add-download screen.
-2. **Enter or select a supported link.**
-3. **Review the available media information and options.**
-4. **Start the download** and monitor it in Downloads.
-5. **Find completed items** in History and open their saved location.
-
-## 🛠️ Built With
-
-- **C#** — application logic
-- **.NET 8** — application framework
-- **WPF (Windows Presentation Foundation)** — desktop interface
-- **yt-dlp** — media extraction and download engine
-- **WebView2** — embedded browser experience
-
-## 💻 Requirements
-
-- Windows 10 or Windows 11
-- .NET 8 SDK (for building from source)
-- The external tools and runtime dependencies configured by the project
-- Internet connection for supported online sources
-
-## 🚀 Getting Started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger.git
-cd El3Almey-Download-Manger
+```powershell
+dotnet publish .\BrowserIntegration\NativeHost\El3AlmeyBrowserHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-### 2. Find the project file
+### Load the extensions
 
-Locate **`El3AlmeyDownloadManager.csproj`**. If it is inside a subfolder, open that folder in your terminal or pass the project file's relative path to the .NET commands.
+For Chrome, open `chrome://extensions`; for Edge, open `edge://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select:
 
-### 3. Restore dependencies
+```
+BrowserIntegration\Extension
+```
 
-```bash
+Keep this folder in a stable location and copy the extension ID shown by each browser.
+
+### Register native messaging
+
+Run PowerShell as the current Windows user (no administrator elevation is normally required):
+
+```powershell
+.\BrowserIntegration\InstallBrowserIntegration.ps1 `
+  -ChromeExtensionId "CHROME_EXTENSION_ID" `
+  -EdgeExtensionId "EDGE_EXTENSION_ID" `
+  -AppExePath "FULL_PATH_TO_El3AlmeyDownloadManager.exe" `
+  -HostExePath "FULL_PATH_TO_El3AlmeyBrowserHost.exe"
+```
+
+Restart Chrome and Edge after registration. The setup script registers only the Chromium native messaging hosts in this branch.
+
+## Build the application
+
+Requirements: Windows 10/11 and the .NET 8 SDK.
+
+```powershell
 dotnet restore
-```
-
-### 4. Build the application
-
-```bash
 dotnet build
 ```
 
-### 5. Run
+The application uses yt-dlp and the runtime tools configured by the project. Ensure the required tools are available before running the application.
 
-```bash
-dotnet run --project El3AlmeyDownloadManager.csproj
-```
+## Repository
 
-## 📦 yt-dlp
+[Eng-Ahmed-El3Almey / El3Almey-Download-Manger](https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger)
 
-The application uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to retrieve media information and process supported downloads.
-
-Make sure the executable and any required runtime dependencies are available at the locations expected by the current project configuration. Do not assume that installing yt-dlp alone is sufficient if the project is configured to use additional tools.
-
-- 🔗 [yt-dlp project](https://github.com/yt-dlp/yt-dlp)
-- 📖 [yt-dlp documentation](https://github.com/yt-dlp/yt-dlp#readme)
-
-## 🧑‍💻 Development
-
-A few notes for contributors and anyone exploring the source:
-
-- Keep generated build folders such as `bin/` and `obj/` out of commits.
-- Preserve the existing application structure and visual language when making UI changes.
-- Test changes locally before merging them into `main`.
-- Verify external executable paths and runtime requirements on the target Windows machine.
-- Keep user-facing behavior consistent across the supported languages.
-
-## 🗺️ Project Direction
-
-The project is continuously evolving. Features and behavior may change as the application is improved, tested, and refined.
-
-If you find a bug or have an idea, feel free to open an issue with clear steps to reproduce it and any relevant screenshots or logs.
-
-## 🔗 Repository
-
-[**Eng-Ahmed-El3Almey / El3Almey-Download-Manger**](https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger)
-
-## 📄 License
-
-No license file is currently specified in this repository. Until a license is added, the project should not be assumed to be available for reuse, redistribution, or modification under an open-source license.
-
----
-
-<p align="center">
-  <strong>Made with ❤️ for a smoother downloading experience.</strong>
-  <br />
-  <sub>El3Almey Download Manager</sub>
-</p>
+> This branch intentionally does not include the Firefox extension. Firefox support is maintained separately in the `Firefox-Extension` branch.
