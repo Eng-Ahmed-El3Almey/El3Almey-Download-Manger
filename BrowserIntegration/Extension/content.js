@@ -66,7 +66,13 @@
             #${ROOT_ID}-panel .elm-quality-card.is-disabled small { color:#60748b; }
             #${ROOT_ID}-panel .elm-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
       #${ROOT_ID}-panel .elm-advanced { margin-top:0; }
-      #${ROOT_ID}-panel .elm-advanced-toggle { padding:0;border:0;background:none;color:#8fc8ff;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
+      #${ROOT_ID}-panel .elm-advanced-toggle { display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:54px;padding:10px 13px;border:1px solid #345779;border-radius:11px;background:linear-gradient(110deg,rgba(25,66,108,.88),rgba(15,42,72,.92));color:#edf6ff;text-align:left;cursor:pointer;font:650 13px Inter,"Segoe UI",Arial,sans-serif;transition:border-color .16s,background .16s,box-shadow .16s; }
+      #${ROOT_ID}-panel .elm-advanced-toggle:hover { border-color:#4c9fff;background:linear-gradient(110deg,rgba(31,83,137,.96),rgba(17,51,86,.98));box-shadow:0 4px 14px rgba(0,0,0,.18); }
+      #${ROOT_ID}-panel .elm-advanced-toggle:focus-visible { outline:2px solid #8cc5ff;outline-offset:3px; }
+      #${ROOT_ID}-panel .elm-advanced-toggle-copy { display:flex;flex-direction:column;gap:3px;min-width:0; }
+      #${ROOT_ID}-panel .elm-advanced-toggle-copy small { color:#9ab6d4;font-size:10px;font-weight:450; }
+      #${ROOT_ID}-panel .elm-advanced-indicator { display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid rgba(139,190,245,.28);border-radius:8px;background:rgba(55,112,172,.2);color:#a9d4ff;font-size:19px;line-height:1;transition:transform .18s,background .18s; }
+      #${ROOT_ID}-panel .elm-advanced-toggle[aria-expanded="true"] .elm-advanced-indicator { background:#176fc0;transform:rotate(45deg);color:#fff;}
       #${ROOT_ID}-panel .elm-switches { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:9px; }
       #${ROOT_ID}-panel .elm-switch-row { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:49px;padding:7px 2px;border-bottom:1px solid rgba(130,165,205,.13); }
       #${ROOT_ID}-panel .elm-switch-row:last-child { border-bottom:0; }
@@ -151,7 +157,7 @@
       '</div></div>' +
       '<div class="elm-section elm-format-section"><div class="elm-label">Format</div><div class="elm-chips" id="elm-format"></div></div>' +
       '<div class="elm-section elm-quality-section"><div class="elm-label">Quality <span class="elm-hint" id="elm-quality-hint">Checking video qualities…</span></div><div class="elm-quality-grid" id="elm-quality"></div></div>' +
-      '<div class="elm-advanced"><button type="button" class="elm-advanced-toggle">Advanced Options <span>＋</span></button><div class="elm-switches" hidden>' +
+      '<div class="elm-advanced"><button type="button" class="elm-advanced-toggle" aria-expanded="false"><span class="elm-advanced-toggle-copy"><b>Advanced Options</b><small>Subtitles, thumbnail, chapters and playlist settings</small></span><span class="elm-advanced-indicator" aria-hidden="true">＋</span></button><div class="elm-switches" hidden>' +
       '<div class="elm-switch-row"><span><b>Subtitles</b><small>Include available captions</small></span><button type="button" class="elm-switch" data-option="subtitles" role="switch" aria-checked="false"><i></i></button></div>' +
       '<div class="elm-switch-row"><span><b>Embed thumbnail</b><small>Add the video thumbnail to the file</small></span><button type="button" class="elm-switch is-on" data-option="thumbnail" role="switch" aria-checked="true"><i></i></button></div>' +
       '<div class="elm-switch-row"><span><b>Include chapters</b><small>Keep YouTube chapter markers</small></span><button type="button" class="elm-switch" data-option="chapters" role="switch" aria-checked="false"><i></i></button></div>' +
@@ -329,8 +335,7 @@
     panel.querySelector(".elm-close").addEventListener("click",()=>panel.remove());
     panel.querySelector(".elm-advanced-toggle").addEventListener("click",()=>{
       switches.hidden = !switches.hidden;
-      panel.querySelector(".elm-advanced-toggle").innerHTML = switches.hidden
-        ? 'Advanced Options <span>＋</span>' : 'Advanced Options <span>−</span>';
+      panel.querySelector(".elm-advanced-toggle").setAttribute("aria-expanded", String(!switches.hidden));
     });
     panel.querySelector(".elm-classic").addEventListener("click",()=>{
       const url = selectedTarget === "playlist" ? playlistUrl : videoUrl;
