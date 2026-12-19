@@ -126,13 +126,8 @@
                             <Ellipse Width="132" Height="132" Stroke="#159EFF"
                                      StrokeThickness="2" Opacity="0.75"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Border Width="104" Height="100" CornerRadius="22"
-                                    Background="#0D3975" BorderBrush="#258CEB"
-                                    BorderThickness="1.5" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets"
-                                           FontSize="66" Foreground="#45B9FF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Width="104" Height="100" CornerRadius="22" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{StaticResource AppIcon}" Stretch="Uniform"/>
                             </Border>
                             <Border Width="42" Height="42" CornerRadius="21"
                                     Background="#0A91FF" BorderBrush="#8AD8FF"
