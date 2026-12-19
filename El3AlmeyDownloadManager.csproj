@@ -17,6 +17,6 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="BrowserIntegration\\**\\*.cs" />
+    <Compile Remove="BrowserIntegration\**\*.cs" />
   </ItemGroup>
 </Project>
