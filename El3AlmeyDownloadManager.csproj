@@ -11,6 +11,9 @@
     <Version>1.1.9</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="BrowserIntegration\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
     <PackageReference Include="YoutubeExplode" Version="6.6.2" />
     <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
