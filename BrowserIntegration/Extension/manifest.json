@@ -7,7 +7,8 @@
     "default_title": "El3Almey Download Manager"
   },
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
@@ -26,6 +27,17 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/icon128.svg"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtu.be/*"
+      ]
     }
   ]
 }
