@@ -1,8 +1,8 @@
 # Chrome, Microsoft Edge, and Firefox Integration
 
-This integration adds **Download Video** and **Download Playlist** actions to supported YouTube pages in Chrome, Microsoft Edge, and Firefox. The selected URL is sent to El3Almey Download Manager.
+This integration adds a **Quick Download** panel to supported YouTube pages in Chrome, Microsoft Edge, and Firefox. It can start a video or playlist download with a selected media type, format, and quality. The classic Add Video flow remains available from the panel.
 
-The browser action opens **Add Video** and resolves the link. It never starts a download automatically.
+Quick Download sends the selected settings to the desktop application, resolves the YouTube link, and adds the resulting task directly to **Downloads**. Advanced Options include subtitles, thumbnail embedding, chapters, playlist numbering, and playlist subfolders.
 
 ## 1. Build the native messaging host
 
@@ -52,4 +52,6 @@ The script registers native messaging manifests for Chrome, Edge, and Firefox un
 - The WPF application validates the request again before using it.
 - If the application is already running, the request is forwarded to that instance and its window is activated.
 - If the application is closed, normal startup tool verification runs first.
-- The request opens **Add Video** and starts the normal link-resolution flow. The user still chooses settings and presses **Download**.
+- Quick Download validates the selected media type, format, quality, and YouTube URL before queuing the task.
+- Video quality uses the best available resolution at or below the requested quality. Playlist videos use the same target quality with per-video fallback.
+- The classic Add Video action remains available and keeps the existing manual workflow.
