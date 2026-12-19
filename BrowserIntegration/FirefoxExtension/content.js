@@ -18,7 +18,7 @@
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
-      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-48%) scale(.97);opacity:0;transition:opacity .19s cubic-bezier(.2,.75,.25,1),transform .19s cubic-bezier(.2,.75,.25,1);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
+      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:24px;left:auto;top:50%;transform:translate(0,-48%) scale(.97);opacity:0;transition:opacity .19s cubic-bezier(.2,.75,.25,1),transform .19s cubic-bezier(.2,.75,.25,1);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
       #${ROOT_ID}-panel > .elm-head { grid-area:head; }
       #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
       #${ROOT_ID}-panel > .elm-target-section { grid-area:target; }
@@ -33,8 +33,8 @@
       #${ROOT_ID}-panel .elm-quality-card { min-height:55px; }
       #${ROOT_ID}-panel .elm-start { margin-top:14px; }
       @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";row-gap:10px;}#${ROOT_ID}-panel .elm-switches{grid-template-columns:minmax(0,1fr);}}
-      #${ROOT_ID}-panel.elm-panel-visible { opacity:1;transform:translate(50%,-50%) scale(1); }
-      #${ROOT_ID}-panel.elm-panel-closing { opacity:0;transform:translate(50%,-48%) scale(.97);pointer-events:none; }
+      #${ROOT_ID}-panel.elm-rtl { left:24px;right:auto; }\n      #${ROOT_ID}-panel.elm-panel-visible { opacity:1;transform:translate(0,-50%) scale(1); }
+      #${ROOT_ID}-panel.elm-panel-closing { opacity:0;transform:translate(0,-48%) scale(.97);pointer-events:none; }
       #${ROOT_ID}-panel[hidden] { display:none!important; }
       #${ROOT_ID}-panel .elm-preview { display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:9px;border:1px solid #294665;border-radius:11px;background:#0d2038;min-width:0; }
       #${ROOT_ID}-panel .elm-preview img { width:92px;height:58px;flex:0 0 92px;object-fit:cover;border-radius:7px;background:#172c45; }
@@ -43,7 +43,7 @@
       #${ROOT_ID}-panel .elm-preview-copy small { display:block;margin-top:5px;color:#8ea9c8;font-size:10px; }
       #${ROOT_ID}-panel .elm-status { display:flex;align-items:center;gap:8px;margin-top:10px;color:#9db9d8;font-size:11px; }
       #${ROOT_ID}-panel .elm-status-dot { width:7px;height:7px;border-radius:50%;background:#36c98f;box-shadow:0 0 8px rgba(54,201,143,.55); }
-      #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }
+      #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }\n      #${ROOT_ID}-panel .elm-head-title { display:flex;align-items:center;gap:9px;min-width:0; }\n      #${ROOT_ID}-panel .elm-head-icon { width:25px;height:25px;object-fit:contain;flex:0 0 25px; }
       #${ROOT_ID}-panel .elm-close { border:0;background:transparent;color:#aebfd4;font-size:22px;cursor:pointer; }
       #${ROOT_ID}-panel .elm-close:hover { color:#fff;background:#d9363e;border-radius:7px;box-shadow:0 2px 9px rgba(217,54,62,.28); }
       #${ROOT_ID}-panel .elm-close:focus-visible { outline:2px solid #ff777d;outline-offset:2px; }
@@ -94,7 +94,7 @@
       #${ROOT_ID}-panel .elm-start:disabled { opacity:.65;cursor:wait; }
       #${ROOT_ID}-panel .elm-classic { width:100%;height:36px;margin-top:8px;border:1px solid #345273;border-radius:9px;background:#102b4b;color:#c9def3;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-notice { position:fixed;z-index:2147483647;right:24px;bottom:88px;max-width:340px;padding:13px 17px;border:1px solid rgba(104,166,230,.38);border-radius:13px;background:rgba(5,22,46,.97);color:#f4f8ff;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.35); }
-      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}#${ROOT_ID}.elm-rtl{left:12px;right:auto}}
+      @media(max-width:520px){#${ROOT_ID}{right:12px;bottom:12px}#${ROOT_ID}.elm-rtl{left:12px;right:auto}#${ROOT_ID}-panel{right:12px;width:calc(100vw - 24px)}#${ROOT_ID}-panel.elm-rtl{left:12px;right:auto}}
       @media(prefers-reduced-motion:reduce){#${ROOT_ID} .elm-action{transition:none}#${ROOT_ID}-panel{transition:none!important}}
     `;
     document.documentElement.appendChild(style);
@@ -165,9 +165,10 @@
     if (existingPanel) { dismissPanel(existingPanel); return; }
     const panel = document.createElement("section");
     panel.id = ROOT_ID + "-panel";
+    panel.classList.toggle("elm-rtl", isRightToLeftInterface());
     panel.setAttribute("aria-label","Quick Download settings");
     panel.innerHTML =
-      '<div class="elm-head"><span>Quick Download</span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
+      '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + chrome.runtime.getURL("icons/icon128.svg") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
       '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
       '<div class="elm-section elm-target-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
       (videoUrl ? '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▶</span><span><b>Current video</b><small>Download this video</small></span></button>' : '') +
