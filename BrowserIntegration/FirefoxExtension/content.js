@@ -21,6 +21,7 @@
         -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
         font-family: Inter, "Segoe UI", Arial, sans-serif;
       }
+      #${ROOT_ID}[hidden] { display: none !important; }
       #${ROOT_ID} .elm-action {
         display: inline-flex; align-items: center; justify-content: center; gap: 9px;
         min-height: 43px; padding: 0 16px; border: 1px solid transparent;
@@ -112,6 +113,19 @@
     notice._hideTimer = setTimeout(() => notice.remove(), 3500);
   }
 
+  function isFullscreen() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.querySelector(".html5-video-player.ytp-fullscreen")
+    );
+  }
+
+  function updateFullscreenVisibility() {
+    const root = document.getElementById(ROOT_ID);
+    if (root) root.hidden = isFullscreen();
+  }
+
   function render() {
     installStyles();
     const videoUrl = getVideoUrl();
@@ -130,6 +144,7 @@
       document.documentElement.appendChild(root);
     }
     root.replaceChildren();
+    root.hidden = isFullscreen();
 
     const makeButton = (label, action, url, kind) => {
       const button = document.createElement("button");
@@ -149,9 +164,13 @@
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       render();
+      return;
     }
+    updateFullscreenVisibility();
   });
-  observer.observe(document, { childList: true, subtree: true });
+  observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("fullscreenchange", updateFullscreenVisibility);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenVisibility);
   window.addEventListener("popstate", render);
   render();
   setInterval(() => {
