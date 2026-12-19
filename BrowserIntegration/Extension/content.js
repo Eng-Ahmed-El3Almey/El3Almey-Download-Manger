@@ -18,6 +18,13 @@
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
       #${ROOT_ID}-panel { position:fixed; z-index:2147483647; right:24px; bottom:82px; width:min(350px,calc(100vw - 28px)); box-sizing:border-box; padding:19px; border:1px solid rgba(120,170,225,.3); border-radius:18px; background:rgba(6,21,43,.97); color:#edf5ff; box-shadow:0 18px 55px rgba(0,0,0,.48); font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif; }
       #${ROOT_ID}-panel[hidden] { display:none!important; }
+      #${ROOT_ID}-panel .elm-preview { display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:9px;border:1px solid #294665;border-radius:11px;background:#0d2038;min-width:0; }
+      #${ROOT_ID}-panel .elm-preview img { width:92px;height:58px;flex:0 0 92px;object-fit:cover;border-radius:7px;background:#172c45; }
+      #${ROOT_ID}-panel .elm-preview-copy { min-width:0; }
+      #${ROOT_ID}-panel .elm-preview-copy b { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#edf5ff;font-size:12px;line-height:1.35; }
+      #${ROOT_ID}-panel .elm-preview-copy small { display:block;margin-top:5px;color:#8ea9c8;font-size:10px; }
+      #${ROOT_ID}-panel .elm-status { display:flex;align-items:center;gap:8px;margin-top:10px;color:#9db9d8;font-size:11px; }
+      #${ROOT_ID}-panel .elm-status-dot { width:7px;height:7px;border-radius:50%;background:#36c98f;box-shadow:0 0 8px rgba(54,201,143,.55); }
       #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }
       #${ROOT_ID}-panel .elm-close { border:0;background:transparent;color:#aebfd4;font-size:22px;cursor:pointer; }
       #${ROOT_ID}-panel .elm-close:hover { color:#fff;background:#d9363e;border-radius:7px;box-shadow:0 2px 9px rgba(217,54,62,.28); }
@@ -112,6 +119,7 @@
     panel.setAttribute("aria-label","Quick Download settings");
     panel.innerHTML =
       '<div class="elm-head"><span>Quick Download</span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
+      '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
       '<div class="elm-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
       (videoUrl ? '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▶</span><span><b>Current video</b><small>Download this video</small></span></button>' : '') +
       (playlistUrl ? '<button type="button" class="elm-choice" data-value="playlist"><span class="elm-choice-icon">▤</span><span><b>Entire playlist</b><small>Download the playlist</small></span></button>' : '') +
@@ -129,8 +137,22 @@
       '<div class="elm-switch-row elm-playlist-option"><span><b>Number playlist items</b><small>Prefix files with their playlist order</small></span><button type="button" class="elm-switch" data-option="number" role="switch" aria-checked="false" disabled><i></i></button></div>' +
       '<div class="elm-switch-row elm-playlist-option"><span><b>Create playlist folder</b><small>Save playlist videos in one folder</small></span><button type="button" class="elm-switch" data-option="subfolder" role="switch" aria-checked="false" disabled><i></i></button></div>' +
       '</div></div><button type="button" class="elm-start">Start Download</button>' +
+      '<div class="elm-status"><span class="elm-status-dot"></span><span>Ready to send to Download Manager</span></div>' +
       '<button type="button" class="elm-classic">Open Classic Add Video</button>';
     document.documentElement.appendChild(panel);
+
+    const previewImage = panel.querySelector(".elm-preview-image");
+    const previewTitle = panel.querySelector(".elm-preview-title");
+    const previewMeta = panel.querySelector(".elm-preview-meta");
+    const readMeta = (selector) => document.querySelector(selector)?.content?.trim() || "";
+    const videoTitle = readMeta('meta[property="og:title"]') || document.title.replace(/\\s*-\\s*YouTube$/, "");
+    const thumbnailUrl = readMeta('meta[property="og:image"]');
+    const channelName = readMeta('meta[itemprop="channelId"]') || document.querySelector("#owner #channel-name a, ytd-video-owner-renderer #channel-name a")?.textContent?.trim() || "YouTube video";
+    const duration = readMeta('meta[itemprop="duration"]');
+    previewTitle.textContent = videoTitle || "YouTube video";
+    previewMeta.textContent = [channelName, duration].filter(Boolean).join(" · ") || "Video preview";
+    if (thumbnailUrl) previewImage.src = thumbnailUrl;
+    else previewImage.hidden = true;
 
     const target = panel.querySelector("#elm-target");
     const type = panel.querySelector("#elm-type");
@@ -142,6 +164,38 @@
     let selectedType = "video";
     let selectedFormat = "MP4";
     let selectedQuality = 1080;
+
+    const persistSettings = () => {
+      try {
+        chrome.storage.local.set({ elmQuickDownloadSettings: {
+          selectedTarget, selectedType, selectedFormat, selectedQuality, optionState
+        }});
+      } catch (_) { }
+    };
+    const restoreSettings = () => {
+      try {
+        chrome.storage.local.get("elmQuickDownloadSettings", result => {
+          const saved = result?.elmQuickDownloadSettings;
+          if (!saved || !panel.isConnected) return;
+          if (saved.selectedTarget === "playlist" && playlistUrl) selectedTarget = "playlist";
+          if (["video", "audio"].includes(saved.selectedType)) selectedType = saved.selectedType;
+          const validFormats = selectedType === "audio" ? ["MP3", "M4A"] : ["MP4", "MKV"];
+          if (validFormats.includes(saved.selectedFormat)) selectedFormat = saved.selectedFormat;
+          if (Number.isInteger(saved.selectedQuality)) selectedQuality = saved.selectedQuality;
+          if (saved.optionState && typeof saved.optionState === "object") {
+            Object.keys(optionState).forEach(key => {
+              if (typeof saved.optionState[key] === "boolean") optionState[key] = saved.optionState[key];
+            });
+          }
+          selectCard(target, selectedTarget);
+          selectCard(type, selectedType);
+          renderFormats();
+          renderQualities();
+          panel.querySelectorAll(".elm-switch").forEach(button => updateOptionSwitch(button, Boolean(optionState[button.dataset.option])));
+          updateOptionAvailability();
+        });
+      } catch (_) { }
+    };
 
     const selectCard = (container, value) => {
       container.querySelectorAll("button").forEach(button => button.classList.toggle("is-selected", button.dataset.value === value));
@@ -204,6 +258,7 @@
         button.addEventListener("click", () => {
           if (button.disabled) return;
           selectedQuality = Number(button.dataset.value);
+          persistSettings();
           quality.querySelectorAll("button").forEach(item => item.classList.toggle("is-selected", item === button));
         });
       });
@@ -219,6 +274,7 @@
       format.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
         selectedFormat = button.dataset.value;
         selectCard(format, selectedFormat);
+        persistSettings();
       }));
     };
 
@@ -226,6 +282,7 @@
       selectedTarget = button.dataset.value;
       selectCard(target, selectedTarget);
       updateOptionAvailability();
+      persistSettings();
     }));
     type.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
       selectedType = button.dataset.value;
@@ -234,12 +291,14 @@
       selectedQuality = selectedType === "audio" ? 320 : 1080;
       renderQualities();
       updateOptionAvailability();
+      persistSettings();
     }));
     panel.querySelectorAll(".elm-switch").forEach(button => button.addEventListener("click", () => {
       if (button.disabled) return;
       const key = button.dataset.option;
       optionState[key] = !optionState[key];
       updateOptionSwitch(button, optionState[key]);
+      persistSettings();
     }));
     panel.querySelector(".elm-close").addEventListener("click",()=>panel.remove());
     panel.querySelector(".elm-advanced-toggle").addEventListener("click",()=>{
@@ -275,6 +334,7 @@
     renderFormats();
     renderQualities();
     updateOptionAvailability();
+    restoreSettings();
     const qualityTimer = setInterval(() => {
       if (!panel.isConnected) { clearInterval(qualityTimer); return; }
       if (selectedType === "video") {
@@ -318,6 +378,24 @@
       return;
     }
     createPanel(videoUrl, playlistUrl);
+  });
+
+  document.addEventListener("keydown", event => {
+    const panel = document.getElementById(ROOT_ID + "-panel");
+    if (!panel || !panel.isConnected) return;
+    if (event.key === "Escape") {
+      panel.remove();
+      event.preventDefault();
+      return;
+    }
+    if (event.key === "Enter" && !event.repeat &&
+        !["BUTTON", "INPUT", "TEXTAREA", "SELECT"].includes(event.target?.tagName)) {
+      const start = panel.querySelector(".elm-start");
+      if (start && !start.disabled) {
+        start.click();
+        event.preventDefault();
+      }
+    }
   });
 
   const observer=new MutationObserver(()=>{
