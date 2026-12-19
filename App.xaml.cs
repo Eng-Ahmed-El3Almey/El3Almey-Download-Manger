@@ -174,6 +174,9 @@ public partial class App : Application
         var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
         if (mode == "playlist")
         {
+            if (!uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase) &&
+                !uri.AbsolutePath.Equals("/playlist", StringComparison.OrdinalIgnoreCase))
+                return false;
             string list = query["list"] ?? "";
             if (list.Length < 5 || list.Length > 128 ||
                 list.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-' && c != '_'))
