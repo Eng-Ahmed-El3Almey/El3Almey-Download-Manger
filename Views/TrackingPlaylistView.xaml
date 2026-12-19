@@ -91,7 +91,7 @@
      </Grid>
      <ListBox Grid.Row="1" ItemsSource="{Binding VisiblePlaylists}" SelectedItem="{Binding SelectedPlaylist, Mode=TwoWay}"
               Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-              ScrollViewer.VerticalScrollBarVisibility="Auto">
+              ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" ScrollViewer.IsDeferredScrollingEnabled="False">
       <ListBox.ItemContainerStyle>
        <Style TargetType="ListBoxItem">
         <Setter Property="Padding" Value="0"/>
