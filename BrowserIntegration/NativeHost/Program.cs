@@ -77,12 +77,12 @@ internal static class Program
             host != "m.youtube.com" && host != "youtu.be" && host != "www.youtu.be")
             return false;
 
-        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        
         string id = "";
         if (host.EndsWith("youtu.be", StringComparison.Ordinal))
             id = uri.AbsolutePath.Trim('/');
         else if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase))
-            id = query["v"] ?? "";
+            id = GetQueryValue(uri, "v");
         else if (uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase) ||
                  uri.AbsolutePath.StartsWith("/live/", StringComparison.OrdinalIgnoreCase))
             id = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
@@ -99,11 +99,29 @@ internal static class Program
             !uri.AbsolutePath.Equals("/playlist", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        string list = query["list"] ?? "";
+        string list = GetQueryValue(uri, "list");
         if (list.Length < 5 || list.Length > 128 || list.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
             return false;
         normalized = "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
         return true;
+    }
+
+    private static string GetQueryValue(Uri uri, string key)
+    {
+        foreach (string part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] pair = part.Split('=', 2);
+            try
+            {
+                string name = Uri.UnescapeDataString(pair[0].Replace('+', ' '));
+                if (!name.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                return pair.Length > 1
+                    ? Uri.UnescapeDataString(pair[1].Replace('+', ' '))
+                    : "";
+            }
+            catch { return ""; }
+        }
+        return "";
     }
 
     private static async Task WriteResponseAsync(bool ok, string message)
