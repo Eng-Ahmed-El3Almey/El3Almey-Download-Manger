@@ -20,6 +20,6 @@
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="BrowserIntegration\\**\\*.cs" />
+    <Compile Remove="BrowserIntegration\**\*.cs" />
   </ItemGroup>
 </Project>
