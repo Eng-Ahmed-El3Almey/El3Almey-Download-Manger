@@ -51,13 +51,24 @@ internal static class Program
                 bool createPlaylistSubfolder = root.TryGetProperty("createPlaylistSubfolder", out var subfolderValue) && subfolderValue.ValueKind == JsonValueKind.True;
                 Log($"Received request. Action: {action}; Quick: {quick}; URL: {rawUrl}");
 
-                if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl) ||
-                    (quick && (
-                     (mediaType is not ("video" or "audio")) ||
-                     (mediaType == "video" && (format is not ("MP4" or "MKV") ||
-                         quality is not (144 or 240 or 360 or 480 or 720 or 1080 or 1440 or 2160 or 4320))) ||
-                     (mediaType == "audio" && (format is not ("MP3" or "M4A") ||
-                         quality is not (128 or 192 or 256 or 320)))))
+                bool invalidQuickRequest = quick &&
+                    (
+                        mediaType is not ("video" or "audio") ||
+                        (mediaType == "video" &&
+                            (
+                                format is not ("MP4" or "MKV") ||
+                                quality is not (144 or 240 or 360 or 480 or 720 or 1080 or 1440 or 2160 or 4320)
+                            )
+                        ) ||
+                        (mediaType == "audio" &&
+                            (
+                                format is not ("MP3" or "M4A") ||
+                                quality is not (128 or 192 or 256 or 320)
+                            )
+                        )
+                    );
+
+                if (!TryNormalizeYouTubeUrl(rawUrl, action, out string normalizedUrl) || invalidQuickRequest)
                 {
                     Log("Request rejected because the action or YouTube URL is invalid.");
                     await WriteResponseAsync(false, "Only supported YouTube video and playlist links are accepted.");
