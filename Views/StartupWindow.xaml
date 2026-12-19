@@ -93,9 +93,7 @@
             <!-- Header -->
             <Grid Grid.Row="0" Margin="24,0,18,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="30" Height="30" CornerRadius="9" ClipToBounds="True">
-                        <Image Source="{StaticResource AppIcon}" Stretch="Uniform"/>
-                    </Border>
+                    <Border Width="30" Height="30" CornerRadius="15" ClipToBounds="True"><Image Source="{StaticResource AppIcon}" Stretch="Fill"/></Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="El3Almey Download Manager" FontSize="14"
                                    FontWeight="SemiBold" Foreground="#F4F8FF"/>
@@ -128,9 +126,7 @@
                             <Ellipse Width="132" Height="132" Stroke="#159EFF"
                                      StrokeThickness="2" Opacity="0.75"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Border Width="104" Height="100" CornerRadius="22" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Image Source="{StaticResource AppIcon}" Stretch="Uniform"/>
-                            </Border>
+                            <Border Width="104" Height="104" CornerRadius="52" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center"><Image Source="{StaticResource AppIcon}" Stretch="Fill"/></Border>
                             <Border Width="42" Height="42" CornerRadius="21"
                                     Background="#0A91FF" BorderBrush="#8AD8FF"
                                     BorderThickness="2" HorizontalAlignment="Right"
