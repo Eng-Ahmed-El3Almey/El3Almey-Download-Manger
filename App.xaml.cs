@@ -94,7 +94,7 @@ public partial class App : Application
                 {
                     await Dispatcher.InvokeAsync(() =>
                     {
-                        if (MainWindow is MainWindow main && main.IsLoaded)
+                        if (MainWindow is MainWindow main)
                         {
                             main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
                         }
