@@ -68,7 +68,7 @@ public partial class App : Application
 
         if (request == null) return;
         if (this.MainWindow is global::El3Almey.Wpf.MainWindow main)
-            main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
+            DispatchBrowserRequest(main, request);
         else
             SetPendingBrowserRequest(request);
     }
@@ -95,13 +95,9 @@ public partial class App : Application
                     await Dispatcher.InvokeAsync(() =>
                     {
                         if (this.MainWindow is global::El3Almey.Wpf.MainWindow main)
-                        {
-                            main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
-                        }
+                            DispatchBrowserRequest(main, request);
                         else
-                        {
                             SetPendingBrowserRequest(request);
-                        }
                     });
                 }
             }
@@ -136,6 +132,15 @@ public partial class App : Application
         string mode = "video";
         for (int i = 0; i < args.Length; i++)
         {
+            if (args[i] == "--browser-request" && i + 1 < args.Length)
+            {
+                try
+                {
+                    string json = Encoding.UTF8.GetString(Convert.FromBase64String(args[++i]));
+                    return TryParseRequest(json, out var quickRequest) ? quickRequest : null;
+                }
+                catch { return null; }
+            }
             if (args[i] == "--browser-url" && i + 1 < args.Length) url = args[++i];
             else if (args[i] == "--browser-mode" && i + 1 < args.Length) mode = args[++i];
         }
@@ -148,14 +153,35 @@ public partial class App : Application
         request = new BrowserRequest("", "");
         try
         {
-            using var document = JsonDocument.Parse(json ?? "");
-            var root = document.RootElement;
-            if (!root.TryGetProperty("Url", out var urlValue) ||
-                !root.TryGetProperty("Mode", out var modeValue))
+            var parsed = JsonSerializer.Deserialize<BrowserRequest>(json ?? "",
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (parsed == null || !TryNormalizeRequest(parsed.Url, parsed.Mode, out var normalized))
                 return false;
-            return TryNormalizeRequest(urlValue.GetString(), modeValue.GetString(), out request);
+            request = parsed with { Url = normalized.Url };
+            return !request.Quick ||
+                ((request.MediaType == "video" &&
+                  (request.Format is "MP4" or "MKV") &&
+                  request.Quality is 144 or 240 or 360 or 480 or 720 or 1080 or 1440 or 2160 or 4320) ||
+                 (request.MediaType == "audio" &&
+                  (request.Format is "MP3" or "M4A") &&
+                  request.Quality is 128 or 192 or 256 or 320));
         }
         catch { return false; }
+    }
+
+    private static void DispatchBrowserRequest(global::El3Almey.Wpf.MainWindow main, BrowserRequest request)
+    {
+        if (!request.Quick)
+        {
+            main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
+            return;
+        }
+
+        main.HandleQuickDownloadRequest(
+            request.Url, request.Mode == "playlist", request.MediaType, request.Format,
+            request.Quality, request.OutputFolder, request.IncludeSubtitles,
+            request.IncludeThumbnail, request.IncludeChapters,
+            request.NumberPlaylistItems, request.CreatePlaylistSubfolder);
     }
 
     private static bool TryNormalizeRequest(string? value, string? mode, out BrowserRequest request)
@@ -218,7 +244,19 @@ public partial class App : Application
         return "";
     }
 
-    private sealed record BrowserRequest(string Url, string Mode);
+    private sealed record BrowserRequest(
+        string Url,
+        string Mode,
+        bool Quick = false,
+        string MediaType = "video",
+        string Format = "MP4",
+        int Quality = 1080,
+        string? OutputFolder = null,
+        bool IncludeSubtitles = false,
+        bool IncludeThumbnail = false,
+        bool IncludeChapters = false,
+        bool NumberPlaylistItems = false,
+        bool CreatePlaylistSubfolder = false);
 
     private static string CrashLogPath => Path.Combine(SettingsStore.DataDir, "crash.log");
 
