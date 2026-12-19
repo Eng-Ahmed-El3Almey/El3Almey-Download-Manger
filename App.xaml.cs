@@ -80,7 +80,7 @@ public partial class App : Application
 
     private async Task ListenForBrowserRequestsAsync()
     {
-        while (!HasShutdownStarted)
+        while (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
         {
             try
             {
