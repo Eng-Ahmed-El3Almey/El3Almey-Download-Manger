@@ -16,7 +16,21 @@
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
-      #${ROOT_ID}-panel { position:fixed; z-index:2147483647; right:24px; bottom:82px; width:min(350px,calc(100vw - 28px)); box-sizing:border-box; padding:19px; border:1px solid rgba(120,170,225,.3); border-radius:18px; background:rgba(6,21,43,.97); color:#edf5ff; box-shadow:0 18px 55px rgba(0,0,0,.48); font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif; }
+      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-50%);width:min(760px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced quality" "start start" "status status" "classic classic";column-gap:22px;row-gap:2px; }
+      #${ROOT_ID}-panel > .elm-head { grid-area:head; }
+      #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
+      #${ROOT_ID}-panel > .elm-section:nth-of-type(1) { grid-area:target; }
+      #${ROOT_ID}-panel > .elm-section:nth-of-type(2) { grid-area:type; }
+      #${ROOT_ID}-panel > .elm-section:nth-of-type(3) { grid-area:format; }
+      #${ROOT_ID}-panel > .elm-section:nth-of-type(4) { grid-area:quality; }
+      #${ROOT_ID}-panel > .elm-advanced { grid-area:advanced;align-self:start; }
+      #${ROOT_ID}-panel > .elm-start { grid-area:start; }
+      #${ROOT_ID}-panel > .elm-status { grid-area:status; }
+      #${ROOT_ID}-panel > .elm-classic { grid-area:classic; }
+      #${ROOT_ID}-panel .elm-quality-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      #${ROOT_ID}-panel .elm-quality-card { min-height:55px; }
+      #${ROOT_ID}-panel .elm-start { margin-top:14px; }
+      @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";}#${ROOT_ID}-panel > .elm-section,#${ROOT_ID}-panel > .elm-advanced{margin-top:12px;}}
       #${ROOT_ID}-panel[hidden] { display:none!important; }
       #${ROOT_ID}-panel .elm-preview { display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:9px;border:1px solid #294665;border-radius:11px;background:#0d2038;min-width:0; }
       #${ROOT_ID}-panel .elm-preview img { width:92px;height:58px;flex:0 0 92px;object-fit:cover;border-radius:7px;background:#172c45; }
@@ -119,7 +133,8 @@
   }
 
   function createPanel(videoUrl, playlistUrl) {
-    document.getElementById(ROOT_ID + "-panel")?.remove();
+    const existingPanel = document.getElementById(ROOT_ID + "-panel");
+    if (existingPanel) { existingPanel.remove(); return; }
     const panel = document.createElement("section");
     panel.id = ROOT_ID + "-panel";
     panel.setAttribute("aria-label","Quick Download settings");
@@ -380,7 +395,7 @@
     root.replaceChildren();root.hidden=isFullscreen();
     const button=document.createElement("button");
     button.type="button";button.className="elm-action";button.innerHTML=icons.video+"<span>Quick Download</span>";
-    button.addEventListener("click",()=>createPanel(videoUrl,playlistUrl));
+    button.addEventListener("click",()=>{const open=document.getElementById(ROOT_ID+"-panel");if(open)open.remove();else createPanel(videoUrl,playlistUrl);});
     root.appendChild(button);
   }
 
@@ -412,6 +427,14 @@
       }
     }
   });
+
+  document.addEventListener("pointerdown", event => {
+    const panel = document.getElementById(ROOT_ID + "-panel");
+    if (!panel) return;
+    const launcher = document.getElementById(ROOT_ID);
+    if (panel.contains(event.target) || launcher?.contains(event.target)) return;
+    panel.remove();
+  }, true);
 
   const observer=new MutationObserver(()=>{
     if(location.href!==lastUrl){lastUrl=location.href;render();return;}
