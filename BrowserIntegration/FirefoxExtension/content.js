@@ -19,10 +19,10 @@
       #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-50%);width:min(760px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced quality" "start start" "status status" "classic classic";column-gap:22px;row-gap:2px; }
       #${ROOT_ID}-panel > .elm-head { grid-area:head; }
       #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
-      #${ROOT_ID}-panel > .elm-section:nth-of-type(1) { grid-area:target; }
-      #${ROOT_ID}-panel > .elm-section:nth-of-type(2) { grid-area:type; }
-      #${ROOT_ID}-panel > .elm-section:nth-of-type(3) { grid-area:format; }
-      #${ROOT_ID}-panel > .elm-section:nth-of-type(4) { grid-area:quality; }
+      #${ROOT_ID}-panel > .elm-target-section { grid-area:target; }
+      #${ROOT_ID}-panel > .elm-type-section { grid-area:type; }
+      #${ROOT_ID}-panel > .elm-format-section { grid-area:format; }
+      #${ROOT_ID}-panel > .elm-quality-section { grid-area:quality; }
       #${ROOT_ID}-panel > .elm-advanced { grid-area:advanced;align-self:start; }
       #${ROOT_ID}-panel > .elm-start { grid-area:start; }
       #${ROOT_ID}-panel > .elm-status { grid-area:status; }
@@ -141,16 +141,16 @@
     panel.innerHTML =
       '<div class="elm-head"><span>Quick Download</span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
       '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
-      '<div class="elm-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
+      '<div class="elm-section elm-target-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
       (videoUrl ? '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▶</span><span><b>Current video</b><small>Download this video</small></span></button>' : '') +
       (playlistUrl ? '<button type="button" class="elm-choice" data-value="playlist"><span class="elm-choice-icon">▤</span><span><b>Entire playlist</b><small>Download the playlist</small></span></button>' : '') +
       '</div></div>' +
-      '<div class="elm-section"><div class="elm-label">Media type</div><div class="elm-choice-grid elm-two" id="elm-type">' +
+      '<div class="elm-section elm-type-section"><div class="elm-label">Media type</div><div class="elm-choice-grid elm-two" id="elm-type">' +
       '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▣</span><span><b>Video</b><small>MP4 / MKV</small></span></button>' +
       '<button type="button" class="elm-choice" data-value="audio"><span class="elm-choice-icon">♫</span><span><b>Audio</b><small>MP3 / M4A</small></span></button>' +
       '</div></div>' +
-      '<div class="elm-section"><div class="elm-label">Format</div><div class="elm-chips" id="elm-format"></div></div>' +
-      '<div class="elm-section"><div class="elm-label">Quality <span class="elm-hint" id="elm-quality-hint">Checking video qualities…</span></div><div class="elm-quality-grid" id="elm-quality"></div></div>' +
+      '<div class="elm-section elm-format-section"><div class="elm-label">Format</div><div class="elm-chips" id="elm-format"></div></div>' +
+      '<div class="elm-section elm-quality-section"><div class="elm-label">Quality <span class="elm-hint" id="elm-quality-hint">Checking video qualities…</span></div><div class="elm-quality-grid" id="elm-quality"></div></div>' +
       '<div class="elm-advanced"><button type="button" class="elm-advanced-toggle">Advanced Options <span>＋</span></button><div class="elm-switches" hidden>' +
       '<div class="elm-switch-row"><span><b>Subtitles</b><small>Include available captions</small></span><button type="button" class="elm-switch" data-option="subtitles" role="switch" aria-checked="false"><i></i></button></div>' +
       '<div class="elm-switch-row"><span><b>Embed thumbnail</b><small>Add the video thumbnail to the file</small></span><button type="button" class="elm-switch is-on" data-option="thumbnail" role="switch" aria-checked="true"><i></i></button></div>' +
