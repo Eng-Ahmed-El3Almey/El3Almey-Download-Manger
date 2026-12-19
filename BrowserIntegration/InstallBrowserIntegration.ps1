@@ -3,7 +3,7 @@ param(
     [ValidatePattern('^[a-p]{32}$')]
     [string]$ChromeExtensionId,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $false)]
     [ValidatePattern('^[a-p]{32}$')]
     [string]$EdgeExtensionId,
 
@@ -47,7 +47,10 @@ function Register-NativeHost {
 }
 
 Register-NativeHost -Browser "chrome" -ExtensionId $ChromeExtensionId -RegistryPath "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName"
-Register-NativeHost -Browser "edge" -ExtensionId $EdgeExtensionId -RegistryPath "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
 
-Write-Host "Browser integration installed for Chrome and Microsoft Edge."
+if (-not [string]::IsNullOrWhiteSpace($EdgeExtensionId)) {
+    Register-NativeHost -Browser "edge" -ExtensionId $EdgeExtensionId -RegistryPath "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
+}
+
+Write-Host "Browser integration registration completed."
 Write-Host "Native host folder: $hostDirectory"
