@@ -67,7 +67,7 @@ public partial class App : Application
         }
 
         if (request == null) return;
-        if (MainWindow is MainWindow main && main.IsLoaded)
+        if (MainWindow is MainWindow main)
             main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
         else
             SetPendingBrowserRequest(request);
@@ -80,7 +80,7 @@ public partial class App : Application
 
     private async Task ListenForBrowserRequestsAsync()
     {
-        while (!_ownsMutex || !HasShutdownStarted)
+        while (!HasShutdownStarted)
         {
             try
             {
