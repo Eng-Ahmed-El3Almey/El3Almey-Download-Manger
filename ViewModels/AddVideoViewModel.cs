@@ -794,8 +794,8 @@ public partial class AddVideoViewModel : ObservableObject
             else
             {
                 var decision = DuplicateFilePrompt?.Invoke(items[0].Title);
-                if (decision is null) return;
-                if (decision == false) return;
+                if (decision is null) return false;
+                if (decision == false) return false;
                 items[0].FileBaseName = NextAvailableBaseName(items[0].OutputFolder, items[0].FileBaseName, items[0].Format);
             }
         }
