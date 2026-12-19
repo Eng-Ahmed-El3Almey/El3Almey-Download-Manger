@@ -67,7 +67,7 @@ public partial class App : Application
         }
 
         if (request == null) return;
-        if (MainWindow is MainWindow main)
+        if (this.MainWindow is global::El3Almey.Wpf.MainWindow main)
             main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
         else
             SetPendingBrowserRequest(request);
@@ -94,7 +94,7 @@ public partial class App : Application
                 {
                     await Dispatcher.InvokeAsync(() =>
                     {
-                        if (MainWindow is MainWindow main)
+                        if (this.MainWindow is global::El3Almey.Wpf.MainWindow main)
                         {
                             main.HandleBrowserRequest(request.Url, request.Mode == "playlist");
                         }
