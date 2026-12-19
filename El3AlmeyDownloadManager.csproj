@@ -7,10 +7,12 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>El3Almey.Wpf</RootNamespace>
     <AssemblyName>El3AlmeyDownloadManager</AssemblyName>
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
     <Product>El3Almey Download Manager</Product>
     <Version>1.1.9</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets\app-icon.ico" />
     <Compile Remove="BrowserIntegration\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
