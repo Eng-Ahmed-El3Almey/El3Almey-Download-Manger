@@ -20,6 +20,8 @@
       #${ROOT_ID}-panel[hidden] { display:none!important; }
       #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }
       #${ROOT_ID}-panel .elm-close { border:0;background:transparent;color:#aebfd4;font-size:22px;cursor:pointer; }
+      #${ROOT_ID}-panel .elm-close:hover { color:#fff;background:#d9363e;border-radius:7px;box-shadow:0 2px 9px rgba(217,54,62,.28); }
+      #${ROOT_ID}-panel .elm-close:focus-visible { outline:2px solid #ff777d;outline-offset:2px; }
       #${ROOT_ID}-panel label { display:block;margin:11px 0 6px;color:#b9cce2;font-size:12px;font-weight:600; }
             #${ROOT_ID}-panel .elm-section { margin-top:15px; }
             #${ROOT_ID}-panel .elm-label { display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:#b9cce2;font-size:12px;font-weight:700;letter-spacing:.2px; }
@@ -306,6 +308,17 @@
     button.addEventListener("click",()=>createPanel(videoUrl,playlistUrl));
     root.appendChild(button);
   }
+
+  chrome.runtime.onMessage.addListener(message => {
+    if (message?.type !== "ELM_OPEN_QUICK_DOWNLOAD") return;
+    const videoUrl = getVideoUrl();
+    const playlistUrl = getPlaylistUrl();
+    if (!videoUrl && !playlistUrl) {
+      showNotice("Open a YouTube video or playlist to use Quick Download.");
+      return;
+    }
+    createPanel(videoUrl, playlistUrl);
+  });
 
   const observer=new MutationObserver(()=>{
     if(location.href!==lastUrl){lastUrl=location.href;render();return;}
