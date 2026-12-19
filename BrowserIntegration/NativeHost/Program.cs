@@ -12,16 +12,17 @@ internal static class Program
         {
             while (true)
             {
+                Stream input = Console.OpenStandardInput();
                 byte[] header = new byte[4];
-                int first = await Console.OpenStandardInput().ReadAsync(header.AsMemory(0, 4));
+                int first = await input.ReadAsync(header.AsMemory(0, 1));
                 if (first == 0) return 0;
-                if (first != 4) return 2;
+                await input.ReadExactlyAsync(header.AsMemory(1, 3));
 
                 int length = BitConverter.ToInt32(header, 0);
                 if (length <= 0 || length > MaxMessageBytes) return 3;
 
                 byte[] payload = new byte[length];
-                await Console.OpenStandardInput().ReadExactlyAsync(payload);
+                await input.ReadExactlyAsync(payload);
                 using var document = JsonDocument.Parse(payload);
                 var root = document.RootElement;
 
@@ -88,7 +89,7 @@ internal static class Program
 
         if (action == "video")
         {
-            if (id.Length is < 6 or > 20 || id.Any(c => !char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && id.Any(c => c is not '-' and not '_'))
+            if (id.Length is < 6 or > 20 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-' && c != '_'))
                 return false;
             normalized = "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(id);
             return true;
