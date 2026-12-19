@@ -304,6 +304,16 @@ public partial class AddVideoViewModel : ObservableObject
         await ResolveAsync(Url.Trim(), false, _cts.Token);
     }
 
+    public async Task LoadExternalUrlAsync(string url, bool playlist)
+    {
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        Url = url;
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        await ResolveAsync(url, single: !playlist, _cts.Token);
+    }
+
     [RelayCommand]
     async Task OnlyThisVideo()
     {
