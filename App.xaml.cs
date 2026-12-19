@@ -171,13 +171,13 @@ public partial class App : Application
             host != "m.youtube.com" && host != "youtu.be")
             return false;
 
-        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        
         if (mode == "playlist")
         {
             if (!uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase) &&
                 !uri.AbsolutePath.Equals("/playlist", StringComparison.OrdinalIgnoreCase))
                 return false;
-            string list = query["list"] ?? "";
+            string list = GetQueryValue(uri, "list");
             if (list.Length < 5 || list.Length > 128 ||
                 list.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-' && c != '_'))
                 return false;
@@ -187,7 +187,7 @@ public partial class App : Application
 
         string videoId = "";
         if (host == "youtu.be") videoId = uri.AbsolutePath.Trim('/');
-        else if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase)) videoId = query["v"] ?? "";
+        else if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase)) videoId = GetQueryValue(uri, "v");
         else if (uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase) ||
                  uri.AbsolutePath.StartsWith("/live/", StringComparison.OrdinalIgnoreCase))
             videoId = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
@@ -198,6 +198,24 @@ public partial class App : Application
 
         request = new BrowserRequest("https://www.youtube.com/watch?v=" + Uri.EscapeDataString(videoId), mode);
         return true;
+    }
+
+    private static string GetQueryValue(Uri uri, string key)
+    {
+        foreach (string part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] pair = part.Split('=', 2);
+            try
+            {
+                string name = Uri.UnescapeDataString(pair[0].Replace('+', ' '));
+                if (!name.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                return pair.Length > 1
+                    ? Uri.UnescapeDataString(pair[1].Replace('+', ' '))
+                    : "";
+            }
+            catch { return ""; }
+        }
+        return "";
     }
 
     private sealed record BrowserRequest(string Url, string Mode);
