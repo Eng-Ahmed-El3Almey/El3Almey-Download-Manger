@@ -185,6 +185,7 @@ public partial class StartupWindow : Window
         var main = new MainWindow();
         Application.Current.MainWindow = main;
         main.Show();
+        ((App)Application.Current).ProcessPendingBrowserRequest();
 
         // Notify the user when startup finishes while another application is in the foreground.
         main.Dispatcher.BeginInvoke(new Action(() => FlashTaskbarIfNotForeground(main)));
