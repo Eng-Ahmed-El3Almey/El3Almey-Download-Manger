@@ -170,7 +170,7 @@
     panel.id = ROOT_ID + "-panel";
     panel.setAttribute("aria-label","Quick Download settings");
     panel.innerHTML =
-      '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + chrome.runtime.getURL("icons/icon128.png") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
+      '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + chrome.runtime.getURL("icons/icon128.svg") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
       '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
       '<div class="elm-section elm-target-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
       (videoUrl ? '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▶</span><span><b>Current video</b><small>Download this video</small></span></button>' : '') +
@@ -425,7 +425,7 @@
     if(!root){root=document.createElement("div");root.id=ROOT_ID;root.setAttribute("role","group");root.setAttribute("aria-label","El3Almey Download Manager");document.documentElement.appendChild(root);}
     root.replaceChildren();root.hidden=isFullscreen();root.classList.toggle("elm-rtl", isRightToLeftInterface());
     const button=document.createElement("button");
-    button.type="button";button.className="elm-action";button.innerHTML='<img class="elm-action-icon" src="'+chrome.runtime.getURL("icons/icon128.png")+'" alt="">'+icons.video+"<span>Quick Download</span>";
+    button.type="button";button.className="elm-action";button.innerHTML='<img class="elm-action-icon" src="'+chrome.runtime.getURL("icons/icon128.svg")+'" alt="">'+icons.video+"<span>Quick Download</span>";
     button.addEventListener("click",()=>{const open=document.getElementById(ROOT_ID+"-panel");if(open)open.remove();else createPanel(videoUrl,playlistUrl);});
     root.appendChild(button);
   }
