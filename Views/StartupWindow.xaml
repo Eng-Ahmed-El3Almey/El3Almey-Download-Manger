@@ -93,11 +93,7 @@
             <!-- Header -->
             <Grid Grid.Row="0" Margin="24,0,18,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="30" Height="30" CornerRadius="9" Background="#087BFF">
-                        <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets"
-                                   FontSize="17" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Border Width="30" Height="30" CornerRadius="9" ClipToBounds="True"><Image Source="{StaticResource AppIcon}" Stretch="Uniform"/></Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="El3Almey Download Manager" FontSize="14"
                                    FontWeight="SemiBold" Foreground="#F4F8FF"/>
