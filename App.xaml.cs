@@ -148,9 +148,12 @@ public partial class App : Application
         request = new BrowserRequest("", "");
         try
         {
-            var parsed = JsonSerializer.Deserialize<BrowserRequest>(json ?? "");
-            if (parsed == null) return false;
-            return TryNormalizeRequest(parsed.Url, parsed.Mode, out request);
+            using var document = JsonDocument.Parse(json ?? "");
+            var root = document.RootElement;
+            if (!root.TryGetProperty("Url", out var urlValue) ||
+                !root.TryGetProperty("Mode", out var modeValue))
+                return false;
+            return TryNormalizeRequest(urlValue.GetString(), modeValue.GetString(), out request);
         }
         catch { return false; }
     }
