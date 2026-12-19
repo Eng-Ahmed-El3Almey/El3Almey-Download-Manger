@@ -173,15 +173,9 @@ public static class ToolBootstrapService
             // Replace it atomically instead of deleting it first.
             if (File.Exists(YtDlpPath))
             {
-                string backupPath = YtDlpPath + ".previous";
+                string backupPath = YtDlpPath + "." + Guid.NewGuid().ToString("N") + ".previous";
                 try
                 {
-                    if (File.Exists(backupPath))
-                    {
-                        File.SetAttributes(backupPath, FileAttributes.Normal);
-                        File.Delete(backupPath);
-                    }
-
                     FileAttributes attributes = File.GetAttributes(YtDlpPath);
                     if ((attributes & FileAttributes.ReadOnly) != 0)
                         File.SetAttributes(YtDlpPath, attributes & ~FileAttributes.ReadOnly);
