@@ -331,18 +331,18 @@ public partial class AddVideoViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(url)) return false;
 
         IsAudio = mediaType == "audio";
+        await LoadExternalUrlAsync(url, playlist);
+        if (!HasContent || State == LinkState.Error) return false;
+
         IsSubtitleOnly = false;
         TrackPlaylistEnabled = false;
+        CreateM3U = false;
         AddThumbnail = !IsAudio && includeThumbnail;
         IncludeChapters = !IsAudio && includeChapters;
         NumberItems = playlist && numberPlaylistItems;
         CreateSubfolder = playlist && createPlaylistSubfolder;
-
         if (!string.IsNullOrWhiteSpace(outputFolder))
             SaveFolder = outputFolder.Trim();
-
-        await LoadExternalUrlAsync(url, playlist);
-        if (!HasContent || State == LinkState.Error) return false;
 
         if (IsAudio)
         {
