@@ -376,8 +376,7 @@ public partial class AddVideoViewModel : ObservableObject
         }
 
         if (!CanDownload) return false;
-        Submit(true, suppressDuplicatePrompt: true);
-        return true;
+        return Submit(true, suppressDuplicatePrompt: true);
     }
 
     [RelayCommand]
@@ -779,14 +778,14 @@ public partial class AddVideoViewModel : ObservableObject
         Submit(true, true);
     }
 
-    void Submit(bool now, bool downloadAgain = false, bool suppressDuplicatePrompt = false)
+    bool Submit(bool now, bool downloadAgain = false, bool suppressDuplicatePrompt = false)
     {
-        if ((!CanDownload && !downloadAgain) || _res == null) return;
+        if ((!CanDownload && !downloadAgain) || _res == null) return false;
         var items = BuildItems(downloadAgain);
         if (items.Count == 0)
         {
             ErrorText = "All selected videos are already downloaded in this destination.";
-            return;
+            return false;
         }
         if (!IsSubtitleOnly && !_res!.IsPlaylist && IsDuplicate(items[0]))
         {
@@ -807,6 +806,7 @@ public partial class AddVideoViewModel : ObservableObject
         Url = "";
         _mgr.Add(items, now, respectAutoStart: false);
         Done?.Invoke();
+        return true;
     }
 
     void WritePlaylistM3U(List<DownloadItem> items)
