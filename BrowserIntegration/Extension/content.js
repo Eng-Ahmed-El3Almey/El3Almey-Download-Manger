@@ -16,7 +16,7 @@
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
-      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-50%);width:min(760px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced quality" "start start" "status status" "classic classic";column-gap:22px;row-gap:2px; }
+      #${ROOT_ID}-panel { position:fixed;z-index:2147483647;right:50%;top:50%;transform:translate(50%,-50%);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
       #${ROOT_ID}-panel > .elm-head { grid-area:head; }
       #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
       #${ROOT_ID}-panel > .elm-target-section { grid-area:target; }
@@ -27,10 +27,10 @@
       #${ROOT_ID}-panel > .elm-start { grid-area:start; }
       #${ROOT_ID}-panel > .elm-status { grid-area:status; }
       #${ROOT_ID}-panel > .elm-classic { grid-area:classic; }
-      #${ROOT_ID}-panel .elm-quality-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      #${ROOT_ID}-panel .elm-quality-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }\n      #${ROOT_ID}-panel > .elm-section { margin:0;padding:14px;border:1px solid rgba(105,151,202,.2);border-radius:13px;background:rgba(13,35,61,.62); }\n      #${ROOT_ID}-panel > .elm-advanced { margin:0;padding:14px;border:1px solid rgba(105,151,202,.2);border-radius:13px;background:rgba(13,35,61,.42); }\n      #${ROOT_ID}-panel .elm-switches { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:0; }\n      #${ROOT_ID}-panel .elm-switch-row { min-width:0; }
       #${ROOT_ID}-panel .elm-quality-card { min-height:55px; }
       #${ROOT_ID}-panel .elm-start { margin-top:14px; }
-      @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";}#${ROOT_ID}-panel > .elm-section,#${ROOT_ID}-panel > .elm-advanced{margin-top:12px;}}
+      @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";row-gap:10px;}#${ROOT_ID}-panel .elm-switches{grid-template-columns:minmax(0,1fr);}}
       #${ROOT_ID}-panel[hidden] { display:none!important; }
       #${ROOT_ID}-panel .elm-preview { display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:9px;border:1px solid #294665;border-radius:11px;background:#0d2038;min-width:0; }
       #${ROOT_ID}-panel .elm-preview img { width:92px;height:58px;flex:0 0 92px;object-fit:cover;border-radius:7px;background:#172c45; }
@@ -44,7 +44,7 @@
       #${ROOT_ID}-panel .elm-close:hover { color:#fff;background:#d9363e;border-radius:7px;box-shadow:0 2px 9px rgba(217,54,62,.28); }
       #${ROOT_ID}-panel .elm-close:focus-visible { outline:2px solid #ff777d;outline-offset:2px; }
       #${ROOT_ID}-panel label { display:block;margin:11px 0 6px;color:#b9cce2;font-size:12px;font-weight:600; }
-            #${ROOT_ID}-panel .elm-section { margin-top:15px; }
+            #${ROOT_ID}-panel .elm-section { margin-top:0; }
             #${ROOT_ID}-panel .elm-label { display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:#b9cce2;font-size:12px;font-weight:700;letter-spacing:.2px; }
             #${ROOT_ID}-panel .elm-hint { color:#7898bb;font-size:10px;font-weight:500; }
             #${ROOT_ID}-panel .elm-choice-grid { display:grid;grid-template-columns:1fr;gap:8px; }
@@ -65,9 +65,9 @@
             #${ROOT_ID}-panel .elm-quality-card.is-disabled { border-color:#26384d;background:#101d2d;color:#60748b;opacity:.55;cursor:not-allowed; }
             #${ROOT_ID}-panel .elm-quality-card.is-disabled small { color:#60748b; }
             #${ROOT_ID}-panel .elm-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
-      #${ROOT_ID}-panel .elm-advanced { margin-top:14px;padding-top:12px;border-top:1px solid rgba(150,185,220,.2); }
+      #${ROOT_ID}-panel .elm-advanced { margin-top:0; }
       #${ROOT_ID}-panel .elm-advanced-toggle { padding:0;border:0;background:none;color:#8fc8ff;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
-      #${ROOT_ID}-panel .elm-switches { display:grid;gap:0;margin-top:9px; }
+      #${ROOT_ID}-panel .elm-switches { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:9px; }
       #${ROOT_ID}-panel .elm-switch-row { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:49px;padding:7px 2px;border-bottom:1px solid rgba(130,165,205,.13); }
       #${ROOT_ID}-panel .elm-switch-row:last-child { border-bottom:0; }
       #${ROOT_ID}-panel .elm-switch-row b,#${ROOT_ID}-panel .elm-switch-row small { display:block; }
