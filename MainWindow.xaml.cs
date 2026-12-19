@@ -251,6 +251,22 @@ public partial class MainWindow : Window
         Host.Margin = isFullScreen ? new Thickness(0) : new Thickness(24, 18, 20, 18);
     }
 
+    public void HandleBrowserRequest(string url, bool playlist)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => HandleBrowserRequest(url, playlist)));
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        ShowAdd();
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        _ = _add.LoadExternalUrlAsync(url, playlist);
+    }
+
     private void YouTubeDownloadRequested(string url)
     {
         _add.Url = url;
