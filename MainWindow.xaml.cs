@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Media;
@@ -261,6 +262,102 @@ public partial class MainWindow : Window
         Topmost = true;
         Topmost = false;
         _ = _add.LoadExternalUrlAsync(url, playlist);
+    }
+
+    public void HandleQuickDownloadRequest(
+        string url,
+        bool playlist,
+        string mediaType,
+        string format,
+        int quality,
+        string? outputFolder = null,
+        bool includeSubtitles = false,
+        bool includeThumbnail = false,
+        bool includeChapters = false,
+        bool numberPlaylistItems = false,
+        bool createPlaylistSubfolder = false)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => HandleQuickDownloadRequest(
+                url, playlist, mediaType, format, quality, outputFolder,
+                includeSubtitles, includeThumbnail, includeChapters,
+                numberPlaylistItems, createPlaylistSubfolder)));
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+
+        // Show the Add Video page immediately so the user can see the request being resolved.
+        ShowAdd();
+        Activate();
+        Topmost = true;
+        Topmost = false;
+
+        LogQuickDownload($"Request received. Mode: {(playlist ? "playlist" : "video")}; Media: {mediaType}; Format: {format}; Quality: {quality}; URL: {url}");
+        _ = StartQuickDownloadRequestAsync(
+            url, playlist, mediaType, format, quality, outputFolder,
+            includeSubtitles, includeThumbnail, includeChapters,
+            numberPlaylistItems, createPlaylistSubfolder);
+    }
+
+    private async Task StartQuickDownloadRequestAsync(
+        string url,
+        bool playlist,
+        string mediaType,
+        string format,
+        int quality,
+        string? outputFolder,
+        bool includeSubtitles,
+        bool includeThumbnail,
+        bool includeChapters,
+        bool numberPlaylistItems,
+        bool createPlaylistSubfolder)
+    {
+        try
+        {
+            LogQuickDownload("Resolving the requested YouTube URL.");
+            bool started = await _add.StartQuickDownloadAsync(
+                url, playlist, mediaType, format, quality, outputFolder,
+                includeSubtitles, includeThumbnail, includeChapters,
+                numberPlaylistItems, createPlaylistSubfolder);
+
+            if (started)
+            {
+                LogQuickDownload("The request was added to the download queue.");
+                return;
+            }
+
+            string detail = !string.IsNullOrWhiteSpace(_add.ErrorText)
+                ? _add.ErrorText
+                : $"The request was not queued. State: {_add.State}; Content available: {_add.HasContent}.";
+            LogQuickDownload("The request was not queued. " + detail);
+            ShowAdd();
+            ThemedMessageDialog.Show(this, "Quick Download",
+                "The download could not be started.\n\n" + detail);
+        }
+        catch (Exception ex)
+        {
+            LogQuickDownload("Quick Download failed with an exception: " + ex);
+            ShowAdd();
+            ThemedMessageDialog.Show(this, "Quick Download",
+                "An error occurred while starting the download.\n\n" + ex.Message);
+        }
+    }
+
+    private static void LogQuickDownload(string message)
+    {
+        try
+        {
+            string directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "El3AlmeyDownloadManager", "Logs");
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "BrowserQuickDownload.log");
+            File.AppendAllText(path,
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     private void YouTubeDownloadRequested(string url)
