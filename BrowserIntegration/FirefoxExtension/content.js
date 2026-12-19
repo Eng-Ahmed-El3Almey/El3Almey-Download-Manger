@@ -44,9 +44,19 @@
             #${ROOT_ID}-panel .elm-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
       #${ROOT_ID}-panel .elm-advanced { margin-top:14px;padding-top:12px;border-top:1px solid rgba(150,185,220,.2); }
       #${ROOT_ID}-panel .elm-advanced-toggle { padding:0;border:0;background:none;color:#8fc8ff;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
-      #${ROOT_ID}-panel .elm-checks { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px; }
-      #${ROOT_ID}-panel .elm-checks label { display:flex;align-items:center;gap:7px;margin:0;color:#d5e3f2;font-weight:500; }
-      #${ROOT_ID}-panel input { accent-color:#168cff; }
+      #${ROOT_ID}-panel .elm-switches { display:grid;gap:0;margin-top:9px; }
+      #${ROOT_ID}-panel .elm-switch-row { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:49px;padding:7px 2px;border-bottom:1px solid rgba(130,165,205,.13); }
+      #${ROOT_ID}-panel .elm-switch-row:last-child { border-bottom:0; }
+      #${ROOT_ID}-panel .elm-switch-row b,#${ROOT_ID}-panel .elm-switch-row small { display:block; }
+      #${ROOT_ID}-panel .elm-switch-row b { color:#e5effc;font-size:12px;font-weight:600; }
+      #${ROOT_ID}-panel .elm-switch-row small { margin-top:3px;color:#819bb9;font-size:10px; }
+      #${ROOT_ID}-panel .elm-switch { position:relative;flex:0 0 40px;width:40px;height:22px;padding:0;border:1px solid #526784;border-radius:12px;background:#263654;cursor:pointer;transition:background .16s,border-color .16s; }
+      #${ROOT_ID}-panel .elm-switch i { position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .16s; }
+      #${ROOT_ID}-panel .elm-switch.is-on { background:#2d84ff;border-color:#2d84ff; }
+      #${ROOT_ID}-panel .elm-switch.is-on i { transform:translateX(18px); }
+      #${ROOT_ID}-panel .elm-switch:disabled { opacity:.4;cursor:not-allowed; }
+      #${ROOT_ID}-panel .elm-playlist-option { transition:opacity .15s; }
+      #${ROOT_ID}-panel .elm-switch:focus-visible { outline:2px solid #8cc5ff;outline-offset:3px; }
       #${ROOT_ID}-panel .elm-start { width:100%;height:43px;margin-top:17px;border:0;border-radius:10px;background:linear-gradient(135deg,#168cff,#0865dc);color:white;font:700 13px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
       #${ROOT_ID}-panel .elm-start:disabled { opacity:.65;cursor:wait; }
       #${ROOT_ID}-panel .elm-classic { width:100%;height:36px;margin-top:8px;border:1px solid #345273;border-radius:9px;background:#102b4b;color:#c9def3;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer; }
@@ -109,13 +119,13 @@
       '<button type="button" class="elm-choice" data-value="audio"><span class="elm-choice-icon">♫</span><span><b>Audio</b><small>MP3 / M4A</small></span></button>' +
       '</div></div>' +
       '<div class="elm-section"><div class="elm-label">Format</div><div class="elm-chips" id="elm-format"></div></div>' +
-      '<div class="elm-section"><div class="elm-label">Quality <span class="elm-hint" id="elm-quality-hint">Available qualities are enabled</span></div><div class="elm-quality-grid" id="elm-quality"></div></div>' +
-      '<div class="elm-advanced"><button type="button" class="elm-advanced-toggle">Advanced Options <span>＋</span></button><div class="elm-checks" hidden>' +
-      '<label><input type="checkbox" id="elm-subtitles"> Subtitles</label>' +
-      '<label><input type="checkbox" id="elm-thumbnail" checked> Embed thumbnail</label>' +
-      '<label><input type="checkbox" id="elm-chapters"> Chapters</label>' +
-      '<label><input type="checkbox" id="elm-number"> Number playlist items</label>' +
-      '<label><input type="checkbox" id="elm-subfolder"> Create playlist folder</label>' +
+      '<div class="elm-section"><div class="elm-label">Quality <span class="elm-hint" id="elm-quality-hint">Checking video qualities…</span></div><div class="elm-quality-grid" id="elm-quality"></div></div>' +
+      '<div class="elm-advanced"><button type="button" class="elm-advanced-toggle">Advanced Options <span>＋</span></button><div class="elm-switches" hidden>' +
+      '<div class="elm-switch-row"><span><b>Subtitles</b><small>Include available captions</small></span><button type="button" class="elm-switch" data-option="subtitles" role="switch" aria-checked="false"><i></i></button></div>' +
+      '<div class="elm-switch-row"><span><b>Embed thumbnail</b><small>Add the video thumbnail to the file</small></span><button type="button" class="elm-switch is-on" data-option="thumbnail" role="switch" aria-checked="true"><i></i></button></div>' +
+      '<div class="elm-switch-row"><span><b>Include chapters</b><small>Keep YouTube chapter markers</small></span><button type="button" class="elm-switch" data-option="chapters" role="switch" aria-checked="false"><i></i></button></div>' +
+      '<div class="elm-switch-row elm-playlist-option"><span><b>Number playlist items</b><small>Prefix files with their playlist order</small></span><button type="button" class="elm-switch" data-option="number" role="switch" aria-checked="false" disabled><i></i></button></div>' +
+      '<div class="elm-switch-row elm-playlist-option"><span><b>Create playlist folder</b><small>Save playlist videos in one folder</small></span><button type="button" class="elm-switch" data-option="subfolder" role="switch" aria-checked="false" disabled><i></i></button></div>' +
       '</div></div><button type="button" class="elm-start">Start Download</button>' +
       '<button type="button" class="elm-classic">Open Classic Add Video</button>';
     document.documentElement.appendChild(panel);
@@ -124,28 +134,59 @@
     const type = panel.querySelector("#elm-type");
     const format = panel.querySelector("#elm-format");
     const quality = panel.querySelector("#elm-quality");
-    const checks = panel.querySelector(".elm-checks");
+    const switches = panel.querySelector(".elm-switches");
+    const optionState = { subtitles:false, thumbnail:true, chapters:false, number:false, subfolder:false };
     let selectedTarget = videoUrl ? "video" : "playlist";
     let selectedType = "video";
     let selectedFormat = "MP4";
     let selectedQuality = 1080;
 
     const selectCard = (container, value) => {
-      container.querySelectorAll("button").forEach(button => {
-        button.classList.toggle("is-selected", button.dataset.value === value);
+      container.querySelectorAll("button").forEach(button => button.classList.toggle("is-selected", button.dataset.value === value));
+    };
+    const updateOptionSwitch = (button, enabled) => {
+      button.classList.toggle("is-on", enabled);
+      button.setAttribute("aria-checked", String(enabled));
+    };
+    const updateOptionAvailability = () => {
+      panel.querySelectorAll(".elm-playlist-option .elm-switch").forEach(button => {
+        const enabled = selectedTarget === "playlist";
+        button.disabled = !enabled;
+        if (!enabled) {
+          optionState[button.dataset.option] = false;
+          updateOptionSwitch(button, false);
+        }
       });
+      const thumbnail = panel.querySelector('[data-option="thumbnail"]');
+      const chapters = panel.querySelector('[data-option="chapters"]');
+      thumbnail.disabled = selectedType !== "video";
+      chapters.disabled = selectedType !== "video";
+      if (thumbnail.disabled) { optionState.thumbnail = false; updateOptionSwitch(thumbnail, false); }
+      if (chapters.disabled) { optionState.chapters = false; updateOptionSwitch(chapters, false); }
     };
     const getAvailableVideoQualities = () => {
       const player = document.getElementById("movie_player") || document.querySelector(".html5-video-player");
-      if (!player || typeof player.getAvailableQualityLevels !== "function") return [];
-      const levels = player.getAvailableQualityLevels();
-      const map = { hd4320:4320, hd2160:2160, hd1440:1440, hd1080:1080, hd720:720, large:480, medium:360, small:240, tiny:144 };
-      return [...new Set((Array.isArray(levels) ? levels : []).map(level => map[level]).filter(Boolean))];
+      const map = { highres:4320, hd4320:4320, hd2160:2160, hd1440:1440, hd1080:1080, hd720:720, large:480, medium:360, small:240, tiny:144 };
+      try {
+        const levels = player && typeof player.getAvailableQualityLevels === "function" ? player.getAvailableQualityLevels() : null;
+        if (Array.isArray(levels) && levels.length) {
+          const mapped = [...new Set(levels.map(level => map[String(level).toLowerCase()]).filter(Boolean))];
+          if (mapped.length) return { values:mapped, exact:true };
+        }
+      } catch (_) { }
+      const video = document.querySelector("video.html5-main-video") || document.querySelector("video");
+      const height = Number(video?.videoHeight || 0);
+      if (height > 0) {
+        const inferred = [4320,2160,1440,1080,720,480,360,240,144].filter(value => value <= height);
+        return { values:inferred, exact:false };
+      }
+      return { values:[], exact:false };
     };
     const renderQualities = () => {
       const audio = selectedType === "audio";
       const options = audio ? [320,256,192,128] : [4320,2160,1440,1080,720,480,360,240,144];
-      const available = audio ? options : getAvailableVideoQualities();
+      const result = audio ? { values:options, exact:true } : getAvailableVideoQualities();
+      const available = result.values;
       quality.innerHTML = options.map(value => {
         const enabled = available.includes(value);
         const label = audio ? value + " kbps" : (value >= 1000 ? (value / 1000) + "K" : value + "p");
@@ -166,7 +207,7 @@
       });
       panel.querySelector("#elm-quality-hint").textContent = audio
         ? "Audio conversion quality"
-        : (available.length ? available.length + " qualities available for this video" : "Video quality information is not available yet");
+        : (available.length ? (result.exact ? "Available qualities detected from YouTube" : "Based on the current playback resolution") : "Waiting for YouTube video information");
     };
     const renderFormats = () => {
       const formats = selectedType === "audio" ? ["MP3","M4A"] : ["MP4","MKV"];
@@ -182,6 +223,7 @@
     target?.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
       selectedTarget = button.dataset.value;
       selectCard(target, selectedTarget);
+      updateOptionAvailability();
     }));
     type.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
       selectedType = button.dataset.value;
@@ -189,13 +231,18 @@
       renderFormats();
       selectedQuality = selectedType === "audio" ? 320 : 1080;
       renderQualities();
-      panel.querySelector("#elm-thumbnail").disabled = selectedType === "audio";
-      panel.querySelector("#elm-chapters").disabled = selectedType === "audio";
+      updateOptionAvailability();
+    }));
+    panel.querySelectorAll(".elm-switch").forEach(button => button.addEventListener("click", () => {
+      if (button.disabled) return;
+      const key = button.dataset.option;
+      optionState[key] = !optionState[key];
+      updateOptionSwitch(button, optionState[key]);
     }));
     panel.querySelector(".elm-close").addEventListener("click",()=>panel.remove());
     panel.querySelector(".elm-advanced-toggle").addEventListener("click",()=>{
-      checks.hidden = !checks.hidden;
-      panel.querySelector(".elm-advanced-toggle").innerHTML = checks.hidden
+      switches.hidden = !switches.hidden;
+      panel.querySelector(".elm-advanced-toggle").innerHTML = switches.hidden
         ? 'Advanced Options <span>＋</span>' : 'Advanced Options <span>−</span>';
     });
     panel.querySelector(".elm-classic").addEventListener("click",()=>{
@@ -216,15 +263,24 @@
       if (!selectedQuality) { showNotice("No available quality was detected for this video."); return; }
       sendQuick(selectedTarget, url, {
         mediaType:selectedType, format:selectedFormat, quality:selectedQuality,
-        includeSubtitles:panel.querySelector("#elm-subtitles").checked,
-        includeThumbnail:panel.querySelector("#elm-thumbnail").checked,
-        includeChapters:panel.querySelector("#elm-chapters").checked,
-        numberPlaylistItems:panel.querySelector("#elm-number").checked,
-        createPlaylistSubfolder:panel.querySelector("#elm-subfolder").checked
+        includeSubtitles:optionState.subtitles,
+        includeThumbnail:optionState.thumbnail,
+        includeChapters:optionState.chapters,
+        numberPlaylistItems:optionState.number,
+        createPlaylistSubfolder:optionState.subfolder
       },event.currentTarget);
     });
     renderFormats();
     renderQualities();
+    updateOptionAvailability();
+    const qualityTimer = setInterval(() => {
+      if (!panel.isConnected) { clearInterval(qualityTimer); return; }
+      if (selectedType === "video") {
+        const previous = selectedQuality;
+        renderQualities();
+        if (previous !== selectedQuality || panel.querySelector("#elm-quality-hint").textContent !== "Waiting for YouTube video information") clearInterval(qualityTimer);
+      }
+    }, 700);
   }
 
   function isFullscreen() {
