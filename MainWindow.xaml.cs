@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     readonly DownloadsView _downloadsView;
     readonly HistoryView _historyView;
     readonly TrackingPlaylistView _trackingView;
+    readonly ThumbnailEmbedderView _thumbnailEmbedderView;
     readonly SettingsView _settingsView;
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
@@ -100,6 +101,7 @@ public partial class MainWindow : Window
         _downloadsView = new DownloadsView { DataContext = _downloads };
         _historyView = new HistoryView { DataContext = _history };
         _trackingView = new TrackingPlaylistView { DataContext = _tracking };
+        _thumbnailEmbedderView = new ThumbnailEmbedderView();
         _settingsView = new SettingsView { DataContext = _settings };
         _errorLogView = new ErrorLogView();
         _shortcutsView = new ShortcutsView();
@@ -369,6 +371,7 @@ public partial class MainWindow : Window
     void ShowDownloads() { _downloads.Refresh(); SearchBox.DataContext = _downloads; Navigate(_downloadsView, NavDownloads, true); }
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
+    void ShowThumbnailEmbedder() => Navigate(_thumbnailEmbedderView, NavThumbnailEmbedder, false);
     void ShowSettings() => Navigate(_settingsView, NavSettings, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
@@ -425,6 +428,7 @@ public partial class MainWindow : Window
     void NavDownloads_Click(object s, RoutedEventArgs e) => ShowDownloads();
     void NavHistory_Click(object s, RoutedEventArgs e) => ShowHistory();
     void NavTrackingPlaylist_Click(object s, RoutedEventArgs e) => ShowTrackingPlaylist();
+    void NavThumbnailEmbedder_Click(object s, RoutedEventArgs e) => ShowThumbnailEmbedder();
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
@@ -461,14 +465,15 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             bool reverse = modifiers.HasFlag(ModifierKeys.Shift);
-            var pages = new Action[] { ShowYouTube, ShowMediaPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowErrors, ShowSettings, ShowShortcuts };
+            var pages = new Action[] { ShowYouTube, ShowMediaPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowThumbnailEmbedder, ShowErrors, ShowSettings, ShowShortcuts };
             int current = NavYouTube.IsChecked == true ? 0
                 : NavMediaPlayer.IsChecked == true ? 1
                 : NavAdd.IsChecked == true ? 2
                 : NavDownloads.IsChecked == true ? 3
                 : NavHistory.IsChecked == true ? 4
                 : NavTrackingPlaylist.IsChecked == true ? 5
-                : NavErrors.IsChecked == true ? 6 : NavSettings.IsChecked == true ? 7 : 8;
+                : NavThumbnailEmbedder.IsChecked == true ? 6
+                : NavErrors.IsChecked == true ? 7 : NavSettings.IsChecked == true ? 8 : 9;
             int next = (current + (reverse ? pages.Length - 1 : 1)) % pages.Length;
             pages[next]();
             return;
@@ -583,6 +588,7 @@ public partial class MainWindow : Window
             case Key.D7: case Key.NumPad7: ShowErrors(); e.Handled = true; break;
             case Key.D8: case Key.NumPad8: ShowSettings(); e.Handled = true; break;
             case Key.D9: case Key.NumPad9: ShowShortcuts(); e.Handled = true; break;
+            case Key.M: ShowThumbnailEmbedder(); e.Handled = true; break;
             case Key.P: _downloads.PauseAllCommand.Execute(null); e.Handled = true; break;
             case Key.R: _downloads.ResumeAllCommand.Execute(null); e.Handled = true; break;
             case Key.F when shift && NavTrackingPlaylist.IsChecked == true:
