@@ -13,7 +13,6 @@
     style.textContent = `
       #${ROOT_ID} { position:fixed; z-index:2147483646; right:24px; bottom:24px; font-family:Inter,"Segoe UI",Arial,sans-serif; }
       #${ROOT_ID}.elm-rtl { left:24px; right:auto; }
-      #${ROOT_ID} .elm-action-icon { width:20px;height:20px;object-fit:contain;flex:0 0 20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.22)); }
       #${ROOT_ID}[hidden] { display:none!important; }
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
@@ -425,7 +424,7 @@
     if(!root){root=document.createElement("div");root.id=ROOT_ID;root.setAttribute("role","group");root.setAttribute("aria-label","El3Almey Download Manager");document.documentElement.appendChild(root);}
     root.replaceChildren();root.hidden=isFullscreen();root.classList.toggle("elm-rtl", isRightToLeftInterface());
     const button=document.createElement("button");
-    button.type="button";button.className="elm-action";button.innerHTML='<img class="elm-action-icon" src="'+chrome.runtime.getURL("icons/icon128.svg")+'" alt="">'+icons.video+"<span>Quick Download</span>";
+    button.type="button";button.className="elm-action";button.innerHTML=icons.video+"<span>Quick Download</span>";
     button.addEventListener("click",()=>{const open=document.getElementById(ROOT_ID+"-panel");if(open)open.remove();else createPanel(videoUrl,playlistUrl);});
     root.appendChild(button);
   }
