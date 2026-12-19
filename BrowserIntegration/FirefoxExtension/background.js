@@ -1,5 +1,13 @@
 const HOST_NAME = "com.el3almey.download_manager";
 
+chrome.action.onClicked.addListener(tab => {
+  if (!tab.id) return;
+  chrome.tabs.sendMessage(tab.id, { type: "ELM_OPEN_QUICK_DOWNLOAD" }, () => {
+    void chrome.runtime.lastError;
+  });
+});
+
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const validAction = message && ["video", "playlist"].includes(message.action);
   const validUrl = typeof message.url === "string";
