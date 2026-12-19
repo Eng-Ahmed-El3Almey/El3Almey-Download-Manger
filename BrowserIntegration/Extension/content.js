@@ -100,13 +100,19 @@
   function sendQuick(action, url, settings, button) {
     button.disabled = true;
     button.textContent = "Starting…";
+    const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
+    if (status) status.textContent = "Sending request…";
     chrome.runtime.sendMessage({ action, url, quick:true, ...settings }, response => {
       button.disabled = false;
       button.textContent = "Start Download";
       if (chrome.runtime.lastError || !response?.ok) {
+        const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
+        if (status) status.textContent = "Could not start download";
         showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
         return;
       }
+      const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
+      if (status) status.textContent = "Request accepted by Download Manager";
       document.getElementById(ROOT_ID + "-panel")?.remove();
       showNotice("Request sent. The download will appear on the Downloads screen after the link is resolved.");
     });
@@ -145,10 +151,14 @@
     const previewTitle = panel.querySelector(".elm-preview-title");
     const previewMeta = panel.querySelector(".elm-preview-meta");
     const readMeta = (selector) => document.querySelector(selector)?.content?.trim() || "";
-    const videoTitle = readMeta('meta[property="og:title"]') || document.title.replace(/\\s*-\\s*YouTube$/, "");
+    const videoTitle = readMeta('meta[property="og:title"]') || document.title.replace(/\s*-\s*YouTube$/, "");
     const thumbnailUrl = readMeta('meta[property="og:image"]');
-    const channelName = readMeta('meta[itemprop="channelId"]') || document.querySelector("#owner #channel-name a, ytd-video-owner-renderer #channel-name a")?.textContent?.trim() || "YouTube video";
-    const duration = readMeta('meta[itemprop="duration"]');
+    const channelName = document.querySelector("#owner #channel-name a, ytd-video-owner-renderer #channel-name a, ytd-channel-name #text")?.textContent?.trim() || readMeta('meta[itemprop="name"]') || "YouTube video";
+    const videoElement = document.querySelector("video.html5-main-video") || document.querySelector("video");
+    const durationSeconds = Number(videoElement?.duration || 0);
+    const duration = Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.floor(durationSeconds / 60) + ":" + String(Math.floor(durationSeconds % 60)).padStart(2, "0")
+      : "";
     previewTitle.textContent = videoTitle || "YouTube video";
     previewMeta.textContent = [channelName, duration].filter(Boolean).join(" · ") || "Video preview";
     if (thumbnailUrl) previewImage.src = thumbnailUrl;
@@ -268,7 +278,7 @@
     };
     const renderFormats = () => {
       const formats = selectedType === "audio" ? ["MP3","M4A"] : ["MP4","MKV"];
-      selectedFormat = formats[0];
+      if (!formats.includes(selectedFormat)) selectedFormat = formats[0];
       format.innerHTML = formats.map(value => '<button type="button" class="elm-chip' +
         (value === selectedFormat ? ' is-selected' : '') + '" data-value="' + value + '">' + value + '</button>').join("");
       format.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
@@ -286,6 +296,7 @@
     }));
     type.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
       selectedType = button.dataset.value;
+      selectedFormat = selectedType === "audio" ? "MP3" : "MP4";
       selectCard(type, selectedType);
       renderFormats();
       selectedQuality = selectedType === "audio" ? 320 : 1080;
