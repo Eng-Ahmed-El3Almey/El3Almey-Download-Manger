@@ -344,12 +344,16 @@
     renderQualities();
     updateOptionAvailability();
     restoreSettings();
+    const qualityCheckDeadline = Date.now() + 15000;
     const qualityTimer = setInterval(() => {
-      if (!panel.isConnected) { clearInterval(qualityTimer); return; }
+      if (!panel.isConnected || Date.now() >= qualityCheckDeadline) {
+        clearInterval(qualityTimer);
+        return;
+      }
       if (selectedType === "video") {
-        const previous = selectedQuality;
         renderQualities();
-        if (previous !== selectedQuality || panel.querySelector("#elm-quality-hint").textContent !== "Waiting for YouTube video information") clearInterval(qualityTimer);
+        const hint = panel.querySelector("#elm-quality-hint")?.textContent || "";
+        if (hint === "Available qualities detected from YouTube") clearInterval(qualityTimer);
       }
     }, 700);
   }
