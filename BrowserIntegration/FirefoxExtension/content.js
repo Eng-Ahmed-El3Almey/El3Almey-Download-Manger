@@ -27,6 +27,8 @@
       #${ROOT_ID}-panel .elm-status-dot { width:7px;height:7px;border-radius:50%;background:#36c98f;box-shadow:0 0 8px rgba(54,201,143,.55); }
       #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }
       #${ROOT_ID}-panel .elm-close { border:0;background:transparent;color:#aebfd4;font-size:22px;cursor:pointer; }
+      #${ROOT_ID}-panel .elm-close:hover { color:#fff;background:#d9363e;border-radius:7px;box-shadow:0 2px 9px rgba(217,54,62,.28); }
+      #${ROOT_ID}-panel .elm-close:focus-visible { outline:2px solid #ff777d;outline-offset:2px; }
       #${ROOT_ID}-panel label { display:block;margin:11px 0 6px;color:#b9cce2;font-size:12px;font-weight:600; }
             #${ROOT_ID}-panel .elm-section { margin-top:15px; }
             #${ROOT_ID}-panel .elm-label { display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:#b9cce2;font-size:12px;font-weight:700;letter-spacing:.2px; }
