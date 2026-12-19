@@ -9,12 +9,6 @@
       "strict_min_version": "128.0"
     }
   },
-  "icons": {
-    "16": "../Extension/icons/icon16.png",
-    "32": "../Extension/icons/icon32.png",
-    "48": "../Extension/icons/icon48.png",
-    "128": "../Extension/icons/icon128.png"
-  },
   "action": {
     "default_title": "El3Almey Download Manager"
   },
