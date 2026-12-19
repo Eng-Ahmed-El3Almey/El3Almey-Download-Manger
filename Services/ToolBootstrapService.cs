@@ -169,24 +169,48 @@ public static class ToolBootstrapService
                 await output.FlushAsync(cancellationToken);
             }
 
-            // The stream must be closed before replacing the executable.
-            // A previous download may have left the target marked read-only.
+            // Keep the current executable intact until the downloaded file is ready.
+            // Replace it atomically instead of deleting it first.
             if (File.Exists(YtDlpPath))
             {
-                File.SetAttributes(YtDlpPath, FileAttributes.Normal);
+                string backupPath = YtDlpPath + "." + Guid.NewGuid().ToString("N") + ".previous";
                 try
                 {
-                    File.Delete(YtDlpPath);
+                    FileAttributes attributes = File.GetAttributes(YtDlpPath);
+                    if ((attributes & FileAttributes.ReadOnly) != 0)
+                        File.SetAttributes(YtDlpPath, attributes & ~FileAttributes.ReadOnly);
+
+                    File.Replace(temporaryPath, YtDlpPath, backupPath, ignoreMetadataErrors: true);
+                    try
+                    {
+                        if (File.Exists(backupPath))
+                        {
+                            File.SetAttributes(backupPath, FileAttributes.Normal);
+                            File.Delete(backupPath);
+                        }
+                    }
+                    catch
+                    {
+                        // The new executable is installed; an old backup can be cleaned up later.
+                    }
                 }
                 catch (UnauthorizedAccessException ex)
                 {
                     throw new IOException(
-                        "Cannot replace the existing yt-dlp.exe. Close any process using it and check the file permissions in: " + ToolsDirectory,
+                        "Windows denied access while replacing yt-dlp.exe. Make sure no yt-dlp process is running and check permissions for: " + ToolsDirectory,
+                        ex);
+                }
+                catch (IOException ex)
+                {
+                    throw new IOException(
+                        "Windows could not replace yt-dlp.exe. The existing file was preserved. Close any yt-dlp process and check permissions for: " + ToolsDirectory,
                         ex);
                 }
             }
-
-            File.Move(temporaryPath, YtDlpPath);
+            else
+            {
+                File.Move(temporaryPath, YtDlpPath);
+            }
         }
         finally
         {
