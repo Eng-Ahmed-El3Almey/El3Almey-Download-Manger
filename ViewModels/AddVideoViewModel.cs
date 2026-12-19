@@ -314,6 +314,72 @@ public partial class AddVideoViewModel : ObservableObject
         await ResolveAsync(url, single: !playlist, _cts.Token);
     }
 
+    public async Task<bool> StartQuickDownloadAsync(
+        string url,
+        bool playlist,
+        string mediaType,
+        string format,
+        int quality,
+        string? outputFolder = null,
+        bool includeSubtitles = false,
+        bool includeThumbnail = false,
+        bool includeChapters = false,
+        bool numberPlaylistItems = false,
+        bool createPlaylistSubfolder = false)
+    {
+        if (mediaType is not ("video" or "audio")) return false;
+        if (string.IsNullOrWhiteSpace(url)) return false;
+
+        IsAudio = mediaType == "audio";
+        IsSubtitleOnly = false;
+        TrackPlaylistEnabled = false;
+        AddThumbnail = !IsAudio && includeThumbnail;
+        IncludeChapters = !IsAudio && includeChapters;
+        NumberItems = playlist && numberPlaylistItems;
+        CreateSubfolder = playlist && createPlaylistSubfolder;
+
+        if (!string.IsNullOrWhiteSpace(outputFolder))
+            SaveFolder = outputFolder.Trim();
+
+        await LoadExternalUrlAsync(url, playlist);
+        if (!HasContent || State == LinkState.Error) return false;
+
+        if (IsAudio)
+        {
+            string normalizedFormat = format.ToUpperInvariant();
+            if (!AudioFormats.Contains(normalizedFormat)) return false;
+            SelectedAudioFormat = normalizedFormat;
+            var audioQuality = AudioQualities.FirstOrDefault(q => q.Kbps == quality)
+                ?? AudioQualities.OrderBy(q => Math.Abs(q.Kbps - quality)).FirstOrDefault();
+            if (audioQuality == null) return false;
+            SelectedAudioQuality = audioQuality;
+            audioQuality.IsSelected = true;
+        }
+        else
+        {
+            string normalizedFormat = format.ToUpperInvariant();
+            if (!VideoFormats.Contains(normalizedFormat)) return false;
+            SelectedVideoFormat = normalizedFormat;
+            var videoQuality = VideoQualities.Where(q => q.IsAvailable && q.Height <= quality)
+                .OrderByDescending(q => q.Height).FirstOrDefault()
+                ?? VideoQualities.Where(q => q.IsAvailable).OrderBy(q => q.Height).FirstOrDefault();
+            if (videoQuality == null) return false;
+            SelectedVideoQuality = videoQuality;
+            videoQuality.IsSelected = true;
+        }
+
+        if (includeSubtitles)
+        {
+            var subtitleTrack = OriginalSubtitleTracks.FirstOrDefault(t => t.Id != "none")
+                ?? AutoTranslatedSubtitleTracks.FirstOrDefault(t => t.Id != "none");
+            if (subtitleTrack != null) subtitleTrack.IsSelected = true;
+        }
+
+        if (!CanDownload) return false;
+        Submit(true, suppressDuplicatePrompt: true);
+        return true;
+    }
+
     [RelayCommand]
     async Task OnlyThisVideo()
     {
@@ -713,7 +779,7 @@ public partial class AddVideoViewModel : ObservableObject
         Submit(true, true);
     }
 
-    void Submit(bool now, bool downloadAgain = false)
+    void Submit(bool now, bool downloadAgain = false, bool suppressDuplicatePrompt = false)
     {
         if ((!CanDownload && !downloadAgain) || _res == null) return;
         var items = BuildItems(downloadAgain);
@@ -724,10 +790,15 @@ public partial class AddVideoViewModel : ObservableObject
         }
         if (!IsSubtitleOnly && !_res!.IsPlaylist && IsDuplicate(items[0]))
         {
-            var decision = DuplicateFilePrompt?.Invoke(items[0].Title);
-            if (decision is null) return;
-            if (decision == false) return;
-            items[0].FileBaseName = NextAvailableBaseName(items[0].OutputFolder, items[0].FileBaseName, items[0].Format);
+            if (suppressDuplicatePrompt)
+                items[0].FileBaseName = NextAvailableBaseName(items[0].OutputFolder, items[0].FileBaseName, items[0].Format);
+            else
+            {
+                var decision = DuplicateFilePrompt?.Invoke(items[0].Title);
+                if (decision is null) return;
+                if (decision == false) return;
+                items[0].FileBaseName = NextAvailableBaseName(items[0].OutputFolder, items[0].FileBaseName, items[0].Format);
+            }
         }
         if (!IsSubtitleOnly && CreateM3U && _res?.IsPlaylist == true) WritePlaylistM3U(items);
         // Register the playlist only when the user submits it for download.
