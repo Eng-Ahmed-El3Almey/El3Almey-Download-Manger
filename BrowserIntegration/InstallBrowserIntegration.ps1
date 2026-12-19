@@ -1,7 +1,11 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-p]{32}$')]
-    [string]$ExtensionId,
+    [string]$ChromeExtensionId,
+
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^[a-p]{32}$')]
+    [string]$EdgeExtensionId,
 
     [Parameter(Mandatory = $true)]
     [ValidateScript({ Test-Path $_ -PathType Leaf })]
@@ -17,30 +21,33 @@ $hostDirectory = Split-Path -Parent (Resolve-Path $HostExePath)
 $appFullPath = (Resolve-Path $AppExePath).Path
 $hostFullPath = (Resolve-Path $HostExePath).Path
 $manifestName = "com.el3almey.download_manager"
-$manifestPath = Join-Path $hostDirectory "$manifestName.json"
 
 Set-Content -LiteralPath (Join-Path $hostDirectory "app-path.txt") -Value $appFullPath -Encoding UTF8
 
-$manifest = @{
-    name = $manifestName
-    description = "El3Almey Download Manager native messaging host"
-    path = $hostFullPath
-    type = "stdio"
-    allowed_origins = @("chrome-extension://$ExtensionId/")
-} | ConvertTo-Json -Depth 4
+function Register-NativeHost {
+    param(
+        [string]$Browser,
+        [string]$ExtensionId,
+        [string]$RegistryPath
+    )
 
-Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
+    $manifestPath = Join-Path $hostDirectory "$manifestName-$Browser.json"
+    $manifest = @{
+        name = $manifestName
+        description = "El3Almey Download Manager native messaging host"
+        path = $hostFullPath
+        type = "stdio"
+        allowed_origins = @("chrome-extension://$ExtensionId/")
+    } | ConvertTo-Json -Depth 4
 
-$registryPaths = @(
-    "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName",
-    "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
-)
-
-foreach ($registryPath in $registryPaths) {
-    New-Item -Path $registryPath -Force | Out-Null
-    Set-Item -Path $registryPath -Value $manifestPath
+    Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
+    New-Item -Path $RegistryPath -Force | Out-Null
+    Set-Item -Path $RegistryPath -Value $manifestPath
+    Write-Host "$Browser native host registered for extension $ExtensionId"
 }
 
-Write-Host "Native messaging host registered for Chrome and Microsoft Edge."
-Write-Host "Extension ID: $ExtensionId"
-Write-Host "Host manifest: $manifestPath"
+Register-NativeHost -Browser "chrome" -ExtensionId $ChromeExtensionId -RegistryPath "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName"
+Register-NativeHost -Browser "edge" -ExtensionId $EdgeExtensionId -RegistryPath "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$manifestName"
+
+Write-Host "Browser integration installed for Chrome and Microsoft Edge."
+Write-Host "Native host folder: $hostDirectory"
