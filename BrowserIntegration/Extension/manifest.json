@@ -12,16 +12,38 @@
   "action": {
     "default_title": "El3Almey Download Manager"
   },
-  "permissions": ["nativeMessaging", "storage"],
-  "host_permissions": ["https://www.youtube.com/*", "https://youtu.be/*"],
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://youtu.be/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*", "https://youtu.be/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtu.be/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/icon128.png"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtu.be/*"
+      ]
     }
   ]
 }
