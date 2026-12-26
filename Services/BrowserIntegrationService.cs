@@ -38,7 +38,7 @@ public static class BrowserIntegrationService
         var baseDirectory = AppContext.BaseDirectory;
         var hostPath = Path.Combine(baseDirectory, "El3AlmeyBrowserHost.exe");
         if (!File.Exists(hostPath))
-            throw new FileNotFoundException("The native messaging host was not found. Install the application using the Windows Setup package first.", hostPath);
+            throw new FileNotFoundException("The native messaging host executable is missing from the application output. Run dotnet build again; the build now publishes the host automatically. For a packaged installation, reinstall using the Windows Setup package.", hostPath);
 
         var appPath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(appPath) || !File.Exists(appPath))
