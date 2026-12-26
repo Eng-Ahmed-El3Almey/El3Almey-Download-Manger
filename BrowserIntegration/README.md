@@ -39,3 +39,8 @@ If Edge is not installed, omit the optional `-EdgeExtensionId` argument. Restart
 - Advanced playlist options: subtitles, thumbnail embedding, chapters, numbering, and playlist subfolders.
 - Quick Download settings are remembered between uses.
 - If the desktop app is closed, its normal startup checks run before the request is processed.
+
+
+## Windows Setup distribution
+
+The Windows Setup build is maintained in [../Installer/README.md](../Installer/README.md). It packages the desktop app and self-contained native messaging host, prepares Chrome and Edge extension ZIPs from `BrowserIntegration/Extension`, registers native messaging during installation, and opens the official store pages. The final Setup requires the permanent extension IDs assigned by the Chrome Web Store and Microsoft Edge Add-ons. Native host registration alone does not confirm that the extension is installed; validate by sending a Quick Download request from each browser.
