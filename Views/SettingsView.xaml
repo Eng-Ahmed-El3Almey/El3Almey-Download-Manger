@@ -493,7 +493,7 @@
               <Button Content="Save &amp; Connect" Command="{Binding ConnectEdgeCommand}" Padding="14,7"/>
             </StackPanel>
             <Border Background="#0B1630" CornerRadius="9" Padding="12" Margin="0,16,0,0">
-              <TextBlock Text="Important: The extension must already be installed and enabled in the browser. Entering its ID registers the desktop native host; it does not install the extension." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+              <TextBlock Text="First install the unpacked extension: open chrome://extensions or edge://extensions, enable Developer mode, choose Load unpacked, and select the BrowserIntegration\\Extension folder inside the application installation. Copy the extension ID shown by the browser into the matching field. Save & Connect registers the native host for that browser; it does not install the extension." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
             </Border>
           </StackPanel>
         </Grid>
