@@ -186,11 +186,18 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     void DisconnectEdge()
     {
-        BrowserIntegrationService.Disconnect("edge");
-        S.EdgeExtensionId = "";
-        SettingsStore.Save();
-        EdgeExtensionId = "";
-        EdgeIntegrationStatus = "Not registered";
+        try
+        {
+            BrowserIntegrationService.Disconnect("edge");
+            S.EdgeExtensionId = "";
+            SettingsStore.Save();
+            EdgeExtensionId = "";
+            EdgeIntegrationStatus = "Not registered";
+        }
+        catch (Exception ex)
+        {
+            EdgeIntegrationStatus = ex.Message;
+        }
     }
 
     void ConnectBrowser(string browser, string extensionId)
