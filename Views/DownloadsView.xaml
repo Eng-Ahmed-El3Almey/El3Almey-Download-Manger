@@ -46,26 +46,89 @@
         <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding QueuedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Queued"/>
       </StackPanel>
 
-      <!-- overall download progress -->
-      <Border Grid.Row="2" Margin="0,0,0,16" Padding="16,13" Background="#112342"
-              BorderBrush="#2B456B" BorderThickness="1" CornerRadius="12">
-        <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="10"/></Grid.RowDefinitions>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <StackPanel Grid.Row="0" Grid.Column="0">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Overall download progress" FontSize="14" FontWeight="SemiBold" Foreground="#EAF2FF"/>
-              <TextBlock Text="{Binding AggregateFilesText}" FontSize="12" Foreground="#91A9CC" Margin="12,1,0,0"/>
+      <!-- overall download progress toggle and panel -->
+      <Grid Grid.Row="2" Margin="0,0,0,16">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ToggleButton x:Name="AggregateProgressToggle"
+                      Grid.Row="0"
+                      IsChecked="True"
+                      HorizontalAlignment="Right"
+                      MinWidth="190"
+                      Height="36"
+                      Padding="14,6"
+                      Cursor="Hand"
+                      Content="Hide overall progress"
+                      Background="#142B4D"
+                      Foreground="#DCEAFF"
+                      BorderBrush="#355783"
+                      BorderThickness="1">
+          <ToggleButton.Style>
+            <Style TargetType="ToggleButton">
+              <Setter Property="Background" Value="#142B4D"/>
+              <Setter Property="Foreground" Value="#DCEAFF"/>
+              <Setter Property="BorderBrush" Value="#355783"/>
+              <Setter Property="BorderThickness" Value="1"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="ToggleBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                      <ContentPresenter HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="ToggleBorder" Property="Background" Value="#234675"/>
+                        <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#4A9BFF"/>
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter Property="Content" Value="Hide overall progress"/>
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="False">
+                        <Setter Property="Content" Value="Show overall progress"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ToggleButton.Style>
+        </ToggleButton>
+
+        <Border Grid.Row="1"
+                Margin="0,10,0,0"
+                Padding="16,13"
+                Background="#112342"
+                BorderBrush="#2B456B"
+                BorderThickness="1"
+                CornerRadius="12"
+                Visibility="{Binding IsChecked, ElementName=AggregateProgressToggle, Converter={StaticResource B2V}}">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="10"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Grid.Row="0" Grid.Column="0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Overall download progress" FontSize="14" FontWeight="SemiBold" Foreground="#EAF2FF"/>
+                <TextBlock Text="{Binding AggregateFilesText}" FontSize="12" Foreground="#91A9CC" Margin="12,1,0,0"/>
+              </StackPanel>
+              <TextBlock Text="{Binding AggregateSizeText}" FontSize="12" Foreground="#AFC4E4" Margin="0,5,0,0"
+                         FlowDirection="LeftToRight"/>
             </StackPanel>
-            <TextBlock Text="{Binding AggregateSizeText}" FontSize="12" Foreground="#AFC4E4" Margin="0,5,0,0"
-                       FlowDirection="LeftToRight"/>
-          </StackPanel>
-          <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AggregatePercentText}" FontSize="20"
-                     FontWeight="Bold" Foreground="#65ADFF" VerticalAlignment="Center" Margin="18,0,2,0"/>
-          <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Height="8" Minimum="0" Maximum="100"
-                       Value="{Binding AggregateProgress, Mode=OneWay}" Background="#263B5C" Foreground="#4A9BFF"/>
-        </Grid>
-      </Border>
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AggregatePercentText}" FontSize="20"
+                       FontWeight="Bold" Foreground="#65ADFF" VerticalAlignment="Center" Margin="18,0,2,0"/>
+            <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Height="8" Minimum="0" Maximum="100"
+                         Value="{Binding AggregateProgress, Mode=OneWay}" Background="#263B5C" Foreground="#4A9BFF"/>
+          </Grid>
+        </Border>
+      </Grid>
 
       <!-- table -->
       <Border Grid.Row="3" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12">
