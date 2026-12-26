@@ -1,5 +1,47 @@
 const HOST_NAME = "com.el3almey.download_manager";
 
+let heartbeatPort = null;
+let heartbeatTimer = null;
+let reconnectTimer = null;
+
+function getBrowserName() {
+  return navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+}
+
+function startConnectionHeartbeat() {
+  if (heartbeatPort) return;
+  try {
+    heartbeatPort = chrome.runtime.connectNative(HOST_NAME);
+    heartbeatPort.onMessage.addListener(response => {
+      if (!response || response.action !== "heartbeat") return;
+    });
+    heartbeatPort.onDisconnect.addListener(() => {
+      heartbeatPort = null;
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(startConnectionHeartbeat, 5000);
+    });
+    const sendHeartbeat = () => {
+      if (!heartbeatPort) return;
+      try {
+        heartbeatPort.postMessage({ action: "heartbeat", browser: getBrowserName() });
+      } catch {
+        try { heartbeatPort.disconnect(); } catch { /* The port is already closed. */ }
+      }
+    };
+    sendHeartbeat();
+    heartbeatTimer = setInterval(sendHeartbeat, 4000);
+  } catch {
+    heartbeatPort = null;
+    reconnectTimer = setTimeout(startConnectionHeartbeat, 5000);
+  }
+}
+
+chrome.runtime.onStartup.addListener(startConnectionHeartbeat);
+chrome.runtime.onInstalled.addListener(startConnectionHeartbeat);
+startConnectionHeartbeat();
+
 chrome.action.onClicked.addListener(tab => {
   if (!tab.id) return;
   chrome.tabs.sendMessage(tab.id, { type: "ELM_OPEN_QUICK_DOWNLOAD" }, () => {
