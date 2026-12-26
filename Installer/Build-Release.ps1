@@ -2,8 +2,7 @@
 param(
     [string]$ChromeExtensionId,
     [string]$EdgeExtensionId,
-    [string]$Configuration = "Release",
-    [switch]$SkipInstaller
+    [string]$Configuration = "Release"
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,22 +18,28 @@ $iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 7\ISCC.exe"
 function Assert-ExtensionId {
     param([string]$Value, [string]$Name)
     if ($Value -notmatch '^[a-p]{32}$') {
-        throw "$Name must be the 32-character extension ID assigned by its official browser store."
+        throw "$Name must be a 32-character extension ID assigned by its browser store."
     }
 }
 
-if (-not $SkipInstaller) {
+$hasChromeId = -not [string]::IsNullOrWhiteSpace($ChromeExtensionId)
+$hasEdgeId = -not [string]::IsNullOrWhiteSpace($EdgeExtensionId)
+if ($hasChromeId -xor $hasEdgeId) {
+    throw "Supply both ChromeExtensionId and EdgeExtensionId, or omit both to build Setup without browser registration."
+}
+$enableBrowserIntegration = $hasChromeId -and $hasEdgeId
+if ($enableBrowserIntegration) {
     Assert-ExtensionId -Value $ChromeExtensionId -Name "ChromeExtensionId"
     Assert-ExtensionId -Value $EdgeExtensionId -Name "EdgeExtensionId"
-    if ($ChromeExtensionId -eq $EdgeExtensionId) { throw "Chrome and Edge store extension IDs must be different." }
-    if (-not (Test-Path $iscc -PathType Leaf)) {
-        throw "Inno Setup 7 compiler was not found at: $iscc"
-    }
+    if ($ChromeExtensionId -eq $EdgeExtensionId) { throw "Chrome and Edge extension IDs must be different." }
+}
+if (-not (Test-Path $iscc -PathType Leaf)) {
+    throw "Inno Setup 7 compiler was not found at: $iscc"
 }
 
-if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
-if (Test-Path $hostPublishDir) { Remove-Item $hostPublishDir -Recurse -Force }
-if (Test-Path $storeDir) { Remove-Item $storeDir -Recurse -Force }
+foreach ($path in @($publishDir, $hostPublishDir, $storeDir)) {
+    if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+}
 New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
 New-Item -ItemType Directory -Path $hostPublishDir -Force | Out-Null
 
@@ -54,26 +59,29 @@ $integrationDir = Join-Path $publishDir "BrowserIntegration"
 New-Item -ItemType Directory -Path $integrationDir -Force | Out-Null
 Copy-Item (Join-Path $repoRoot "BrowserIntegration\InstallBrowserIntegration.ps1") $integrationDir -Force
 Copy-Item (Join-Path $PSScriptRoot "UninstallBrowserIntegration.ps1") $integrationDir -Force
+$extensionSource = Join-Path $repoRoot "BrowserIntegration\Extension"
+$extensionDestination = Join-Path $integrationDir "Extension"
+Copy-Item $extensionSource -Destination $extensionDestination -Recurse -Force
 
 $appExe = Join-Path $publishDir "El3AlmeyDownloadManager.exe"
 if (-not (Test-Path $appExe -PathType Leaf)) { throw "Published desktop application executable was not found." }
 
 New-Item -ItemType Directory -Path $storeDir -Force | Out-Null
-$extensionDir = Join-Path $repoRoot "BrowserIntegration\Extension"
 $chromeZip = Join-Path $storeDir "El3Almey-Chrome-Extension.zip"
 $edgeZip = Join-Path $storeDir "El3Almey-Edge-Extension.zip"
-Compress-Archive -Path (Join-Path $extensionDir "*") -DestinationPath $chromeZip -CompressionLevel Optimal -Force
-Compress-Archive -Path (Join-Path $extensionDir "*") -DestinationPath $edgeZip -CompressionLevel Optimal -Force
+Compress-Archive -Path (Join-Path $extensionSource "*") -DestinationPath $chromeZip -CompressionLevel Optimal -Force
+Compress-Archive -Path (Join-Path $extensionSource "*") -DestinationPath $edgeZip -CompressionLevel Optimal -Force
 
 Write-Host "Publish output: $publishDir"
-Write-Host "Chrome store package: $chromeZip"
-Write-Host "Edge store package: $edgeZip"
-if ($SkipInstaller) {
-    Write-Host "Installer compilation skipped. Supply both official store extension IDs to build Setup."
-    exit 0
+Write-Host "Chrome extension package: $chromeZip"
+Write-Host "Edge extension package: $edgeZip"
+if ($enableBrowserIntegration) {
+    Write-Host "Official extension IDs supplied. Browser native-host registration will be enabled."
+    & $iscc "/DPublishDir=$publishDir" "/DRepoRoot=$repoRoot" "/DEnableBrowserIntegration=1" "/DChromeExtensionId=$ChromeExtensionId" "/DEdgeExtensionId=$EdgeExtensionId" $issFile
 }
-
-Write-Host "Compiling Windows Setup..."
-& $iscc "/DPublishDir=$publishDir" "/DRepoRoot=$repoRoot" "/DChromeExtensionId=$ChromeExtensionId" "/DEdgeExtensionId=$EdgeExtensionId" $issFile
+else {
+    Write-Host "No store IDs supplied. Building Setup with browser files staged but native-host registration disabled."
+    & $iscc "/DPublishDir=$publishDir" "/DRepoRoot=$repoRoot" "/DEnableBrowserIntegration=0" $issFile
+}
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 Write-Host "Setup build completed."
