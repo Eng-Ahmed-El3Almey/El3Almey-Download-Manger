@@ -72,6 +72,21 @@ public partial class DownloadsViewModel : ObservableObject
     public string AggregatePercentText => AggregateTotalBytes > 0 ? $"{AggregateProgress:0.0}%" : "—";
     public string AggregateFilesText => $"{AggregateItems.Count()} files in queue";
 
+    IEnumerable<DownloadItem> AggregateItems => _mgr.Items.Where(i =>
+        !i.IsPlaylist
+            ? i.Status != DownloadStatus.Completed
+            : _mgr.Items.Any(child => child.PlaylistGroupId == i.PlaylistGroupId && child.Status != DownloadStatus.Completed));
+    public long AggregateTotalBytes => AggregateItems.Sum(i => Math.Max(0, i.TotalBytes));
+    public long AggregateDownloadedBytes => AggregateItems.Sum(i =>
+        i.TotalBytes <= 0 ? 0 : (long)(i.TotalBytes * Math.Clamp(i.Progress, 0, 100) / 100.0));
+    public double AggregateProgress => AggregateTotalBytes > 0
+        ? Math.Clamp(AggregateDownloadedBytes * 100.0 / AggregateTotalBytes, 0, 100) : 0;
+    public string AggregateSizeText => AggregateTotalBytes > 0
+        ? $"{Fmt.Bytes(AggregateDownloadedBytes)} / {Fmt.Bytes(AggregateTotalBytes)} downloaded"
+        : "Calculating total size...";
+    public string AggregatePercentText => AggregateTotalBytes > 0 ? $"{AggregateProgress:0.0}%" : "—";
+    public string AggregateFilesText => $"{AggregateItems.Count()} files in queue";
+
     public string FooterText =>
         $"{AllCount} {Loc.T("S.Items")}  •  {Count(DownloadStatus.Downloading)} {Loc.T("S.St.Downloading")}  •  " +
         $"{Count(DownloadStatus.Paused)} {Loc.T("S.St.Paused")}  •  {Count(DownloadStatus.Completed)} {Loc.T("S.St.Completed")}  •  " +
@@ -101,6 +116,16 @@ public partial class DownloadsViewModel : ObservableObject
     partial void OnSelectedSortChanged(SortOption value) => Refresh();
     partial void OnSelectedCountChanged(int value) { OnPropertyChanged(nameof(HasSelection)); OnPropertyChanged(nameof(SelectedText)); }
     partial void OnAllSelectedChanged(bool value) { foreach (var i in Items) i.IsSelected = value; }
+
+    void RaiseAggregateProgress()
+    {
+        OnPropertyChanged(nameof(AggregateTotalBytes));
+        OnPropertyChanged(nameof(AggregateDownloadedBytes));
+        OnPropertyChanged(nameof(AggregateProgress));
+        OnPropertyChanged(nameof(AggregateSizeText));
+        OnPropertyChanged(nameof(AggregatePercentText));
+        OnPropertyChanged(nameof(AggregateFilesText));
+    }
 
     void RaiseAggregateProgress()
     {
