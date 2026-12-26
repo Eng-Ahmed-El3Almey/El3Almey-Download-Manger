@@ -3,6 +3,24 @@ const HOST_NAME = "com.el3almey.download_manager";
 let heartbeatPort = null;
 let heartbeatTimer = null;
 let reconnectTimer = null;
+let connectionStatus = "connecting";
+let connectionMessage = "Connecting to El3Almey Download Manager…";
+
+function updateConnectionStatus(status, message) {
+  connectionStatus = status;
+  connectionMessage = message || status;
+  const badgeText = status === "connected" ? "ON" : status === "connecting" ? "…" : "OFF";
+  const badgeColor = status === "connected" ? "#19a66a" : status === "connecting" ? "#d99a22" : "#c44747";
+  chrome.action.setBadgeText({ text: badgeText });
+  chrome.action.setBadgeBackgroundColor({ color: badgeColor });
+  chrome.action.setTitle({ title: "El3Almey Download Manager — " + connectionMessage });
+  chrome.runtime.sendMessage({
+    type: "ELM_CONNECTION_STATUS_CHANGED",
+    status: connectionStatus,
+    message: connectionMessage
+  }).catch(() => {});
+}
+
 
 function getBrowserName() {
   return navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
@@ -12,10 +30,19 @@ function startConnectionHeartbeat() {
   if (heartbeatPort) return;
   try {
     heartbeatPort = chrome.runtime.connectNative(HOST_NAME);
+    updateConnectionStatus("connecting", "Checking Download Manager connection…");
+    heartbeatPort.onMessage.addListener(response => {
+      if (response?.ok) {
+        updateConnectionStatus("connected", "Connected to Download Manager");
+      } else {
+        updateConnectionStatus("disconnected", response?.message || "Download Manager is not running");
+      }
+    });
     heartbeatPort.onMessage.addListener(response => {
       if (!response || response.action !== "heartbeat") return;
     });
     heartbeatPort.onDisconnect.addListener(() => {
+      updateConnectionStatus("disconnected", chrome.runtime.lastError?.message || "Connection to Download Manager was lost");
       heartbeatPort = null;
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = null;
@@ -32,12 +59,14 @@ function startConnectionHeartbeat() {
     };
     sendHeartbeat();
     heartbeatTimer = setInterval(sendHeartbeat, 4000);
-  } catch {
+  } catch (error) {
     heartbeatPort = null;
+    updateConnectionStatus("disconnected", error?.message || "Native messaging host is unavailable");
     reconnectTimer = setTimeout(startConnectionHeartbeat, 5000);
   }
 }
 
+updateConnectionStatus("connecting", "Connecting to Download Manager…");
 chrome.runtime.onStartup.addListener(startConnectionHeartbeat);
 chrome.runtime.onInstalled.addListener(startConnectionHeartbeat);
 startConnectionHeartbeat();
@@ -51,6 +80,11 @@ chrome.action.onClicked.addListener(tab => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "ELM_GET_CONNECTION_STATUS") {
+    sendResponse({ status: connectionStatus, message: connectionMessage });
+    return;
+  }
+
   const validAction = message && ["video", "playlist"].includes(message.action);
   const validUrl = typeof message.url === "string";
   const validQuickOptions = !message.quick || (
