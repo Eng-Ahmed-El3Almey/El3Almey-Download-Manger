@@ -62,6 +62,6 @@ if ($SkipInstaller) {
 }
 
 Write-Host "Compiling Windows Setup..."
-& $iscc "/DPublishDir=$publishDir" "/DChromeExtensionId=$ChromeExtensionId" "/DEdgeExtensionId=$EdgeExtensionId" $issFile
+& $iscc "/DPublishDir=$publishDir" "/DRepoRoot=$repoRoot" "/DChromeExtensionId=$ChromeExtensionId" "/DEdgeExtensionId=$EdgeExtensionId" $issFile
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 Write-Host "Setup build completed."
