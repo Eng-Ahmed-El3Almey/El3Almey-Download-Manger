@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     readonly TrackingPlaylistView _trackingView;
     readonly ThumbnailEmbedderView _thumbnailEmbedderView;
     readonly SettingsView _settingsView;
+    readonly BrowserIntegrationView _browserIntegrationView;
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
     readonly YouTubeBrowserView _youtubeView;
@@ -103,6 +104,7 @@ public partial class MainWindow : Window
         _trackingView = new TrackingPlaylistView { DataContext = _tracking };
         _thumbnailEmbedderView = new ThumbnailEmbedderView();
         _settingsView = new SettingsView { DataContext = _settings };
+        _browserIntegrationView = new BrowserIntegrationView { DataContext = _settings };
         _errorLogView = new ErrorLogView();
         _shortcutsView = new ShortcutsView();
         _youtubeView = new YouTubeBrowserView();
@@ -373,6 +375,7 @@ public partial class MainWindow : Window
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
     void ShowThumbnailEmbedder() => Navigate(_thumbnailEmbedderView, NavThumbnailEmbedder, false);
     void ShowSettings() => Navigate(_settingsView, NavSettings, false);
+    void ShowBrowserIntegration() => Navigate(_browserIntegrationView, NavBrowserIntegration, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
 
@@ -430,6 +433,7 @@ public partial class MainWindow : Window
     void NavTrackingPlaylist_Click(object s, RoutedEventArgs e) => ShowTrackingPlaylist();
     void NavThumbnailEmbedder_Click(object s, RoutedEventArgs e) => ShowThumbnailEmbedder();
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
+    void NavBrowserIntegration_Click(object s, RoutedEventArgs e) => ShowBrowserIntegration();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
 
