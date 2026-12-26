@@ -129,6 +129,7 @@ public partial class DownloadsViewModel : ObservableObject
 
     public void Refresh()
     {
+        RaiseAggregateProgress();
         if (IsPlaylistDetailOpen && PlaylistItems.Count > 0)
         {
             PlaylistDetailSummary = BuildPlaylistSummary(PlaylistItems);
