@@ -19,7 +19,7 @@
   <Grid>
     <Grid>
       <Grid.RowDefinitions>
-        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
       <!-- header -->
@@ -46,8 +46,29 @@
         <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding QueuedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Queued"/>
       </StackPanel>
 
+      <!-- overall download progress -->
+      <Border Grid.Row="2" Margin="0,0,0,16" Padding="16,13" Background="#112342"
+              BorderBrush="#2B456B" BorderThickness="1" CornerRadius="12">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="10"/></Grid.RowDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Grid.Row="0" Grid.Column="0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Overall download progress" FontSize="14" FontWeight="SemiBold" Foreground="#EAF2FF"/>
+              <TextBlock Text="{Binding AggregateFilesText}" FontSize="12" Foreground="#91A9CC" Margin="12,1,0,0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding AggregateSizeText}" FontSize="12" Foreground="#AFC4E4" Margin="0,5,0,0"
+                       FlowDirection="LeftToRight"/>
+          </StackPanel>
+          <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AggregatePercentText}" FontSize="20"
+                     FontWeight="Bold" Foreground="#65ADFF" VerticalAlignment="Center" Margin="18,0,2,0"/>
+          <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Height="8" Minimum="0" Maximum="100"
+                       Value="{Binding AggregateProgress, Mode=OneWay}" Background="#263B5C" Foreground="#4A9BFF"/>
+        </Grid>
+      </Border>
+
       <!-- table -->
-      <Border Grid.Row="2" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12">
+      <Border Grid.Row="3" Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="12">
         <Grid>
           <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
@@ -211,7 +232,7 @@
       </Border>
 
       <!-- footer -->
-      <Grid Grid.Row="3" Margin="0,14,0,0">
+      <Grid Grid.Row="4" Margin="0,14,0,0">
         <TextBlock Text="{Binding FooterText}" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
           <TextBlock Text="{DynamicResource S.SortBy}" Style="{StaticResource Muted}" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0"/>
