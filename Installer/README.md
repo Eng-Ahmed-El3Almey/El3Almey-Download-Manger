@@ -1,55 +1,46 @@
 # Windows Setup Build
 
-This folder builds the x64 Windows installer and prepares Chrome / Microsoft Edge native messaging integration.
+Build the x64 Windows installer before browser extensions are published. Official store IDs are optional.
 
 ## Prerequisites
 
 - Windows 10 or 11 x64.
 - .NET 8 SDK.
-- Inno Setup 7.
-- Published Chrome Web Store and Microsoft Edge Add-ons listings.
-- The 32-character extension IDs assigned by those stores.
+- Inno Setup 7 installed at the standard per-user location.
 
-The final distributable Setup must use the real extension IDs assigned by both stores. Do not use placeholder or unpacked-extension IDs.
-
-## Build
+## Build Setup now (without publishing extensions)
 
 Run PowerShell from the repository root:
 
-    .\Installer\Build-Release.ps1 -ChromeExtensionId "CHROME_WEB_STORE_EXTENSION_ID" -EdgeExtensionId "EDGE_ADDONS_EXTENSION_ID"
+    .\Installer\Build-Release.ps1
 
-To publish and inspect the application files before store IDs are available:
-
-    .\Installer\Build-Release.ps1 -SkipInstaller
-
-The script publishes the WPF application and self-contained native messaging host, stages the integration scripts, creates separate Chrome and Edge extension ZIP packages, and compiles Setup when both official store IDs are supplied. The two ZIP files are currently identical because the extension uses the same Manifest V3 package for both Chromium browsers.
+This publishes the WPF application and self-contained native messaging host, stages the Chrome/Edge extension files inside the installation package, creates separate extension ZIP packages, and compiles Windows Setup without registering the native host in either browser.
 
 Output:
 
     artifacts\publish\win-x64\
+    artifacts\store\El3Almey-Chrome-Extension.zip
+    artifacts\store\El3Almey-Edge-Extension.zip
     artifacts\setup\El3AlmeyDownloadManager-Setup-x64.exe
 
-## Installer behavior
+## Enable browser registration later
 
-1. Installs the desktop application and native messaging host per Windows user without administrator elevation.
-2. Registers the native messaging host for Chrome and Microsoft Edge using the official extension IDs.
-3. Opens both official browser-store listing pages so the user can select Add to Chrome / Get.
+After both extensions have official store IDs, run:
+
+    .\Installer\Build-Release.ps1 -ChromeExtensionId "CHROME_WEB_STORE_EXTENSION_ID" -EdgeExtensionId "EDGE_ADDONS_EXTENSION_ID"
+
+The installer will then register native messaging for Chrome and Edge and offer to open their store listings. Both IDs must be valid, distinct 32-character Chromium extension IDs. Supplying only one ID is not allowed.
+
+## Installer behavior without store IDs
+
+1. Installs the desktop application and self-contained native messaging host per Windows user.
+2. Includes the extension files under the installed BrowserIntegration\Extension folder for later use.
+3. Does not create browser native-messaging registry entries or claim that Quick Download is connected.
 4. Offers to launch the desktop application.
-5. On uninstall, removes only native messaging registrations that point to this installation.
+5. On uninstall, removes only native-messaging registrations that point to this installation.
 
-The browser extensions are installed by the browsers from their official stores. Setup does not enable Developer mode, sideload unpacked extensions, or silently bypass browser security.
-
-## Store publishing checklist
-
-- Upload the extension package from BrowserIntegration/Extension to both stores.
-- Complete each store's privacy, permissions, support, and listing requirements.
-- Record the permanent extension ID from each store.
-- Verify each published extension can connect to the installed native messaging host.
-- Build Setup with those exact IDs and test on a clean Windows account with Chrome and Edge.
-
-Native messaging registration alone does not prove that an extension is installed. The first Quick Download request from each installed extension is the end-to-end connection test.
-
+The extension is not automatically installed. Loading it unpacked requires the browser's Developer mode and is intended for local testing only. For public distribution, publish through the official stores first.
 
 ## Branch-specific notes
 
-This installer build is intended for the Windows desktop application on this branch. It packages the Chrome and Microsoft Edge extension from `BrowserIntegration/Extension`. Existing branch-specific application features, including Thumbnail Embedder, are preserved.
+This installer packages the application and the Chrome/Edge extension located in this branch. Existing branch-specific application features are preserved. The Thumbnail Embedder feature remains part of this branch.
