@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-$installDirectory = Split-Path -Parent $PSScriptRoot
+$installDirectory = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
 $manifestName = "com.el3almey.download_manager"
 $registrations = @(
     "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$manifestName",
