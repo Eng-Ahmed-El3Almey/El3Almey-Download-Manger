@@ -25,6 +25,7 @@ function Assert-ExtensionId {
 if (-not $SkipInstaller) {
     Assert-ExtensionId -Value $ChromeExtensionId -Name "ChromeExtensionId"
     Assert-ExtensionId -Value $EdgeExtensionId -Name "EdgeExtensionId"
+    if ($ChromeExtensionId -eq $EdgeExtensionId) { throw "Chrome and Edge store extension IDs must be different." }
     if (-not (Test-Path $iscc -PathType Leaf)) {
         throw "Inno Setup 7 compiler was not found at: $iscc"
     }
@@ -32,6 +33,7 @@ if (-not $SkipInstaller) {
 
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 if (Test-Path $hostPublishDir) { Remove-Item $hostPublishDir -Recurse -Force }
+if (Test-Path $storeDir) { Remove-Item $storeDir -Recurse -Force }
 New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
 New-Item -ItemType Directory -Path $hostPublishDir -Force | Out-Null
 
@@ -55,7 +57,16 @@ Copy-Item (Join-Path $PSScriptRoot "UninstallBrowserIntegration.ps1") $integrati
 $appExe = Join-Path $publishDir "El3AlmeyDownloadManager.exe"
 if (-not (Test-Path $appExe -PathType Leaf)) { throw "Published desktop application executable was not found." }
 
+New-Item -ItemType Directory -Path $storeDir -Force | Out-Null
+$extensionDir = Join-Path $repoRoot "BrowserIntegration\\Extension"
+$chromeZip = Join-Path $storeDir "El3Almey-Chrome-Extension.zip"
+$edgeZip = Join-Path $storeDir "El3Almey-Edge-Extension.zip"
+Compress-Archive -Path (Join-Path $extensionDir "*") -DestinationPath $chromeZip -CompressionLevel Optimal -Force
+Compress-Archive -Path (Join-Path $extensionDir "*") -DestinationPath $edgeZip -CompressionLevel Optimal -Force
+
 Write-Host "Publish output: $publishDir"
+Write-Host "Chrome store package: $chromeZip"
+Write-Host "Edge store package: $edgeZip"
 if ($SkipInstaller) {
     Write-Host "Installer compilation skipped. Supply both official store extension IDs to build Setup."
     exit 0
