@@ -27,15 +27,20 @@
     <Resource Include="Assets\app-icon.ico" />
   </ItemGroup>
 
-  <!-- Build the native messaging host beside the desktop app for local development.
-       This keeps Browser Integration usable from dotnet run as well as from Setup. -->
+  <!-- Publish the native host to an isolated staging directory.
+       Never bundle into the desktop app output directory: that directory already
+       contains the desktop app files and can conflict with single-file bundling. -->
   <Target Name="BuildBrowserNativeMessagingHost"
           AfterTargets="Build"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(OS)' == 'Windows_NT'">
     <PropertyGroup>
       <_NativeHostProject>$(MSBuildProjectDirectory)\BrowserIntegration\NativeHost\El3AlmeyBrowserHost.csproj</_NativeHostProject>
+      <_NativeHostPublishDir>$(MSBuildProjectDirectory)\obj\NativeHostPublish\$(Configuration)\</_NativeHostPublishDir>
     </PropertyGroup>
-    <Exec Command="dotnet publish &quot;$(_NativeHostProject)&quot; --configuration &quot;$(Configuration)&quot; --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output &quot;$(TargetDir)&quot;" />
+    <RemoveDir Directories="$(_NativeHostPublishDir)" />
+    <Exec Command="dotnet publish &quot;$(_NativeHostProject)&quot; --configuration &quot;$(Configuration)&quot; --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output &quot;$(_NativeHostPublishDir)&quot;" />
+    <Copy SourceFiles="$(_NativeHostPublishDir)El3AlmeyBrowserHost.exe"
+          DestinationFolder="$(TargetDir)" />
   </Target>
 
 </Project>
