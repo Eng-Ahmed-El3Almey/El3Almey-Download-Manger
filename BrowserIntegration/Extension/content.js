@@ -2,6 +2,42 @@
   const ROOT_ID = "el3almey-download-manager-actions";
   const STYLE_ID = ROOT_ID + "-styles";
   let lastUrl = location.href;
+
+  // Content scripts can outlive an extension reload in an already-open YouTube tab.
+  // Guard every runtime call so an invalidated context cannot throw repeatedly.
+  function getExtensionRuntime() {
+    try {
+      if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.id) return null;
+      return chrome.runtime;
+    } catch {
+      return null;
+    }
+  }
+
+  function sendExtensionMessage(message, callback) {
+    const runtime = getExtensionRuntime();
+    if (!runtime) {
+      callback?.(null, { message: "Extension context is unavailable. Reload this YouTube tab." });
+      return false;
+    }
+    try {
+      runtime.sendMessage(message, response => {
+        let lastError = null;
+        try { lastError = runtime.lastError || null; } catch { /* Context was invalidated. */ }
+        callback?.(response, lastError);
+      });
+      return true;
+    } catch (error) {
+      callback?.(null, error);
+      return false;
+    }
+  }
+
+  function getExtensionUrl(path) {
+    const runtime = getExtensionRuntime();
+    if (!runtime) return "";
+    try { return runtime.getURL(path); } catch { return ""; }
+  }
   const icons = {
     video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>'
   };
@@ -153,13 +189,13 @@
     button.textContent = "Starting…";
     const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
     if (status) status.textContent = "Sending request…";
-    chrome.runtime.sendMessage({ action, url, quick:true, ...settings }, response => {
+    sendExtensionMessage({ action, url, quick:true, ...settings }, (response, lastError) => {
       button.disabled = false;
       button.textContent = "Start Download";
-      if (chrome.runtime.lastError || !response?.ok) {
+      if (lastError || !response?.ok) {
         const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
         if (status) status.textContent = "Could not start download";
-        showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
+        showNotice(response?.message || lastError?.message || "Could not contact the Download Manager.");
         return;
       }
       const status = document.querySelector("#" + ROOT_ID + "-panel .elm-status span:last-child");
@@ -174,8 +210,8 @@
     const indicator = panel.querySelector(".elm-connection");
     const label = indicator?.querySelector("strong");
     if (!indicator || !label) return;
-    chrome.runtime.sendMessage({ type: "ELM_GET_CONNECTION_STATUS" }, response => {
-      if (chrome.runtime.lastError || !response) {
+    sendExtensionMessage({ type: "ELM_GET_CONNECTION_STATUS" }, (response, lastError) => {
+      if (lastError || !response) {
         indicator.dataset.status = "disconnected";
         label.textContent = "Disconnected";
         return;
@@ -197,7 +233,7 @@
     panel.id = ROOT_ID + "-panel";
     panel.setAttribute("aria-label","Quick Download settings");
     panel.innerHTML =
-      '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + chrome.runtime.getURL("icons/icon128.svg") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
+      '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + getExtensionUrl("icons/icon128.svg") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
       '<div class="elm-connection" data-status="connecting"><span class="elm-connection-dot"></span><span>Application connection: <strong>Connecting…</strong></span></div>' +
       '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
       '<div class="elm-section elm-target-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
@@ -395,9 +431,9 @@
     panel.querySelector(".elm-classic").addEventListener("click",()=>{
       const url = selectedTarget === "playlist" ? playlistUrl : videoUrl;
       if (!url) { showNotice("The selected YouTube link is not available."); return; }
-      chrome.runtime.sendMessage({ action:selectedTarget, url }, response=>{
-        if (chrome.runtime.lastError || !response?.ok) {
-          showNotice(response?.message || chrome.runtime.lastError?.message || "Could not contact the Download Manager.");
+      sendExtensionMessage({ action:selectedTarget, url }, (response, lastError)=>{
+        if (lastError || !response?.ok) {
+          showNotice(response?.message || lastError?.message || "Could not contact the Download Manager.");
           return;
         }
         dismissPanel(panel);
@@ -459,7 +495,8 @@
     root.appendChild(button);
   }
 
-  chrome.runtime.onMessage.addListener(message => {
+  const extensionRuntime = getExtensionRuntime();
+  if (extensionRuntime) extensionRuntime.onMessage.addListener(message => {
     if (message?.type !== "ELM_OPEN_QUICK_DOWNLOAD") return;
     const videoUrl = getVideoUrl();
     const playlistUrl = getPlaylistUrl();
