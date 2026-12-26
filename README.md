@@ -1,6 +1,6 @@
 # El3Almey Download Manager — New Design
 
-A Windows desktop media downloader built with C#, .NET 8, and WPF. This branch contains the refreshed application design and the Chrome / Microsoft Edge browser integration.
+A Windows desktop media downloader built with C#, .NET 8, and WPF. This branch contains the refreshed application design and Chrome / Microsoft Edge browser integration.
 
 ## Features
 
@@ -12,50 +12,32 @@ A Windows desktop media downloader built with C#, .NET 8, and WPF. This branch c
 - Chrome and Microsoft Edge extensions for sending YouTube videos and playlists to the application.
 - Native messaging host with single-instance forwarding, URL validation, and startup tool verification.
 
+## Windows installer
+
+The x64 Windows Setup build is documented in [Installer/README.md](Installer/README.md).
+
+The installer publishes the WPF application and self-contained native messaging host, registers Chrome and Edge native messaging, then opens the official extension-store pages. The user installs each extension through the browser store. The final installer requires the permanent extension IDs assigned by the Chrome Web Store and Microsoft Edge Add-ons.
+
+Build command (PowerShell from the repository root):
+
+    .\Installer\Build-Release.ps1 -ChromeExtensionId "CHROME_STORE_ID" -EdgeExtensionId "EDGE_STORE_ID"
+
+To build the publish folder before store IDs are available:
+
+    .\Installer\Build-Release.ps1 -SkipInstaller
+
 ## Browser integration (Chrome and Edge)
 
-The browser extensions add **Download Video** and **Download Playlist** actions to supported YouTube pages. Selecting an action opens the application's **Add Video** screen and resolves the link. It does not start a download automatically; the user chooses the download options and presses **Download**.
+The extension adds a Quick Download panel to YouTube. Choose video or audio, format, quality, and optional advanced settings, then send the task directly to El3Almey Download Manager. The classic Add Video workflow remains available.
 
-### Build the native messaging host
-
-Run from the repository root:
-
-```powershell
-dotnet publish .\BrowserIntegration\NativeHost\El3AlmeyBrowserHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
-```
-
-### Load the extensions
-
-For Chrome, open `chrome://extensions`; for Edge, open `edge://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select:
-
-```
-BrowserIntegration\Extension
-```
-
-Keep this folder in a stable location and copy the extension ID shown by each browser.
-
-### Register native messaging
-
-Run PowerShell as the current Windows user (no administrator elevation is normally required):
-
-```powershell
-.\BrowserIntegration\InstallBrowserIntegration.ps1 `
-  -ChromeExtensionId "CHROME_EXTENSION_ID" `
-  -EdgeExtensionId "EDGE_EXTENSION_ID" `
-  -AppExePath "FULL_PATH_TO_El3AlmeyDownloadManager.exe" `
-  -HostExePath "FULL_PATH_TO_El3AlmeyBrowserHost.exe"
-```
-
-Restart Chrome and Edge after registration. The setup script registers only the Chromium native messaging hosts in this branch.
+For extension development and store packaging, see [BrowserIntegration/README.md](BrowserIntegration/README.md). End users should install the published extensions from the official browser stores; unpacked-extension / Developer mode steps are not part of the Setup flow.
 
 ## Build the application
 
 Requirements: Windows 10/11 and the .NET 8 SDK.
 
-```powershell
-dotnet restore
-dotnet build
-```
+    dotnet restore
+    dotnet build
 
 The application uses yt-dlp and the runtime tools configured by the project. Ensure the required tools are available before running the application.
 
@@ -63,4 +45,4 @@ The application uses yt-dlp and the runtime tools configured by the project. Ens
 
 [Eng-Ahmed-El3Almey / El3Almey-Download-Manger](https://github.com/Eng-Ahmed-El3Almey/El3Almey-Download-Manger)
 
-> This branch intentionally does not include the Firefox extension. Firefox support is maintained separately in the `Firefox-Extension` branch.
+This branch targets Chrome and Microsoft Edge. It does not include Firefox support.
