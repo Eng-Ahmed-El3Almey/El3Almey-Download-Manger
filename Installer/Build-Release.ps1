@@ -12,6 +12,7 @@ $project = Join-Path $repoRoot "El3AlmeyDownloadManager.csproj"
 $hostProject = Join-Path $repoRoot "BrowserIntegration\NativeHost\El3AlmeyBrowserHost.csproj"
 $publishDir = Join-Path $repoRoot "artifacts\publish\win-x64"
 $hostPublishDir = Join-Path $repoRoot "artifacts\native-host"
+$storeDir = Join-Path $repoRoot "artifacts\store"
 $issFile = Join-Path $PSScriptRoot "El3AlmeyDownloadManager.iss"
 $iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 7\ISCC.exe"
 
@@ -58,7 +59,7 @@ $appExe = Join-Path $publishDir "El3AlmeyDownloadManager.exe"
 if (-not (Test-Path $appExe -PathType Leaf)) { throw "Published desktop application executable was not found." }
 
 New-Item -ItemType Directory -Path $storeDir -Force | Out-Null
-$extensionDir = Join-Path $repoRoot "BrowserIntegration\\Extension"
+$extensionDir = Join-Path $repoRoot "BrowserIntegration\Extension"
 $chromeZip = Join-Path $storeDir "El3Almey-Chrome-Extension.zip"
 $edgeZip = Join-Path $storeDir "El3Almey-Edge-Extension.zip"
 Compress-Archive -Path (Join-Path $extensionDir "*") -DestinationPath $chromeZip -CompressionLevel Optimal -Force
