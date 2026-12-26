@@ -80,6 +80,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _showDownloadCompletedNotification;
     [ObservableProperty] private bool _playSoundNotification;
     [ObservableProperty] private string _ffmpegPath;
+    [ObservableProperty] private string _chromeExtensionId;
+    [ObservableProperty] private string _edgeExtensionId;
+    [ObservableProperty] private string _chromeIntegrationStatus;
+    [ObservableProperty] private string _edgeIntegrationStatus;
 
     public Func<string?>? PickFolder { get; set; }
     public Func<string?>? PickFile { get; set; }
@@ -116,6 +120,10 @@ public partial class SettingsViewModel : ObservableObject
         _showDownloadCompletedNotification = S.ShowDownloadCompletedNotification;
         _playSoundNotification = S.PlaySoundNotification;
         _ffmpegPath = S.FfmpegPath;
+        _chromeExtensionId = S.ChromeExtensionId;
+        _edgeExtensionId = S.EdgeExtensionId;
+        _chromeIntegrationStatus = BrowserIntegrationService.GetStatus("chrome");
+        _edgeIntegrationStatus = BrowserIntegrationService.GetStatus("edge");
         _loading = false;
         Loc.Changed += () => { OnPropertyChanged(nameof(FfmpegStatus)); };
     }
@@ -144,6 +152,62 @@ public partial class SettingsViewModel : ObservableObject
     {
         Commit(() => S.FfmpegPath = value);
         OnPropertyChanged(nameof(FfmpegStatus)); OnPropertyChanged(nameof(FfmpegOk));
+    }
+
+    [RelayCommand]
+    void ConnectChrome()
+    {
+        ConnectBrowser("chrome", ChromeExtensionId);
+    }
+
+    [RelayCommand]
+    void ConnectEdge()
+    {
+        ConnectBrowser("edge", EdgeExtensionId);
+    }
+
+    [RelayCommand]
+    void DisconnectChrome()
+    {
+        BrowserIntegrationService.Disconnect("chrome");
+        S.ChromeExtensionId = "";
+        SettingsStore.Save();
+        ChromeExtensionId = "";
+        ChromeIntegrationStatus = "Not registered";
+    }
+
+    [RelayCommand]
+    void DisconnectEdge()
+    {
+        BrowserIntegrationService.Disconnect("edge");
+        S.EdgeExtensionId = "";
+        SettingsStore.Save();
+        EdgeExtensionId = "";
+        EdgeIntegrationStatus = "Not registered";
+    }
+
+    void ConnectBrowser(string browser, string extensionId)
+    {
+        try
+        {
+            BrowserIntegrationService.Connect(browser, extensionId);
+            if (browser == "chrome")
+            {
+                S.ChromeExtensionId = extensionId.Trim();
+                ChromeIntegrationStatus = "Native host registered";
+            }
+            else
+            {
+                S.EdgeExtensionId = extensionId.Trim();
+                EdgeIntegrationStatus = "Native host registered";
+            }
+            SettingsStore.Save();
+        }
+        catch (Exception ex)
+        {
+            if (browser == "chrome") ChromeIntegrationStatus = ex.Message;
+            else EdgeIntegrationStatus = ex.Message;
+        }
     }
 
     [RelayCommand] void BrowseFolder() { var p = PickFolder?.Invoke(); if (!string.IsNullOrEmpty(p)) DownloadFolder = p; }
