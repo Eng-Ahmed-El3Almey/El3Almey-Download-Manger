@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using El3Almey.Services;
+using System.Windows.Threading;
 
 namespace El3Almey.ViewModels;
 
@@ -28,6 +29,7 @@ public class QualityChoice
 public partial class SettingsViewModel : ObservableObject
 {
     readonly bool _loading;
+    private readonly DispatcherTimer _browserStatusTimer;
     static AppSettings S => SettingsStore.Current;
 
     public LanguageOption[] Languages { get; } =
@@ -122,10 +124,20 @@ public partial class SettingsViewModel : ObservableObject
         _ffmpegPath = S.FfmpegPath;
         _chromeExtensionId = S.ChromeExtensionId;
         _edgeExtensionId = S.EdgeExtensionId;
-        _chromeIntegrationStatus = BrowserIntegrationService.GetStatus("chrome");
-        _edgeIntegrationStatus = BrowserIntegrationService.GetStatus("edge");
+        _chromeIntegrationStatus = BrowserIntegrationService.GetLiveStatus("chrome");
+        _edgeIntegrationStatus = BrowserIntegrationService.GetLiveStatus("edge");
         _loading = false;
+
+        _browserStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _browserStatusTimer.Tick += (_, _) => RefreshBrowserStatuses();
+        _browserStatusTimer.Start();
         Loc.Changed += () => { OnPropertyChanged(nameof(FfmpegStatus)); };
+    }
+
+    private void RefreshBrowserStatuses()
+    {
+        ChromeIntegrationStatus = BrowserIntegrationService.GetLiveStatus("chrome");
+        EdgeIntegrationStatus = BrowserIntegrationService.GetLiveStatus("edge");
     }
 
     void Commit(Action set) { if (_loading) return; set(); SettingsStore.Save(); }
@@ -208,12 +220,12 @@ public partial class SettingsViewModel : ObservableObject
             if (browser == "chrome")
             {
                 S.ChromeExtensionId = extensionId.Trim();
-                ChromeIntegrationStatus = "Native host registered";
+                ChromeIntegrationStatus = "Extension not connected";
             }
             else
             {
                 S.EdgeExtensionId = extensionId.Trim();
-                EdgeIntegrationStatus = "Native host registered";
+                EdgeIntegrationStatus = "Extension not connected";
             }
             SettingsStore.Save();
         }
