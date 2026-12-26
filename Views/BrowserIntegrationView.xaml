@@ -85,14 +85,17 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                   <Ellipse Width="7" Height="7" Fill="#6B83A5" VerticalAlignment="Center"/>
                   <StackPanel Grid.Column="1" Margin="7,0,0,0">
-                    <TextBlock Text="REGISTRATION STATUS" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
+                    <TextBlock Text="LIVE CONNECTION" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
                     <TextBlock Text="{Binding ChromeIntegrationStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Foreground" Value="#E7C477"/>
                           <Style.Triggers>
-                            <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Native host registered">
+                            <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Connected">
                               <Setter Property="Foreground" Value="#75D6AD"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Extension not connected">
+                              <Setter Property="Foreground" Value="#E7C477"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Not registered">
                               <Setter Property="Foreground" Value="#B4C5DC"/>
@@ -149,14 +152,17 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                   <Ellipse Width="7" Height="7" Fill="#6B83A5" VerticalAlignment="Center"/>
                   <StackPanel Grid.Column="1" Margin="7,0,0,0">
-                    <TextBlock Text="REGISTRATION STATUS" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
+                    <TextBlock Text="LIVE CONNECTION" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
                     <TextBlock Text="{Binding EdgeIntegrationStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Foreground" Value="#E7C477"/>
                           <Style.Triggers>
-                            <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Native host registered">
+                            <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Connected">
                               <Setter Property="Foreground" Value="#75D6AD"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Extension not connected">
+                              <Setter Property="Foreground" Value="#E7C477"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Not registered">
                               <Setter Property="Foreground" Value="#B4C5DC"/>
