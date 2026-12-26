@@ -37,75 +37,77 @@
         </StackPanel>
       </Grid>
 
-      <!-- chips -->
-      <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,16">
-        <RadioButton GroupName="f" IsChecked="True" Style="{StaticResource Chip}" Content="{Binding AllLabel}" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
-        <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding DownloadingLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Downloading"/>
-        <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding PausedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Paused"/>
-        <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding FailedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Failed"/>
-        <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding QueuedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Queued"/>
-      </StackPanel>
+      <!-- filters and aggregate progress toggle -->
+      <Grid Grid.Row="1" Margin="0,0,0,16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Orientation="Horizontal">
+          <RadioButton GroupName="f" IsChecked="True" Style="{StaticResource Chip}" Content="{Binding AllLabel}" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
+          <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding DownloadingLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Downloading"/>
+          <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding PausedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Paused"/>
+          <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding FailedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Failed"/>
+          <RadioButton GroupName="f" Style="{StaticResource Chip}" Content="{Binding QueuedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="Queued"/>
+        </StackPanel>
+        <Grid Grid.Column="1" Margin="12,0,0,0">
+                  <ToggleButton x:Name="AggregateProgressToggle"
+                                IsChecked="True"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                MinWidth="190"
+                                Height="36"
+                                Padding="14,6"
+                                Cursor="Hand"
+                                Background="#142B4D"
+                                Foreground="#DCEAFF"
+                                BorderBrush="#355783"
+                                BorderThickness="1">
+                    <ToggleButton.Style>
+                      <Style TargetType="ToggleButton">
+                        <Setter Property="Background" Value="#142B4D"/>
+                        <Setter Property="Foreground" Value="#DCEAFF"/>
+                        <Setter Property="BorderBrush" Value="#355783"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="ToggleButton">
+                              <Border x:Name="ToggleBorder"
+                                      Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="{TemplateBinding BorderThickness}"
+                                      CornerRadius="8"
+                                      Padding="{TemplateBinding Padding}">
+                                <TextBlock x:Name="ToggleLabel"
+                                           Text="Hide overall progress"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="ToggleBorder" Property="Background" Value="#234675"/>
+                                  <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#4A9BFF"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                  <Setter TargetName="ToggleLabel" Property="Text" Value="Hide overall progress"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="False">
+                                  <Setter TargetName="ToggleLabel" Property="Text" Value="Show overall progress"/>
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </ToggleButton.Style>
+                  </ToggleButton>
+        </Grid>
+      </Grid>
 
-      <!-- overall download progress toggle and panel -->
+      <!-- overall download progress panel -->
       <Grid Grid.Row="2" Margin="0,0,0,16">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <ToggleButton x:Name="AggregateProgressToggle"
-                      Grid.Row="0"
-                      IsChecked="True"
-                      HorizontalAlignment="Right"
-                      MinWidth="190"
-                      Height="36"
-                      Padding="14,6"
-                      Cursor="Hand"
-                      Background="#142B4D"
-                      Foreground="#DCEAFF"
-                      BorderBrush="#355783"
-                      BorderThickness="1">
-          <ToggleButton.Style>
-            <Style TargetType="ToggleButton">
-              <Setter Property="Background" Value="#142B4D"/>
-              <Setter Property="Foreground" Value="#DCEAFF"/>
-              <Setter Property="BorderBrush" Value="#355783"/>
-              <Setter Property="BorderThickness" Value="1"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="ToggleBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8"
-                            Padding="{TemplateBinding Padding}">
-                      <TextBlock x:Name="ToggleLabel"
-                                 Text="Hide overall progress"
-                                 HorizontalAlignment="Center"
-                                 VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="ToggleBorder" Property="Background" Value="#234675"/>
-                        <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#4A9BFF"/>
-                      </Trigger>
-                      <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="ToggleLabel" Property="Text" Value="Hide overall progress"/>
-                      </Trigger>
-                      <Trigger Property="IsChecked" Value="False">
-                        <Setter TargetName="ToggleLabel" Property="Text" Value="Show overall progress"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ToggleButton.Style>
-        </ToggleButton>
-
-        <Border Grid.Row="1"
-                Margin="0,10,0,0"
+        <Border
+                Margin="0,0,0,0"
                 Padding="16,13"
                 Background="#112342"
                 BorderBrush="#2B456B"
