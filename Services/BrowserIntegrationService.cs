@@ -28,6 +28,33 @@ public static class BrowserIntegrationService
         }
     }
 
+    public static string GetLiveStatus(string browser)
+    {
+        browser = NormalizeBrowser(browser);
+        if (GetStatus(browser) != "Native host registered")
+            return "Not registered";
+
+        try
+        {
+            string heartbeatPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "El3AlmeyDownloadManager",
+                "BrowserConnections",
+                $"{browser}.heartbeat");
+
+            if (!File.Exists(heartbeatPath)) return "Extension not connected";
+            if (!long.TryParse(File.ReadAllText(heartbeatPath).Trim(), out long timestamp))
+                return "Extension not connected";
+
+            long age = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - timestamp;
+            return age is >= 0 and <= 12000 ? "Connected" : "Extension not connected";
+        }
+        catch
+        {
+            return "Status unavailable";
+        }
+    }
+
     public static void Connect(string browser, string extensionId)
     {
         browser = NormalizeBrowser(browser);
