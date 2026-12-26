@@ -68,15 +68,15 @@ public static class BrowserIntegrationService
         browser = NormalizeBrowser(browser);
         var registryPath = GetRegistryPath(browser);
         var manifestPath = GetManifestPath(browser);
+        string? registeredPath;
         using (var key = Registry.CurrentUser.OpenSubKey(registryPath, true))
+            registeredPath = key?.GetValue(null) as string;
+
+        if (!string.IsNullOrWhiteSpace(registeredPath)
+            && string.Equals(Path.GetFullPath(registeredPath), Path.GetFullPath(manifestPath), StringComparison.OrdinalIgnoreCase))
         {
-            var registeredPath = key?.GetValue(null) as string;
-            if (!string.IsNullOrWhiteSpace(registeredPath)
-                && string.Equals(Path.GetFullPath(registeredPath), Path.GetFullPath(manifestPath), StringComparison.OrdinalIgnoreCase))
-            {
-                Registry.CurrentUser.DeleteSubKey(registryPath, false);
-                if (File.Exists(manifestPath)) File.Delete(manifestPath);
-            }
+            Registry.CurrentUser.DeleteSubKey(registryPath, false);
+            if (File.Exists(manifestPath)) File.Delete(manifestPath);
         }
     }
 
