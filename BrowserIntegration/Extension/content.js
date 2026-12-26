@@ -490,7 +490,7 @@
     if(!root){root=document.createElement("div");root.id=ROOT_ID;root.setAttribute("role","group");root.setAttribute("aria-label","El3Almey Download Manager");document.documentElement.appendChild(root);}
     root.replaceChildren();root.hidden=isFullscreen();root.classList.toggle("elm-rtl", isRightToLeftInterface());
     const button=document.createElement("button");
-    button.type="button";button.className="elm-action";button.innerHTML='<img class="elm-action-icon" src="'+chrome.runtime.getURL("icons/icon128.svg")+'" alt="">'+icons.video+"<span>Quick Download</span>";
+    button.type="button";button.className="elm-action";button.innerHTML='<img class="elm-action-icon" src="'+getExtensionUrl("icons/icon128.svg")+'" alt="">'+icons.video+"<span>Quick Download</span>";
     button.addEventListener("click",()=>{const open=document.getElementById(ROOT_ID+"-panel");if(open)open.remove();else createPanel(videoUrl,playlistUrl);});
     root.appendChild(button);
   }
