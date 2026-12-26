@@ -44,3 +44,7 @@ The extension is not automatically installed. Loading it unpacked requires the b
 ## Branch-specific notes
 
 This installer packages the application and the Chrome/Edge extension located in this branch. Existing branch-specific application features are preserved. The Thumbnail Embedder feature remains part of this branch.
+
+## Configure unpacked browser extensions from Settings
+
+When Setup is built without store IDs, the installed app still includes the native messaging host and extension files. After installing the unpacked extension in Chrome or Edge, open **Settings → Browser integration**, enter that browser's extension ID, and select **Save & Connect**. This creates the per-user native-messaging registration from inside the app; it does not install the extension. Chrome and Edge can be connected or disconnected independently.
