@@ -62,8 +62,16 @@ public partial class DownloadsViewModel : ObservableObject
             ? i.Status != DownloadStatus.Completed
             : _mgr.Items.Any(child => child.PlaylistGroupId == i.PlaylistGroupId && child.Status != DownloadStatus.Completed));
     public long AggregateTotalBytes => AggregateItems.Sum(i => Math.Max(0, i.TotalBytes));
-    public long AggregateDownloadedBytes => AggregateItems.Sum(i =>
-        i.TotalBytes <= 0 ? 0 : (long)(i.TotalBytes * Math.Clamp(i.Progress, 0, 100) / 100.0));
+    public long AggregateDownloadedBytes => AggregateItems.Sum(GetDownloadedBytes);
+
+    static long GetDownloadedBytes(DownloadItem item)
+    {
+        if (item.TotalBytes <= 0) return 0;
+        // The engine reserves the final few percentage points for muxing/conversion.
+        double downloadScale = item.IsSubtitleOnly ? 100 : item.IsAudio ? 92 : 95;
+        double downloadedRatio = Math.Clamp(item.Progress / downloadScale, 0, 1);
+        return (long)(item.TotalBytes * downloadedRatio);
+    }
     public double AggregateProgress => AggregateTotalBytes > 0
         ? Math.Clamp(AggregateDownloadedBytes * 100.0 / AggregateTotalBytes, 0, 100) : 0;
     public string AggregateSizeText => AggregateTotalBytes > 0
