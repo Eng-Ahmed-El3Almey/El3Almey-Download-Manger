@@ -55,3 +55,8 @@ The script registers native messaging manifests for Chrome, Edge, and Firefox un
 - Quick Download validates the selected media type, format, quality, and YouTube URL before queuing the task.
 - Video quality uses the best available resolution at or below the requested quality. Playlist videos use the same target quality with per-video fallback.
 - The classic Add Video action remains available and keeps the existing manual workflow.
+
+
+## Windows Setup distribution
+
+The Windows Setup build is maintained in [../Installer/README.md](../Installer/README.md). It packages the desktop app and self-contained native messaging host, prepares Chrome and Edge extension ZIPs from `BrowserIntegration/Extension`, registers native messaging during installation, and opens the official store pages. The final Setup requires the permanent extension IDs assigned by the Chrome Web Store and Microsoft Edge Add-ons. Native host registration alone does not confirm that the extension is installed; validate by sending a Quick Download request from each browser.
