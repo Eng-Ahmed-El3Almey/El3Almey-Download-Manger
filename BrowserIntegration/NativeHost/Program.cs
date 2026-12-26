@@ -38,6 +38,35 @@ internal static class Program
                 var root = document.RootElement;
 
                 string action = root.GetProperty("action").GetString() ?? "";
+                if (action == "heartbeat")
+                {
+                    string browser = root.TryGetProperty("browser", out var browserValue)
+                        ? browserValue.GetString() ?? ""
+                        : "";
+                    if (browser is not ("chrome" or "edge"))
+                    {
+                        await WriteResponseAsync(false, "Unsupported browser.");
+                        continue;
+                    }
+
+                    if (IsApplicationRunning())
+                    {
+                        string heartbeatDirectory = Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                            "El3AlmeyDownloadManager",
+                            "BrowserConnections");
+                        Directory.CreateDirectory(heartbeatDirectory);
+                        string heartbeatPath = Path.Combine(heartbeatDirectory, $"{browser}.heartbeat");
+                        await File.WriteAllTextAsync(heartbeatPath, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+                        await WriteResponseAsync(true, "Connected");
+                    }
+                    else
+                    {
+                        await WriteResponseAsync(false, "El3Almey Download Manager is not running.");
+                    }
+                    continue;
+                }
+
                 string rawUrl = root.GetProperty("url").GetString() ?? "";
                 bool quick = root.TryGetProperty("quick", out var quickValue) && quickValue.ValueKind == JsonValueKind.True;
                 string mediaType = root.TryGetProperty("mediaType", out var mediaTypeValue) ? mediaTypeValue.GetString() ?? "video" : "video";
@@ -153,6 +182,40 @@ internal static class Program
             Log($"Fatal native host error: {exception}");
             return 1;
         }
+    }
+
+    private static bool IsApplicationRunning()
+    {
+        try
+        {
+            string appPathFile = Path.Combine(AppContext.BaseDirectory, "app-path.txt");
+            if (!File.Exists(appPathFile)) return false;
+            string appPath = File.ReadAllText(appPathFile).Trim();
+            if (string.IsNullOrWhiteSpace(appPath)) return false;
+
+            string processName = Path.GetFileNameWithoutExtension(appPath);
+            foreach (Process process in Process.GetProcessesByName(processName))
+            {
+                using (process)
+                {
+                    try
+                    {
+                        if (string.Equals(process.MainModule?.FileName, appPath, StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                    catch
+                    {
+                        // Ignore processes that Windows does not allow this process to inspect.
+                    }
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            Log($"Could not verify application process: {exception.Message}");
+        }
+
+        return false;
     }
 
     private static void Log(string message)
