@@ -69,3 +69,18 @@ This branch additionally includes the **Thumbnail Embedder** screen and workflow
 
 `ThumbnailEmbedder` includes the Thumbnail Embedder feature plus the Chrome and Edge browser integration described above. It does not include Firefox support or the New-Design branch's refreshed application design.
 
+
+
+## Windows Setup (Chrome and Microsoft Edge)
+
+This branch includes the reusable x64 Windows installer build. See [Installer/README.md](Installer/README.md) for prerequisites and build instructions.
+
+Build from PowerShell at the repository root:
+
+    .\Installer\Build-Release.ps1 -ChromeExtensionId "CHROME_STORE_ID" -EdgeExtensionId "EDGE_STORE_ID"
+
+To publish the application and prepare the Chrome / Edge store ZIP packages before the official IDs are available:
+
+    .\Installer\Build-Release.ps1 -SkipInstaller
+
+The script publishes the WPF app and self-contained native messaging host, creates separate Chrome and Edge extension ZIPs under `artifacts\store`, and compiles Setup when both permanent store IDs are provided. Setup registers native messaging and opens the official store pages; the user installs each extension through its browser.
