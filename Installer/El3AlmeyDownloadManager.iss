@@ -45,14 +45,12 @@ Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
-#if EnableBrowserIntegration
 [Run]
+#if EnableBrowserIntegration
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\BrowserIntegration\InstallBrowserIntegration.ps1"" -ChromeExtensionId ""{#ChromeExtensionId}"" -EdgeExtensionId ""{#EdgeExtensionId}"" -AppExePath ""{app}\{#AppExeName}"" -HostExePath ""{app}\El3AlmeyBrowserHost.exe"""; StatusMsg: "Registering Chrome and Microsoft Edge integration..."; Flags: runhidden waituntilterminated
 Filename: "https://chromewebstore.google.com/detail/{#ChromeExtensionId}"; Description: "Open the Chrome Web Store to install the browser extension"; Flags: postinstall shellexec skipifsilent
 Filename: "https://microsoftedge.microsoft.com/addons/detail/{#EdgeExtensionId}"; Description: "Open Microsoft Edge Add-ons to install the browser extension"; Flags: postinstall shellexec skipifsilent
 #endif
-
-[Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
