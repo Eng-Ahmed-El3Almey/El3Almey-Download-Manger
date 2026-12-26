@@ -163,21 +163,35 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     void DisconnectChrome()
     {
-        BrowserIntegrationService.Disconnect("chrome");
-        S.ChromeExtensionId = "";
-        SettingsStore.Save();
-        ChromeExtensionId = "";
-        ChromeIntegrationStatus = "Not registered";
+        try
+        {
+            BrowserIntegrationService.Disconnect("chrome");
+            S.ChromeExtensionId = "";
+            SettingsStore.Save();
+            ChromeExtensionId = "";
+            ChromeIntegrationStatus = "Not registered";
+        }
+        catch (Exception ex)
+        {
+            ChromeIntegrationStatus = ex.Message;
+        }
     }
 
     [RelayCommand]
     void DisconnectEdge()
     {
-        BrowserIntegrationService.Disconnect("edge");
-        S.EdgeExtensionId = "";
-        SettingsStore.Save();
-        EdgeExtensionId = "";
-        EdgeIntegrationStatus = "Not registered";
+        try
+        {
+            BrowserIntegrationService.Disconnect("edge");
+            S.EdgeExtensionId = "";
+            SettingsStore.Save();
+            EdgeExtensionId = "";
+            EdgeIntegrationStatus = "Not registered";
+        }
+        catch (Exception ex)
+        {
+            EdgeIntegrationStatus = ex.Message;
+        }
     }
 
     void ConnectBrowser(string browser, string extensionId)
