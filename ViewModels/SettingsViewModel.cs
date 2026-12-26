@@ -169,11 +169,18 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     void DisconnectChrome()
     {
-        BrowserIntegrationService.Disconnect("chrome");
-        S.ChromeExtensionId = "";
-        SettingsStore.Save();
-        ChromeExtensionId = "";
-        ChromeIntegrationStatus = "Not registered";
+        try
+        {
+            BrowserIntegrationService.Disconnect("chrome");
+            S.ChromeExtensionId = "";
+            SettingsStore.Save();
+            ChromeExtensionId = "";
+            ChromeIntegrationStatus = "Not registered";
+        }
+        catch (Exception ex)
+        {
+            ChromeIntegrationStatus = ex.Message;
+        }
     }
 
     [RelayCommand]
