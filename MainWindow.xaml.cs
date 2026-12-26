@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     readonly HistoryView _historyView;
     readonly TrackingPlaylistView _trackingView;
     readonly SettingsView _settingsView;
+    readonly BrowserIntegrationView _browserIntegrationView;
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
     readonly YouTubeBrowserView _youtubeView;
@@ -101,6 +102,7 @@ public partial class MainWindow : Window
         _historyView = new HistoryView { DataContext = _history };
         _trackingView = new TrackingPlaylistView { DataContext = _tracking };
         _settingsView = new SettingsView { DataContext = _settings };
+        _browserIntegrationView = new BrowserIntegrationView { DataContext = _settings };
         _errorLogView = new ErrorLogView();
         _shortcutsView = new ShortcutsView();
         _youtubeView = new YouTubeBrowserView();
@@ -370,6 +372,7 @@ public partial class MainWindow : Window
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
     void ShowTrackingPlaylist() { _tracking.Reload(); SearchBox.DataContext = _tracking; Navigate(_trackingView, NavTrackingPlaylist, true); }
     void ShowSettings() => Navigate(_settingsView, NavSettings, false);
+    void ShowBrowserIntegration() => Navigate(_browserIntegrationView, NavBrowserIntegration, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
 
@@ -426,6 +429,7 @@ public partial class MainWindow : Window
     void NavHistory_Click(object s, RoutedEventArgs e) => ShowHistory();
     void NavTrackingPlaylist_Click(object s, RoutedEventArgs e) => ShowTrackingPlaylist();
     void NavSettings_Click(object s, RoutedEventArgs e) => ShowSettings();
+    void NavBrowserIntegration_Click(object s, RoutedEventArgs e) => ShowBrowserIntegration();
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
 
