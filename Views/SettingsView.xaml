@@ -466,6 +466,38 @@
           </StackPanel>
         </Grid>
       </Border>
+
+      <!-- Browser integration -->
+      <Border Style="{StaticResource SectionCard}" Margin="0,0,0,4">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="#183D75" VerticalAlignment="Top">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="#80B7FF" FontSize="19"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <TextBlock Text="Browser integration" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Connect the browser extensions to the desktop application using their extension IDs." Style="{StaticResource SectionSubtitle}"/>
+            <TextBlock Text="Chrome extension ID" Style="{StaticResource Label}"/>
+            <TextBox Text="{Binding ChromeExtensionId, UpdateSourceTrigger=PropertyChanged}" Height="38" Padding="10,7" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White"/>
+            <TextBlock Text="{Binding ChromeIntegrationStatus}" Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,8"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Disconnect" Command="{Binding DisconnectChromeCommand}" Margin="0,0,8,0" Padding="14,7"/>
+              <Button Content="Save &amp; Connect" Command="{Binding ConnectChromeCommand}" Padding="14,7"/>
+            </StackPanel>
+            <Border Height="1" Background="{StaticResource CardBorder}" Margin="0,16,0,14"/>
+            <TextBlock Text="Microsoft Edge extension ID" Style="{StaticResource Label}"/>
+            <TextBox Text="{Binding EdgeExtensionId, UpdateSourceTrigger=PropertyChanged}" Height="38" Padding="10,7" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White"/>
+            <TextBlock Text="{Binding EdgeIntegrationStatus}" Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,8"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Disconnect" Command="{Binding DisconnectEdgeCommand}" Margin="0,0,8,0" Padding="14,7"/>
+              <Button Content="Save &amp; Connect" Command="{Binding ConnectEdgeCommand}" Padding="14,7"/>
+            </StackPanel>
+            <Border Background="#0B1630" CornerRadius="9" Padding="12" Margin="0,16,0,0">
+              <TextBlock Text="Important: The extension must already be installed and enabled in the browser. Entering its ID registers the desktop native host; it does not install the extension." FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
