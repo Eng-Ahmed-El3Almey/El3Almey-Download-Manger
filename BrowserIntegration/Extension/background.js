@@ -38,9 +38,6 @@ function startConnectionHeartbeat() {
         updateConnectionStatus("disconnected", response?.message || "Download Manager is not running");
       }
     });
-    heartbeatPort.onMessage.addListener(response => {
-      if (!response || response.action !== "heartbeat") return;
-    });
     heartbeatPort.onDisconnect.addListener(() => {
       updateConnectionStatus("disconnected", chrome.runtime.lastError?.message || "Connection to Download Manager was lost");
       heartbeatPort = null;
