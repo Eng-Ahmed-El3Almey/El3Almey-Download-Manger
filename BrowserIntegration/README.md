@@ -59,4 +59,4 @@ The script registers native messaging manifests for Chrome, Edge, and Firefox un
 
 ## Windows Setup distribution
 
-The Windows Setup build is maintained in [../Installer/README.md](../Installer/README.md). It packages the desktop app and self-contained native messaging host, prepares Chrome and Edge extension ZIPs from `BrowserIntegration/Extension`, registers native messaging during installation, and opens the official store pages. The final Setup requires the permanent extension IDs assigned by the Chrome Web Store and Microsoft Edge Add-ons. Native host registration alone does not confirm that the extension is installed; validate by sending a Quick Download request from each browser.
+The Windows Setup build is maintained in [../Installer/README.md](../Installer/README.md). Setup can be built before store publication: it includes the desktop app, self-contained native messaging host, and extension files, but skips browser registration until both official Chrome and Edge extension IDs are supplied. The extension is not silently installed or sideloaded. After store publication, rebuild Setup with both permanent IDs to enable native messaging registration.
