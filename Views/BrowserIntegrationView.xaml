@@ -1,10 +1,237 @@
-<UserControl x:Class="El3Almey.Wpf.Views.BrowserIntegrationView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid MaxWidth="1080" HorizontalAlignment="Center" Margin="12,8,12,24"><StackPanel>
-    <StackPanel Margin="4,4,4,24"><StackPanel Orientation="Horizontal"><Border Width="48" Height="48" CornerRadius="13" Background="#183D75"><TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="#80B7FF" FontSize="23"/></Border><StackPanel Margin="14,0,0,0" VerticalAlignment="Center"><TextBlock Text="Browser Integration" FontSize="24" FontWeight="Bold"/><TextBlock Text="Connect Chrome and Microsoft Edge to El3Almey Download Manager." FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0"/></StackPanel></StackPanel></StackPanel>
-    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="13" Padding="22"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="38" Height="38" CornerRadius="10" Background="#263B65"><TextBlock Text="C" FontSize="21" FontWeight="Bold" Foreground="#9CC8FF" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Google Chrome" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Browser connection" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/></StackPanel></StackPanel><TextBlock Text="Chrome extension ID" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,22,0,7"/><TextBox Text="{Binding ChromeExtensionId, UpdateSourceTrigger=PropertyChanged}" Height="42" Padding="12,9" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White" FontSize="13" VerticalContentAlignment="Center"/><Border Background="{StaticResource InputBg}" CornerRadius="8" Padding="12" Margin="0,12,0,18" MinHeight="48"><TextBlock Text="{Binding ChromeIntegrationStatus}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" VerticalAlignment="Center"/></Border><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Button Grid.Column="0" Content="Disconnect" Command="{Binding DisconnectChromeCommand}" Style="{StaticResource GhostBtn}" Height="40" Margin="0,0,8,0"/><Button Grid.Column="1" Content="Save &amp; Connect" Command="{Binding ConnectChromeCommand}" Style="{StaticResource PrimaryBtn}" Height="40"/></Grid></StackPanel></Border>
-      <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="13" Padding="22"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="38" Height="38" CornerRadius="10" Background="#263B65"><TextBlock Text="E" FontSize="21" FontWeight="Bold" Foreground="#9CC8FF" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Microsoft Edge" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Browser connection" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/></StackPanel></StackPanel><TextBlock Text="Edge extension ID" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,22,0,7"/><TextBox Text="{Binding EdgeExtensionId, UpdateSourceTrigger=PropertyChanged}" Height="42" Padding="12,9" Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White" FontSize="13" VerticalContentAlignment="Center"/><Border Background="{StaticResource InputBg}" CornerRadius="8" Padding="12" Margin="0,12,0,18" MinHeight="48"><TextBlock Text="{Binding EdgeIntegrationStatus}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" VerticalAlignment="Center"/></Border><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Button Grid.Column="0" Content="Disconnect" Command="{Binding DisconnectEdgeCommand}" Style="{StaticResource GhostBtn}" Height="40" Margin="0,0,8,0"/><Button Grid.Column="1" Content="Save &amp; Connect" Command="{Binding ConnectEdgeCommand}" Style="{StaticResource PrimaryBtn}" Height="40"/></Grid></StackPanel></Border>
+<UserControl x:Class="El3Almey.Wpf.Views.BrowserIntegrationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid MaxWidth="1120" HorizontalAlignment="Center" Margin="8,8,8,28">
+      <StackPanel>
+        <Grid Margin="4,4,4,18">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Border Width="54" Height="54" CornerRadius="15" Background="#193E70" BorderBrush="#315E96" BorderThickness="1">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="#8CC2FF" FontSize="26"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="15,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Browser Integration" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextMain}"/>
+            <TextBlock Text="Connect your browsers and send downloads directly to El3Almey."
+                       FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,5,0,0"/>
+          </StackPanel>
+          <Border Grid.Column="2" Background="#142B4B" BorderBrush="#294B75" BorderThickness="1"
+                  CornerRadius="10" Padding="12,8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="7" Height="7" Fill="#65B4FF" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBlock Text="CHROME + EDGE" FontSize="10" FontWeight="Bold" Foreground="#BBD8FA"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Border Background="#102342" BorderBrush="#29486F" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,16">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="YOUR BROWSER CONNECTIONS" FontSize="10" FontWeight="Bold" Foreground="#7FA8D8"/>
+              <TextBlock Text="Manage both browser integrations from one place."
+                         FontSize="15" FontWeight="SemiBold" Foreground="#EAF2FF" Margin="0,6,0,0"/>
+              <TextBlock Text="Load the extension in your browser first, then register its extension ID below."
+                         FontSize="12" Foreground="#AFC4E4" Margin="0,5,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Border Grid.Column="1" Background="#172F50" BorderBrush="#31547D" BorderThickness="1"
+                    CornerRadius="9" Padding="12,8" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="#83C8F2" FontSize="15" Margin="0,0,8,0"/>
+                <TextBlock Text="Native messaging" Foreground="#C7DDF7" FontSize="11" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+          <!-- Google Chrome -->
+          <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                  CornerRadius="14" Padding="20">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="12" Background="#263F68" BorderBrush="#3C5E8E" BorderThickness="1">
+                  <TextBlock Text="C" FontSize="23" FontWeight="Bold" Foreground="#B5D5FF"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="Google Chrome" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
+                  <TextBlock Text="Desktop browser" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="2" Background="#172D49" BorderBrush="#315174" BorderThickness="1"
+                        CornerRadius="8" Padding="9,6" VerticalAlignment="Center">
+                  <TextBlock Text="CHROME" FontSize="9" FontWeight="Bold" Foreground="#A9CCF5"/>
+                </Border>
+              </Grid>
+
+              <TextBlock Text="EXTENSION ID" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,22,0,7"/>
+              <TextBox Text="{Binding ChromeExtensionId, UpdateSourceTrigger=PropertyChanged}"
+                       CharacterCasing="Lower" MaxLength="32" Height="44" Padding="12,10"
+                       Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}"
+                       BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White"
+                       FontSize="13" VerticalContentAlignment="Center"
+                       ToolTip="Paste the 32-character ID shown on chrome://extensions."/>
+
+              <Border Background="#101D33" BorderBrush="#263B59" BorderThickness="1" CornerRadius="9"
+                      Padding="11,10" Margin="0,12,0,16">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Ellipse Width="7" Height="7" Fill="#6B83A5" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                    <TextBlock Text="REGISTRATION STATUS" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
+                    <TextBlock Text="{Binding ChromeIntegrationStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Foreground" Value="#E7C477"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Native host registered">
+                              <Setter Property="Foreground" Value="#75D6AD"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ChromeIntegrationStatus}" Value="Not registered">
+                              <Setter Property="Foreground" Value="#B4C5DC"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Disconnect" Command="{Binding DisconnectChromeCommand}"
+                        Style="{StaticResource GhostBtn}" Height="42"/>
+                <Button Grid.Column="2" Content="Save &amp; Connect" Command="{Binding ConnectChromeCommand}"
+                        Style="{StaticResource PrimaryBtn}" Height="42"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Microsoft Edge -->
+          <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}"
+                  BorderThickness="1" CornerRadius="14" Padding="20">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="12" Background="#203E58" BorderBrush="#35627F" BorderThickness="1">
+                  <TextBlock Text="E" FontSize="23" FontWeight="Bold" Foreground="#9FDDF4"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="Microsoft Edge" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
+                  <TextBlock Text="Desktop browser" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="2" Background="#172D49" BorderBrush="#315174" BorderThickness="1"
+                        CornerRadius="8" Padding="9,6" VerticalAlignment="Center">
+                  <TextBlock Text="EDGE" FontSize="9" FontWeight="Bold" Foreground="#A9CCF5"/>
+                </Border>
+              </Grid>
+
+              <TextBlock Text="EXTENSION ID" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,22,0,7"/>
+              <TextBox Text="{Binding EdgeExtensionId, UpdateSourceTrigger=PropertyChanged}"
+                       CharacterCasing="Lower" MaxLength="32" Height="44" Padding="12,10"
+                       Background="{StaticResource InputBg}" Foreground="{StaticResource TextMain}"
+                       BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CaretBrush="White"
+                       FontSize="13" VerticalContentAlignment="Center"
+                       ToolTip="Paste the 32-character ID shown on edge://extensions."/>
+
+              <Border Background="#101D33" BorderBrush="#263B59" BorderThickness="1" CornerRadius="9"
+                      Padding="11,10" Margin="0,12,0,16">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Ellipse Width="7" Height="7" Fill="#6B83A5" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                    <TextBlock Text="REGISTRATION STATUS" FontSize="9" FontWeight="Bold" Foreground="#849DBD"/>
+                    <TextBlock Text="{Binding EdgeIntegrationStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Foreground" Value="#E7C477"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Native host registered">
+                              <Setter Property="Foreground" Value="#75D6AD"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EdgeIntegrationStatus}" Value="Not registered">
+                              <Setter Property="Foreground" Value="#B4C5DC"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Disconnect" Command="{Binding DisconnectEdgeCommand}"
+                        Style="{StaticResource GhostBtn}" Height="42"/>
+                <Button Grid.Column="2" Content="Save &amp; Connect" Command="{Binding ConnectEdgeCommand}"
+                        Style="{StaticResource PrimaryBtn}" Height="42"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Setup guide -->
+        <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                CornerRadius="14" Padding="20" Margin="0,16,0,0">
+          <StackPanel>
+            <Grid Margin="0,0,0,14">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border Width="36" Height="36" CornerRadius="10" Background="#183B4D">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="#75D8F5" FontSize="18"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="Setup guide" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
+                <TextBlock Text="Connect the extension in three steps." FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+              </StackPanel>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border Background="#101D33" BorderBrush="#273D5C" BorderThickness="1" CornerRadius="10" Padding="13">
+                <StackPanel>
+                  <TextBlock Text="01" FontSize="11" FontWeight="Bold" Foreground="#70B5FF"/>
+                  <TextBlock Text="Load extension" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextMain}" Margin="0,7,0,4"/>
+                  <TextBlock Text="Open chrome://extensions or edge://extensions, enable Developer mode, then choose Load unpacked."
+                             FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Background="#101D33" BorderBrush="#273D5C" BorderThickness="1" CornerRadius="10" Padding="13">
+                <StackPanel>
+                  <TextBlock Text="02" FontSize="11" FontWeight="Bold" Foreground="#70B5FF"/>
+                  <TextBlock Text="Choose extension folder" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextMain}" Margin="0,7,0,4"/>
+                  <TextBlock Text="Select the BrowserIntegration\Extension folder in the application's installation directory."
+                             FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="4" Background="#101D33" BorderBrush="#273D5C" BorderThickness="1" CornerRadius="10" Padding="13">
+                <StackPanel>
+                  <TextBlock Text="03" FontSize="11" FontWeight="Bold" Foreground="#70B5FF"/>
+                  <TextBlock Text="Register browser ID" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextMain}" Margin="0,7,0,4"/>
+                  <TextBlock Text="Copy the ID displayed by the browser into its matching field above, then select Save &amp; Connect."
+                             FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border Background="#172C49" BorderBrush="#31547D" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,13,0,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="#83C8F2" FontSize="16" Margin="0,0,9,0"/>
+                <TextBlock Text="Save &amp; Connect registers the native messaging host. It does not install the extension or confirm end-to-end message delivery; the extension must be loaded in the browser first."
+                           FontSize="11" Foreground="#C1D9F3" TextWrapping="Wrap" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
     </Grid>
-    <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="13" Padding="22" Margin="0,18,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="36" Height="36" CornerRadius="10" Background="#173B4D" VerticalAlignment="Top"><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="#75D8F5" FontSize="18"/></Border><StackPanel Grid.Column="1" Margin="10,0,0,0"><TextBlock Text="How to connect your browser" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="1. Open chrome://extensions or edge://extensions." FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,12,0,0"/><TextBlock Text="2. Turn on Developer mode, select Load unpacked, and choose the BrowserIntegration\Extension folder inside the application installation." FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,7,0,0"/><TextBlock Text="3. Copy the extension ID displayed by the browser into the matching field above, then select Save &amp; Connect." FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,7,0,0"/><Border Background="#102A48" BorderBrush="#244A76" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,14,0,0"><TextBlock Text="Important: Save &amp; Connect registers the native messaging host. It does not install the browser extension. The extension must be loaded in the browser first." FontSize="12" Foreground="#B8D7FA" TextWrapping="Wrap"/></Border></StackPanel></Grid></Border>
-  </StackPanel></Grid></ScrollViewer>
+  </ScrollViewer>
 </UserControl>
