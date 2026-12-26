@@ -27,3 +27,7 @@ See [../Installer/README.md](../Installer/README.md). The release script publish
 - If the desktop app is closed, its normal startup checks run before the request is processed.
 
 Native messaging registration does not prove that an extension is installed. The first request from each installed extension is the end-to-end connection test.
+
+## Register from application Settings
+
+After installing Windows Setup, open **Settings → Browser integration** in the desktop app. Load the unpacked extension from the installed `BrowserIntegration\Extension` folder in Chrome or Edge Developer mode, copy the extension ID shown by that browser, and use **Save & Connect** in the matching browser section. Each browser is registered independently. Use **Disconnect** to remove this app's registration. The extension must be installed and enabled before browser requests can reach the app.
