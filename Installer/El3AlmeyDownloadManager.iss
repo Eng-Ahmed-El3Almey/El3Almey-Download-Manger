@@ -1,6 +1,9 @@
 #ifndef PublishDir
   #error PublishDir must be supplied by Build-Release.ps1.
 #endif
+#ifndef RepoRoot
+  #error RepoRoot must be supplied by Build-Release.ps1.
+#endif
 #ifndef ChromeExtensionId
   #error ChromeExtensionId must be the ID assigned by the Chrome Web Store.
 #endif
@@ -27,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64
 ArchitecturesAllowed=x64
 OutputDir=..\artifacts\setup
 OutputBaseFilename=El3AlmeyDownloadManager-Setup-x64
-SetupIconFile={#PublishDir}\Assets\app-icon.ico
+SetupIconFile={#RepoRoot}\Assets\app-icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
 SolidCompression=yes
