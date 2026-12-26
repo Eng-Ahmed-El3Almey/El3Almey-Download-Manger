@@ -60,3 +60,7 @@ The script registers native messaging manifests for Chrome, Edge, and Firefox un
 ## Windows Setup distribution
 
 The Windows Setup build is maintained in [../Installer/README.md](../Installer/README.md). Setup can be built before store publication: it includes the desktop app, self-contained native messaging host, and extension files, but skips browser registration until both official Chrome and Edge extension IDs are supplied. The extension is not silently installed or sideloaded. After store publication, rebuild Setup with both permanent IDs to enable native messaging registration.
+
+## Register from application Settings
+
+After installing Windows Setup, open **Settings → Browser integration** in the desktop app. Load the unpacked extension from the installed `BrowserIntegration\Extension` folder in Chrome or Edge Developer mode, copy the extension ID shown by that browser, and use **Save & Connect** in the matching browser section. Each browser is registered independently. Use **Disconnect** to remove this app's registration. The extension must be installed and enabled before browser requests can reach the app.
