@@ -17,9 +17,9 @@
       #${ROOT_ID} .elm-action { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 17px; border:1px solid rgba(111,190,255,.5); border-radius:13px; color:#f7fbff; background:linear-gradient(135deg,#168cff,#0865dc); box-shadow:0 8px 24px rgba(0,90,210,.35),inset 0 1px 0 rgba(255,255,255,.2); cursor:pointer; font:650 13px Inter,"Segoe UI",Arial,sans-serif; transition:transform .18s ease,filter .18s ease; }
       #${ROOT_ID} .elm-action:hover { transform:translateY(-2px); filter:brightness(1.1); }
       #${ROOT_ID} .elm-action svg { width:19px;height:19px; }
-      #${ROOT_ID}-panel { position:fixed!important;z-index:2147483647;left:50%!important;right:auto!important;top:50%;transform:translate(-50%,-48%) scale(.97);opacity:0;transition:opacity .19s cubic-bezier(.2,.75,.25,1),transform .19s cubic-bezier(.2,.75,.25,1);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
+      #${ROOT_ID}-panel { position:fixed!important;z-index:2147483647;left:50%!important;right:auto!important;top:50%;transform:translate(-50%,-48%) scale(.97);opacity:0;transition:opacity .19s cubic-bezier(.2,.75,.25,1),transform .19s cubic-bezier(.2,.75,.25,1);width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:22px;border:1px solid rgba(120,170,225,.34);border-radius:20px;background:rgba(6,21,43,.985);color:#edf5ff;box-shadow:0 24px 75px rgba(0,0,0,.62);font:13px/1.45 Inter,"Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "connection connection" "preview preview" "target format" "type quality" "advanced advanced" "start start" "status status" "classic classic";column-gap:16px;row-gap:12px; }
       #${ROOT_ID}-panel > .elm-head { grid-area:head; }
-      #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
+      #${ROOT_ID}-panel > .elm-connection { grid-area:connection; }\n      #${ROOT_ID}-panel > .elm-preview { grid-area:preview; }
       #${ROOT_ID}-panel > .elm-target-section { grid-area:target; }
       #${ROOT_ID}-panel > .elm-type-section { grid-area:type; }
       #${ROOT_ID}-panel > .elm-format-section { grid-area:format; }
@@ -31,7 +31,7 @@
       #${ROOT_ID}-panel .elm-quality-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }\n      #${ROOT_ID}-panel > .elm-section { margin:0;padding:14px;border:1px solid rgba(105,151,202,.2);border-radius:13px;background:rgba(13,35,61,.62); }\n      #${ROOT_ID}-panel > .elm-advanced { margin:0;padding:14px;border:1px solid rgba(105,151,202,.2);border-radius:13px;background:rgba(13,35,61,.42); }\n      #${ROOT_ID}-panel .elm-switches { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:0; }\n      #${ROOT_ID}-panel .elm-switch-row { min-width:0; }
       #${ROOT_ID}-panel .elm-quality-card { min-height:55px; }
       #${ROOT_ID}-panel .elm-start { margin-top:14px; }
-      @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";row-gap:10px;}#${ROOT_ID}-panel .elm-switches{grid-template-columns:minmax(0,1fr);}}
+      @media(max-width:620px){#${ROOT_ID}-panel{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "connection" "preview" "target" "type" "format" "quality" "advanced" "start" "status" "classic";row-gap:10px;}#${ROOT_ID}-panel .elm-switches{grid-template-columns:minmax(0,1fr);}}
       #${ROOT_ID}-panel.elm-panel-visible { opacity:1;transform:translate(-50%,-50%) scale(1); }\n
       #${ROOT_ID}-panel.elm-panel-closing { opacity:0;transform:translate(-50%,-48%) scale(.97);pointer-events:none; }
       #${ROOT_ID}-panel[hidden] { display:none!important; }
@@ -41,6 +41,12 @@
       #${ROOT_ID}-panel .elm-preview-copy b { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#edf5ff;font-size:12px;line-height:1.35; }
       #${ROOT_ID}-panel .elm-preview-copy small { display:block;margin-top:5px;color:#8ea9c8;font-size:10px; }
       #${ROOT_ID}-panel .elm-status { display:flex;align-items:center;gap:8px;margin-top:10px;color:#9db9d8;font-size:11px; }
+      #${ROOT_ID}-panel .elm-connection { display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(105,151,202,.22);border-radius:11px;background:rgba(13,35,61,.48);color:#b8cbe2;font-size:11px; }
+      #${ROOT_ID}-panel .elm-connection-dot { width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#d99a22;box-shadow:0 0 8px rgba(217,154,34,.45); }
+      #${ROOT_ID}-panel .elm-connection[data-status="connected"] .elm-connection-dot { background:#19c37d;box-shadow:0 0 9px rgba(25,195,125,.65); }
+      #${ROOT_ID}-panel .elm-connection[data-status="disconnected"] .elm-connection-dot { background:#e05252;box-shadow:0 0 9px rgba(224,82,82,.5); }
+      #${ROOT_ID}-panel .elm-connection strong { color:#edf5ff;font-weight:650; }
+
       #${ROOT_ID}-panel .elm-status-dot { width:7px;height:7px;border-radius:50%;background:#36c98f;box-shadow:0 0 8px rgba(54,201,143,.55); }
       #${ROOT_ID}-panel .elm-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:16px;font-weight:700; }\n      #${ROOT_ID}-panel .elm-head-title { display:flex;align-items:center;gap:9px;min-width:0; }\n      #${ROOT_ID}-panel .elm-head-icon { display:block;width:28px;height:28px;object-fit:contain;flex:0 0 28px;padding:2px;box-sizing:border-box;border:1px solid rgba(125,181,242,.28);border-radius:7px;background:#102b4b; }
       #${ROOT_ID}-panel .elm-close { border:0;background:transparent;color:#aebfd4;font-size:22px;cursor:pointer; }
@@ -162,6 +168,27 @@
     });
   }
 
+  function refreshConnectionIndicator(panel) {
+    if (!panel?.isConnected) return;
+    const indicator = panel.querySelector(".elm-connection");
+    const label = indicator?.querySelector("strong");
+    if (!indicator || !label) return;
+    chrome.runtime.sendMessage({ type: "ELM_GET_CONNECTION_STATUS" }, response => {
+      if (chrome.runtime.lastError || !response) {
+        indicator.dataset.status = "disconnected";
+        label.textContent = "Disconnected";
+        return;
+      }
+      indicator.dataset.status = response.status || "connecting";
+      label.textContent = response.status === "connected"
+        ? "Connected"
+        : response.status === "disconnected"
+          ? "Disconnected"
+          : "Connecting…";
+      indicator.title = response.message || "";
+    });
+  }
+
   function createPanel(videoUrl, playlistUrl) {
     const existingPanel = document.getElementById(ROOT_ID + "-panel");
     if (existingPanel) { dismissPanel(existingPanel); return; }
@@ -170,6 +197,7 @@
     panel.setAttribute("aria-label","Quick Download settings");
     panel.innerHTML =
       '<div class="elm-head"><span class="elm-head-title"><img class="elm-head-icon" src="' + chrome.runtime.getURL("icons/icon128.svg") + '" alt=""><span>Quick Download</span></span><button type="button" class="elm-close" aria-label="Close">×</button></div>' +
+      '<div class="elm-connection" data-status="connecting"><span class="elm-connection-dot"></span><span>Application connection: <strong>Connecting…</strong></span></div>' +
       '<div class="elm-preview"><img class="elm-preview-image" alt="Video thumbnail"><div class="elm-preview-copy"><b class="elm-preview-title">Loading video details…</b><small class="elm-preview-meta">YouTube</small></div></div>' +
       '<div class="elm-section elm-target-section"><div class="elm-label">Download</div><div class="elm-choice-grid" id="elm-target">' +
       (videoUrl ? '<button type="button" class="elm-choice is-selected" data-value="video"><span class="elm-choice-icon">▶</span><span><b>Current video</b><small>Download this video</small></span></button>' : '') +
@@ -191,6 +219,7 @@
       '<div class="elm-status"><span class="elm-status-dot"></span><span>Ready to send to Download Manager</span></div>' +
       '<button type="button" class="elm-classic">Open Classic Add Video</button>';
     document.documentElement.appendChild(panel);
+    refreshConnectionIndicator(panel);
     requestAnimationFrame(() => { if (panel.isConnected) panel.classList.add("elm-panel-visible"); });
 
     const previewImage = panel.querySelector(".elm-preview-image");
@@ -476,6 +505,10 @@
   document.addEventListener("fullscreenchange",updateFullscreenVisibility);
   document.addEventListener("webkitfullscreenchange",updateFullscreenVisibility);
   window.addEventListener("popstate",render);
+  setInterval(() => {
+    const panel = document.getElementById(ROOT_ID + "-panel");
+    if (panel) refreshConnectionIndicator(panel);
+  }, 3000);
   render();
   setInterval(()=>{if(location.href!==lastUrl){lastUrl=location.href;render();}},1000);
 })();
