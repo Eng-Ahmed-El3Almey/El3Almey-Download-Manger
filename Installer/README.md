@@ -22,7 +22,7 @@ To publish and inspect the application files before store IDs are available:
 
     .\Installer\Build-Release.ps1 -SkipInstaller
 
-The script publishes the WPF application and self-contained native messaging host, stages the integration scripts, and compiles Setup when both official store IDs are supplied.
+The script publishes the WPF application and self-contained native messaging host, stages the integration scripts, creates separate Chrome and Edge extension ZIP packages, and compiles Setup when both official store IDs are supplied. The two ZIP files are currently identical because the extension uses the same Manifest V3 package for both Chromium browsers.
 
 Output:
 
