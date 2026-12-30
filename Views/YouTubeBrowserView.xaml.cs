@@ -94,11 +94,25 @@ public partial class YouTubeBrowserView : UserControl
         if (!youtubeHost) return false;
         string path = uri.AbsolutePath;
         return (host == "youtu.be" && path.Length > 1)
+            || IsChannelPath(path)
             || path.Equals("/watch", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/live/", StringComparison.OrdinalIgnoreCase)
             || (path.Equals("/playlist", StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(uri.Query));
+    }
+
+    private static bool IsChannelPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        string[] segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0) return false;
+
+        return segments[0].StartsWith("@", StringComparison.Ordinal)
+            || (segments.Length >= 2 &&
+                (segments[0].Equals("channel", StringComparison.OrdinalIgnoreCase)
+                 || segments[0].Equals("c", StringComparison.OrdinalIgnoreCase)
+                 || segments[0].Equals("user", StringComparison.OrdinalIgnoreCase)));
     }
 
     private void Navigate(string value)
