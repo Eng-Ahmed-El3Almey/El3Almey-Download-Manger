@@ -14,15 +14,22 @@ public partial class ChannelDownloadDialog : Window
         InitializeComponent();
 
         ChannelNameText.Text = channel.Title;
-        PlaylistsCountText.Text = $"{channel.Playlists.Count:N0} playlists";
-        ShortsCountText.Text = $"{channel.Shorts.Count:N0} shorts";
-        VideosCountText.Text = channel.PlaylistScanComplete
+        PlaylistsCountText.Text = channel.PlaylistIndexScanComplete
+            ? $"{channel.Playlists.Count:N0} playlists"
+            : "Unavailable";
+        ShortsCountText.Text = channel.ShortsScanComplete
+            ? $"{channel.Shorts.Count:N0} shorts"
+            : "Unavailable";
+        VideosCountText.Text = channel.CanDownloadStandaloneVideos
             ? $"{channel.Videos.Count:N0} videos"
             : "Unavailable";
 
-        PlaylistsCheckBox.IsEnabled = channel.Playlists.Count > 0;
-        ShortsCheckBox.IsEnabled = channel.Shorts.Count > 0;
-        VideosCheckBox.IsEnabled = channel.PlaylistScanComplete && channel.Videos.Count > 0;
+        PlaylistsCheckBox.IsEnabled =
+            channel.PlaylistIndexScanComplete && channel.Playlists.Count > 0;
+        ShortsCheckBox.IsEnabled =
+            channel.ShortsScanComplete && channel.Shorts.Count > 0;
+        VideosCheckBox.IsEnabled =
+            channel.CanDownloadStandaloneVideos && channel.Videos.Count > 0;
 
         PlaylistsCheckBox.IsChecked = PlaylistsCheckBox.IsEnabled;
         ShortsCheckBox.IsChecked = ShortsCheckBox.IsEnabled;
@@ -30,7 +37,7 @@ public partial class ChannelDownloadDialog : Window
 
         if (channel.ScanWarnings.Count > 0)
         {
-            WarningText.Text = "Some playlists could not be inspected. The standalone Videos option is disabled to prevent downloading videos that may already belong to a playlist.\n"
+            WarningText.Text = "Some channel sections could not be fully scanned. The standalone Videos option is disabled whenever playlist or Shorts classification is incomplete.\n"
                 + string.Join("\n", channel.ScanWarnings.Take(3));
             WarningText.Visibility = Visibility.Visible;
         }
