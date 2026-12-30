@@ -583,24 +583,35 @@ public partial class MainWindow : Window
 
     private bool IsChannelItemAlreadyQueued(DownloadItem item)
     {
-        string targetFolder = Path.GetFullPath(item.OutputFolder);
-        return _manager.Items.Any(existing =>
+        string targetFolder;
+        try { targetFolder = Path.GetFullPath(item.OutputFolder); }
+        catch { return false; }
+
+        foreach (var existing in _manager.Items)
         {
             if (!existing.VideoId.Equals(item.VideoId, StringComparison.OrdinalIgnoreCase)
                 || string.IsNullOrWhiteSpace(existing.OutputFolder))
-                return false;
+                continue;
 
-            if (!string.Equals(Path.GetFullPath(existing.OutputFolder), targetFolder,
-                StringComparison.OrdinalIgnoreCase))
-                return false;
+            string existingFolder;
+            try { existingFolder = Path.GetFullPath(existing.OutputFolder); }
+            catch { continue; }
 
-            return existing.Status is DownloadStatus.Queued
-                    or DownloadStatus.Downloading
-                    or DownloadStatus.Paused
-                || (existing.Status == DownloadStatus.Completed
-                    && !string.IsNullOrWhiteSpace(existing.FilePath)
-                    && File.Exists(existing.FilePath));
-        });
+            if (!string.Equals(existingFolder, targetFolder, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (existing.Status is DownloadStatus.Queued
+                or DownloadStatus.Downloading
+                or DownloadStatus.Paused)
+                return true;
+
+            if (existing.Status == DownloadStatus.Completed
+                && !string.IsNullOrWhiteSpace(existing.FilePath)
+                && File.Exists(existing.FilePath))
+                return true;
+        }
+
+        return false;
     }
 
     private static bool HasExistingChannelMedia(string folder, string fileBaseName)
@@ -628,7 +639,7 @@ public partial class MainWindow : Window
 
         string candidate = safeName;
         int suffix = 2;
-        while (!usedNames.Add(candidate) || Directory.Exists(Path.Combine(parentFolder, candidate)))
+        while (!usedNames.Add(candidate))
             candidate = $"{safeName} ({suffix++})";
 
         return candidate;
