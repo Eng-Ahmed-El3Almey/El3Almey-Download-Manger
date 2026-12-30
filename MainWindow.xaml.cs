@@ -364,11 +364,274 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    private void YouTubeDownloadRequested(string url)
+    private async void YouTubeDownloadRequested(string url)
     {
+        if (YouTubeBrowserView.IsChannelUrl(url))
+        {
+            _youtubeView.SetDownloadBusy(true, "Scanning channel...");
+            try
+            {
+                var channel = await YtDlpService.GetChannelMetadataAsync(
+                    url,
+                    maxPlaylists: 1000,
+                    maxEntriesPerCollection: 10000,
+                    CancellationToken.None,
+                    status => _youtubeView.SetDownloadBusy(true, status));
+
+                _youtubeView.SetDownloadBusy(false);
+                var dialog = new ChannelDownloadDialog(channel) { Owner = this };
+                if (dialog.ShowDialog() != true) return;
+
+                var items = BuildChannelDownloadItems(
+                    channel,
+                    dialog.IncludePlaylists,
+                    dialog.IncludeShorts,
+                    dialog.IncludeVideos);
+
+                if (items.Count == 0)
+                {
+                    ThemedMessageDialog.Show(this, "Channel Download",
+                        "There are no new items to add. The selected content may already exist in the destination folders.",
+                        ThemedDialogKind.Information);
+                    return;
+                }
+
+                _manager.Add(items, startNow: true, respectAutoStart: false);
+                ShowDownloads();
+                Activate();
+            }
+            catch (OperationCanceledException)
+            {
+                // The channel scan was cancelled.
+            }
+            catch (Exception ex)
+            {
+                ThemedMessageDialog.Show(this, "Channel Download",
+                    "The channel could not be scanned.\n\n" + ex.Message,
+                    ThemedDialogKind.Error);
+            }
+            finally
+            {
+                _youtubeView.SetDownloadBusy(false);
+            }
+
+            return;
+        }
+
         _add.Url = url;
         ShowAdd();
         _add.GetVideoCommand.Execute(null);
+    }
+
+    private List<DownloadItem> BuildChannelDownloadItems(
+        YtDlpService.ChannelMetadata channel,
+        bool includePlaylists,
+        bool includeShorts,
+        bool includeVideos)
+    {
+        var settings = SettingsStore.Current;
+        bool isAudio = settings.DefaultIsAudio;
+        int height = Math.Clamp(settings.DefaultVideoHeight, 144, 4320);
+        int kbps = Math.Clamp(settings.DefaultAudioKbps, 64, 320);
+        string format = isAudio ? "MP3" : "MP4";
+
+        string downloadRoot = isAudio ? settings.AudioDownloadFolder : settings.DownloadFolder;
+        if (string.IsNullOrWhiteSpace(downloadRoot))
+            downloadRoot = isAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
+
+        string channelName = Fmt.Sanitize(string.IsNullOrWhiteSpace(channel.Title)
+            ? "YouTube Channel" : channel.Title);
+        if (string.IsNullOrWhiteSpace(channelName)) channelName = "YouTube Channel";
+
+        string channelFolder = Path.Combine(downloadRoot, channelName);
+        string playlistsFolder = Path.Combine(channelFolder, "Playlists");
+        string shortsFolder = Path.Combine(channelFolder, "Shorts");
+        string videosFolder = Path.Combine(channelFolder, "Videos");
+
+        Directory.CreateDirectory(channelFolder);
+        Directory.CreateDirectory(playlistsFolder);
+        Directory.CreateDirectory(shortsFolder);
+        Directory.CreateDirectory(videosFolder);
+
+        var result = new List<DownloadItem>();
+
+        if (includePlaylists)
+        {
+            var usedPlaylistFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var playlist in channel.Playlists)
+            {
+                string playlistTitle = string.IsNullOrWhiteSpace(playlist.Title)
+                    ? "Playlist" : playlist.Title;
+                string playlistFolderName = GetUniqueChannelFolderName(
+                    playlistsFolder, playlistTitle, usedPlaylistFolders);
+                string playlistFolder = Path.Combine(playlistsFolder, playlistFolderName);
+                Directory.CreateDirectory(playlistFolder);
+
+                string groupId = Guid.NewGuid().ToString("N");
+                var playlistItems = new List<DownloadItem>();
+                var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var entry in playlist.Entries)
+                {
+                    if (string.IsNullOrWhiteSpace(entry.Id)) continue;
+
+                    string title = string.IsNullOrWhiteSpace(entry.Title)
+                        ? "Video " + entry.Id : entry.Title;
+                    string safeName = Fmt.Sanitize(title);
+                    if (string.IsNullOrWhiteSpace(safeName)) safeName = "Video";
+
+                    if (HasExistingChannelMedia(playlistFolder, safeName)) continue;
+                    string fileBaseName = GetUniqueChannelFileName(safeName, usedNames);
+
+                    var item = CreateChannelDownloadItem(
+                        entry, playlistFolder, fileBaseName, settings, isAudio, height, kbps, format);
+
+                    if (IsChannelItemAlreadyQueued(item)) continue;
+                    item.PlaylistGroupId = groupId;
+                    item.PlaylistUrl = playlist.Url;
+                    item.PlaylistTitle = playlistTitle;
+                    playlistItems.Add(item);
+                }
+
+                for (int i = 0; i < playlistItems.Count; i++)
+                {
+                    playlistItems[i].PlaylistIndex = i + 1;
+                    playlistItems[i].PlaylistCount = playlistItems.Count;
+                }
+
+                result.AddRange(playlistItems);
+            }
+        }
+
+        if (includeShorts)
+            AddChannelIndividualItems(channel.Shorts, shortsFolder, result,
+                settings, isAudio, height, kbps, format);
+
+        if (includeVideos && channel.PlaylistScanComplete)
+            AddChannelIndividualItems(channel.Videos, videosFolder, result,
+                settings, isAudio, height, kbps, format);
+
+        return result;
+    }
+
+    private void AddChannelIndividualItems(
+        IEnumerable<YtDlpService.PlaylistEntryMetadata> entries,
+        string outputFolder,
+        List<DownloadItem> result,
+        AppSettings settings,
+        bool isAudio,
+        int height,
+        int kbps,
+        string format)
+    {
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Id)) continue;
+
+            string title = string.IsNullOrWhiteSpace(entry.Title)
+                ? "Video " + entry.Id : entry.Title;
+            string safeName = Fmt.Sanitize(title);
+            if (string.IsNullOrWhiteSpace(safeName)) safeName = "Video";
+
+            if (HasExistingChannelMedia(outputFolder, safeName)) continue;
+            string fileBaseName = GetUniqueChannelFileName(safeName, usedNames);
+            var item = CreateChannelDownloadItem(
+                entry, outputFolder, fileBaseName, settings, isAudio, height, kbps, format);
+
+            if (!IsChannelItemAlreadyQueued(item))
+                result.Add(item);
+        }
+    }
+
+    private static DownloadItem CreateChannelDownloadItem(
+        YtDlpService.PlaylistEntryMetadata entry,
+        string outputFolder,
+        string fileBaseName,
+        AppSettings settings,
+        bool isAudio,
+        int height,
+        int kbps,
+        string format)
+    {
+        string title = string.IsNullOrWhiteSpace(entry.Title)
+            ? "Video " + entry.Id : entry.Title;
+
+        return new DownloadItem
+        {
+            VideoId = entry.Id,
+            Url = "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(entry.Id),
+            Title = title,
+            Thumbnail = string.IsNullOrWhiteSpace(entry.Thumbnail)
+                ? YouTubeService.Thumb(entry.Id, "mqdefault") : entry.Thumbnail,
+            IsAudio = isAudio,
+            IsSubtitleOnly = false,
+            Height = height,
+            Kbps = kbps,
+            Format = format,
+            Duration = entry.Duration,
+            AudioTrackLanguage = "default",
+            SubtitleTrackLanguage = "none",
+            SubtitleFormats = "SRT",
+            AddThumbnail = !isAudio && settings.AddThumbnailToVideo,
+            IncludeChapters = !isAudio && settings.IncludeChaptersByDefault,
+            OutputFolder = outputFolder,
+            FileBaseName = fileBaseName,
+            Details = isAudio ? $"{format} • {kbps}kbps" : $"{format} • {height}p"
+        };
+    }
+
+    private bool IsChannelItemAlreadyQueued(DownloadItem item)
+    {
+        string targetFolder = Path.GetFullPath(item.OutputFolder);
+        return _manager.Items.Any(existing =>
+        {
+            if (!existing.VideoId.Equals(item.VideoId, StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(existing.OutputFolder))
+                return false;
+
+            if (!string.Equals(Path.GetFullPath(existing.OutputFolder), targetFolder,
+                StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return existing.Status is DownloadStatus.Queued
+                    or DownloadStatus.Downloading
+                    or DownloadStatus.Paused
+                || (existing.Status == DownloadStatus.Completed
+                    && !string.IsNullOrWhiteSpace(existing.FilePath)
+                    && File.Exists(existing.FilePath));
+        });
+    }
+
+    private static bool HasExistingChannelMedia(string folder, string fileBaseName)
+    {
+        if (!Directory.Exists(folder)) return false;
+        string[] extensions = { ".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".opus", ".aac" };
+        return extensions.Any(extension =>
+            File.Exists(Path.Combine(folder, fileBaseName + extension)));
+    }
+
+    private static string GetUniqueChannelFileName(string safeName, HashSet<string> usedNames)
+    {
+        string candidate = safeName;
+        int suffix = 2;
+        while (!usedNames.Add(candidate))
+            candidate = $"{safeName} ({suffix++})";
+        return candidate;
+    }
+
+    private static string GetUniqueChannelFolderName(
+        string parentFolder, string title, HashSet<string> usedNames)
+    {
+        string safeName = Fmt.Sanitize(title);
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "Playlist";
+
+        string candidate = safeName;
+        int suffix = 2;
+        while (!usedNames.Add(candidate) || Directory.Exists(Path.Combine(parentFolder, candidate)))
+            candidate = $"{safeName} ({suffix++})";
+
+        return candidate;
     }
     void ShowDownloads() { _downloads.Refresh(); SearchBox.DataContext = _downloads; Navigate(_downloadsView, NavDownloads, true); }
     void ShowHistory() { _history.Refresh(); Navigate(_historyView, NavHistory, false); }
