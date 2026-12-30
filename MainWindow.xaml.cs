@@ -375,8 +375,8 @@ public partial class MainWindow : Window
                     url,
                     maxPlaylists: 1000,
                     maxEntriesPerCollection: 10000,
-                    CancellationToken.None,
-                    status => _youtubeView.SetDownloadBusy(true, status));
+                    ct: CancellationToken.None,
+                    progress: status => _youtubeView.SetDownloadBusy(true, status));
 
                 _youtubeView.SetDownloadBusy(false);
                 var dialog = new ChannelDownloadDialog(channel) { Owner = this };
