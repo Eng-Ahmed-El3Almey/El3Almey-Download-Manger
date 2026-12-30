@@ -92,6 +92,7 @@ public static class YtDlpService
     public sealed class PlaylistEntryMetadata
     {
         public string Id { get; init; } = "";
+        public string Url { get; init; } = "";
         public string Title { get; init; } = "";
         public string Channel { get; init; } = "";
         public TimeSpan? Duration { get; init; }
@@ -104,6 +105,24 @@ public static class YtDlpService
         public string Channel { get; init; } = "";
         public string Thumbnail { get; init; } = "";
         public List<PlaylistEntryMetadata> Entries { get; init; } = new();
+    }
+
+    public sealed class ChannelPlaylistMetadata
+    {
+        public string Id { get; init; } = "";
+        public string Url { get; init; } = "";
+        public string Title { get; init; } = "";
+        public List<PlaylistEntryMetadata> Entries { get; init; } = new();
+    }
+
+    public sealed class ChannelMetadata
+    {
+        public string Title { get; init; } = "";
+        public List<ChannelPlaylistMetadata> Playlists { get; init; } = new();
+        public List<PlaylistEntryMetadata> Shorts { get; init; } = new();
+        public List<PlaylistEntryMetadata> Videos { get; init; } = new();
+        public bool PlaylistScanComplete { get; set; } = true;
+        public List<string> ScanWarnings { get; } = new();
     }
 
     public sealed class VideoFormatEstimate
@@ -150,11 +169,13 @@ public static class YtDlpService
             {
                 if (item.ValueKind != JsonValueKind.Object) continue;
                 string id = Str(item, "id");
+                string itemUrl = FirstNonEmpty(Str(item, "webpage_url"), Str(item, "url"), Str(item, "original_url"));
                 if (id.Length == 0) continue;
                 double seconds = item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : -1;
                 entries.Add(new PlaylistEntryMetadata
                 {
                     Id = id,
+                    Url = itemUrl,
                     Title = Str(item, "title"),
                     Channel = FirstNonEmpty(Str(item, "channel"), Str(item, "uploader")),
                     Duration = seconds >= 0 ? TimeSpan.FromSeconds(seconds) : null,
@@ -170,6 +191,148 @@ public static class YtDlpService
             Thumbnail = Str(root, "thumbnail"),
             Entries = entries
         };
+    }
+
+    public static async Task<ChannelMetadata> GetChannelMetadataAsync(
+        string url,
+        int maxPlaylists,
+        int maxEntriesPerCollection,
+        CancellationToken ct,
+        Action<string>? progress = null)
+    {
+        string channelUrl = NormalizeChannelUrl(url);
+        int playlistLimit = Math.Clamp(maxPlaylists, 1, 5000);
+        int entryLimit = Math.Clamp(maxEntriesPerCollection, 1, 50000);
+
+        progress?.Invoke("Reading channel playlists...");
+        var playlistIndex = await GetPlaylistMetadataAsync(channelUrl + "/playlists", playlistLimit, ct);
+
+        progress?.Invoke("Reading channel Shorts...");
+        var shortsIndex = await GetPlaylistMetadataAsync(channelUrl + "/shorts", entryLimit, ct);
+
+        progress?.Invoke("Reading channel videos...");
+        var videosIndex = await GetPlaylistMetadataAsync(channelUrl + "/videos", entryLimit, ct);
+
+        var result = new ChannelMetadata
+        {
+            Title = FirstNonEmpty(
+                playlistIndex.Channel,
+                videosIndex.Channel,
+                shortsIndex.Channel,
+                playlistIndex.Title,
+                videosIndex.Title,
+                shortsIndex.Title,
+                ChannelNameFromUrl(channelUrl))
+        };
+
+        var allPlaylistVideoIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var knownPlaylistUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int playlistNumber = 0;
+
+        foreach (var channelPlaylist in playlistIndex.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+            string playlistUrl = ResolvePlaylistUrl(channelPlaylist);
+            if (playlistUrl.Length == 0 || !knownPlaylistUrls.Add(playlistUrl)) continue;
+
+            playlistNumber++;
+            string playlistTitle = string.IsNullOrWhiteSpace(channelPlaylist.Title)
+                ? "Playlist " + playlistNumber.ToString(CultureInfo.InvariantCulture)
+                : channelPlaylist.Title;
+            progress?.Invoke($"Reading playlist {playlistNumber} of {playlistIndex.Entries.Count}: {playlistTitle}");
+
+            try
+            {
+                var playlist = await GetPlaylistMetadataAsync(playlistUrl, entryLimit, ct);
+                var entries = playlist.Entries
+                    .Where(entry => !string.IsNullOrWhiteSpace(entry.Id))
+                    .GroupBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => group.First())
+                    .ToList();
+
+                foreach (var entry in entries) allPlaylistVideoIds.Add(entry.Id);
+
+                result.Playlists.Add(new ChannelPlaylistMetadata
+                {
+                    Id = channelPlaylist.Id,
+                    Url = playlistUrl,
+                    Title = FirstNonEmpty(playlist.Title, playlistTitle),
+                    Entries = entries
+                });
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                result.PlaylistScanComplete = false;
+                result.ScanWarnings.Add($"Could not inspect playlist '{playlistTitle}': {ex.Message}");
+            }
+        }
+
+        var shorts = shortsIndex.Entries
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Id))
+            .GroupBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
+        var shortIds = new HashSet<string>(shorts.Select(entry => entry.Id), StringComparer.OrdinalIgnoreCase);
+
+        var videos = videosIndex.Entries
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Id)
+                && !allPlaylistVideoIds.Contains(entry.Id)
+                && !shortIds.Contains(entry.Id))
+            .GroupBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
+
+        result.Shorts.AddRange(shorts);
+        result.Videos.AddRange(videos);
+        return result;
+    }
+
+    static string NormalizeChannelUrl(string value)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            || (!uri.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase)
+                && !uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Open a valid YouTube channel page before starting a channel download.");
+
+        var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0) throw new InvalidOperationException("The YouTube channel URL is incomplete.");
+
+        string channelPath;
+        if (segments[0].StartsWith("@", StringComparison.Ordinal))
+            channelPath = "/" + segments[0];
+        else if (segments.Length >= 2
+            && (segments[0].Equals("channel", StringComparison.OrdinalIgnoreCase)
+                || segments[0].Equals("c", StringComparison.OrdinalIgnoreCase)
+                || segments[0].Equals("user", StringComparison.OrdinalIgnoreCase)))
+            channelPath = "/" + segments[0] + "/" + segments[1];
+        else
+            throw new InvalidOperationException("The current YouTube page is not a supported channel URL.");
+
+        return "https://www.youtube.com" + channelPath.TrimEnd('/');
+    }
+
+    static string ChannelNameFromUrl(string channelUrl)
+    {
+        var uri = new Uri(channelUrl);
+        return Uri.UnescapeDataString(uri.AbsolutePath.Trim('/').Split('/').LastOrDefault() ?? "YouTube Channel");
+    }
+
+    static string ResolvePlaylistUrl(PlaylistEntryMetadata entry)
+    {
+        if (Uri.TryCreate(entry.Url, UriKind.Absolute, out var url)
+            && (url.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase)
+                || url.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase)))
+            return url.ToString();
+
+        string id = entry.Id;
+        if (id.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || id.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return Uri.TryCreate(id, UriKind.Absolute, out var idUrl) ? idUrl.ToString() : "";
+
+        return string.IsNullOrWhiteSpace(id)
+            ? ""
+            : "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(id);
     }
 
     static string FirstNonEmpty(params string[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? "";
