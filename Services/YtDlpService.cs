@@ -121,7 +121,12 @@ public static class YtDlpService
         public List<ChannelPlaylistMetadata> Playlists { get; init; } = new();
         public List<PlaylistEntryMetadata> Shorts { get; init; } = new();
         public List<PlaylistEntryMetadata> Videos { get; init; } = new();
+        public bool PlaylistIndexScanComplete { get; set; } = true;
         public bool PlaylistScanComplete { get; set; } = true;
+        public bool ShortsScanComplete { get; set; } = true;
+        public bool VideosScanComplete { get; set; } = true;
+        public bool CanDownloadStandaloneVideos =>
+            PlaylistIndexScanComplete && PlaylistScanComplete && ShortsScanComplete && VideosScanComplete;
         public List<string> ScanWarnings { get; } = new();
     }
 
@@ -203,33 +208,79 @@ public static class YtDlpService
         string channelUrl = NormalizeChannelUrl(url);
         int playlistLimit = Math.Clamp(maxPlaylists, 1, 5000);
         int entryLimit = Math.Clamp(maxEntriesPerCollection, 1, 50000);
+        var result = new ChannelMetadata();
+
+        PlaylistMetadata? videosIndex = null;
+        PlaylistMetadata? playlistIndex = null;
+        PlaylistMetadata? shortsIndex = null;
 
         progress?.Invoke("Reading channel playlists...");
-        var playlistIndex = await GetPlaylistMetadataAsync(channelUrl + "/playlists", playlistLimit, ct);
+        try
+        {
+            playlistIndex = await GetPlaylistMetadataAsync(channelUrl + "/playlists", playlistLimit, ct);
+            if (playlistIndex.Entries.Count >= playlistLimit)
+            {
+                result.PlaylistScanComplete = false;
+                result.ScanWarnings.Add($"The channel playlist list reached the scan limit of {playlistLimit:N0} playlists.");
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            result.PlaylistIndexScanComplete = false;
+            result.PlaylistScanComplete = false;
+            result.ScanWarnings.Add("Could not read the channel playlist list: " + ex.Message);
+        }
 
         progress?.Invoke("Reading channel Shorts...");
-        var shortsIndex = await GetPlaylistMetadataAsync(channelUrl + "/shorts", entryLimit, ct);
+        try
+        {
+            shortsIndex = await GetPlaylistMetadataAsync(channelUrl + "/shorts", entryLimit, ct);
+            if (shortsIndex.Entries.Count >= entryLimit)
+            {
+                result.ShortsScanComplete = false;
+                result.ScanWarnings.Add($"The Shorts list reached the scan limit of {entryLimit:N0} items.");
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            result.ShortsScanComplete = false;
+            result.ScanWarnings.Add("Could not read the channel Shorts list: " + ex.Message);
+        }
 
         progress?.Invoke("Reading channel videos...");
-        var videosIndex = await GetPlaylistMetadataAsync(channelUrl + "/videos", entryLimit, ct);
-
-        var result = new ChannelMetadata
+        try
         {
-            Title = FirstNonEmpty(
-                playlistIndex.Channel,
-                videosIndex.Channel,
-                shortsIndex.Channel,
-                playlistIndex.Title,
-                videosIndex.Title,
-                shortsIndex.Title,
-                ChannelNameFromUrl(channelUrl))
-        };
+            videosIndex = await GetPlaylistMetadataAsync(channelUrl + "/videos", entryLimit, ct);
+            if (videosIndex.Entries.Count >= entryLimit)
+            {
+                result.VideosScanComplete = false;
+                result.ScanWarnings.Add($"The channel videos list reached the scan limit of {entryLimit:N0} items.");
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            result.VideosScanComplete = false;
+            result.ScanWarnings.Add("Could not read the channel videos list: " + ex.Message);
+        }
+
+        result.Title = FirstNonEmpty(
+            playlistIndex?.Channel ?? "",
+            videosIndex?.Channel ?? "",
+            shortsIndex?.Channel ?? "",
+            videosIndex?.Title ?? "",
+            shortsIndex?.Title ?? "",
+            playlistIndex?.Title ?? "",
+            ChannelNameFromUrl(channelUrl));
 
         var allPlaylistVideoIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var knownPlaylistUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int playlistNumber = 0;
+        var discoveredPlaylists = playlistIndex?.Entries ?? new List<PlaylistEntryMetadata>();
 
-        foreach (var channelPlaylist in playlistIndex.Entries)
+        foreach (var channelPlaylist in discoveredPlaylists)
         {
             ct.ThrowIfCancellationRequested();
             string playlistUrl = ResolvePlaylistUrl(channelPlaylist);
@@ -239,7 +290,7 @@ public static class YtDlpService
             string playlistTitle = string.IsNullOrWhiteSpace(channelPlaylist.Title)
                 ? "Playlist " + playlistNumber.ToString(CultureInfo.InvariantCulture)
                 : channelPlaylist.Title;
-            progress?.Invoke($"Scanning playlists {playlistNumber}/{playlistIndex.Entries.Count}");
+            progress?.Invoke($"Scanning playlists {playlistNumber}/{discoveredPlaylists.Count}");
 
             try
             {
@@ -249,6 +300,12 @@ public static class YtDlpService
                     .GroupBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
                     .Select(group => group.First())
                     .ToList();
+
+                if (entries.Count >= entryLimit)
+                {
+                    result.PlaylistScanComplete = false;
+                    result.ScanWarnings.Add($"Playlist '{playlistTitle}' reached the scan limit of {entryLimit:N0} videos.");
+                }
 
                 foreach (var entry in entries) allPlaylistVideoIds.Add(entry.Id);
 
@@ -268,14 +325,14 @@ public static class YtDlpService
             }
         }
 
-        var shorts = shortsIndex.Entries
+        var shorts = (shortsIndex?.Entries ?? new List<PlaylistEntryMetadata>())
             .Where(entry => !string.IsNullOrWhiteSpace(entry.Id))
             .GroupBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToList();
         var shortIds = new HashSet<string>(shorts.Select(entry => entry.Id), StringComparer.OrdinalIgnoreCase);
 
-        var videos = videosIndex.Entries
+        var videos = (videosIndex?.Entries ?? new List<PlaylistEntryMetadata>())
             .Where(entry => !string.IsNullOrWhiteSpace(entry.Id)
                 && !allPlaylistVideoIds.Contains(entry.Id)
                 && !shortIds.Contains(entry.Id))
