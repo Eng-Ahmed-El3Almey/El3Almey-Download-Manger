@@ -117,7 +117,7 @@ public static class YtDlpService
 
     public sealed class ChannelMetadata
     {
-        public string Title { get; init; } = "";
+        public string Title { get; set; } = "";
         public List<ChannelPlaylistMetadata> Playlists { get; init; } = new();
         public List<PlaylistEntryMetadata> Shorts { get; init; } = new();
         public List<PlaylistEntryMetadata> Videos { get; init; } = new();
