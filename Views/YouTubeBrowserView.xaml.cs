@@ -13,6 +13,8 @@ public partial class YouTubeBrowserView : UserControl
     public event Action<string>? DownloadRequested;
     public event Action<bool>? FullScreenChanged;
     private bool _isFullScreen;
+    private bool _downloadBusy;
+    private string? _downloadStatus;
 
     public YouTubeBrowserView()
     {
@@ -83,6 +85,25 @@ public partial class YouTubeBrowserView : UserControl
         ForwardButton.IsEnabled = Browser.CoreWebView2?.CanGoForward == true;
         DownloadButton.Visibility = IsSupportedYouTubeContent(activeUrl)
             ? Visibility.Visible : Visibility.Collapsed;
+        DownloadLabel.Text = _downloadBusy
+            ? (_downloadStatus ?? "Scanning...")
+            : IsChannelUrl(activeUrl) ? "Download Channel" : "Download";
+        DownloadButton.IsEnabled = !_downloadBusy;
+    }
+
+    public void SetDownloadBusy(bool busy, string? status = null)
+    {
+        _downloadBusy = busy;
+        _downloadStatus = status;
+        if (IsLoaded) UpdateBrowserToolbar();
+    }
+
+    public static bool IsChannelUrl(string value)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return false;
+        string host = uri.Host.ToLowerInvariant();
+        bool youtubeHost = host == "youtube.com" || host.EndsWith(".youtube.com");
+        return youtubeHost && IsChannelPath(uri.AbsolutePath);
     }
 
     private static bool IsSupportedYouTubeContent(string value)
@@ -148,7 +169,7 @@ public partial class YouTubeBrowserView : UserControl
 
     private void Download_Click(object sender, RoutedEventArgs e)
     {
-        if (IsSupportedYouTubeContent(_currentUrl))
+        if (!_downloadBusy && IsSupportedYouTubeContent(_currentUrl))
             DownloadRequested?.Invoke(_currentUrl);
     }
 }
