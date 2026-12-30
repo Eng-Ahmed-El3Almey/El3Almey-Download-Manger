@@ -480,8 +480,8 @@ public partial class MainWindow : Window
                     string safeName = Fmt.Sanitize(title);
                     if (string.IsNullOrWhiteSpace(safeName)) safeName = "Video";
 
-                    if (HasExistingChannelMedia(playlistFolder, safeName)) continue;
                     string fileBaseName = GetUniqueChannelFileName(safeName, usedNames);
+                    if (HasExistingChannelMedia(playlistFolder, fileBaseName)) continue;
 
                     var item = CreateChannelDownloadItem(
                         entry, playlistFolder, fileBaseName, settings, isAudio, height, kbps, format);
@@ -507,7 +507,7 @@ public partial class MainWindow : Window
             AddChannelIndividualItems(channel.Shorts, shortsFolder, result,
                 settings, isAudio, height, kbps, format);
 
-        if (includeVideos && channel.PlaylistScanComplete)
+        if (includeVideos && channel.CanDownloadStandaloneVideos)
             AddChannelIndividualItems(channel.Videos, videosFolder, result,
                 settings, isAudio, height, kbps, format);
 
@@ -534,8 +534,8 @@ public partial class MainWindow : Window
             string safeName = Fmt.Sanitize(title);
             if (string.IsNullOrWhiteSpace(safeName)) safeName = "Video";
 
-            if (HasExistingChannelMedia(outputFolder, safeName)) continue;
             string fileBaseName = GetUniqueChannelFileName(safeName, usedNames);
+            if (HasExistingChannelMedia(outputFolder, fileBaseName)) continue;
             var item = CreateChannelDownloadItem(
                 entry, outputFolder, fileBaseName, settings, isAudio, height, kbps, format);
 
