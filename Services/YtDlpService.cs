@@ -239,7 +239,7 @@ public static class YtDlpService
             string playlistTitle = string.IsNullOrWhiteSpace(channelPlaylist.Title)
                 ? "Playlist " + playlistNumber.ToString(CultureInfo.InvariantCulture)
                 : channelPlaylist.Title;
-            progress?.Invoke($"Reading playlist {playlistNumber} of {playlistIndex.Entries.Count}: {playlistTitle}");
+            progress?.Invoke($"Scanning playlists {playlistNumber}/{playlistIndex.Entries.Count}");
 
             try
             {
