@@ -48,7 +48,8 @@ public class DownloadManager
     public event Action? Changed;                                  // list or a status changed
     public event Action<DownloadItem>? DownloadCompleted;
     public event Action? AllDownloadsFinished;
-    public event Action<DownloadItem, string>? ItemChanged;        // any property of any item
+    public event Action<DownloadItem, string>? ItemChanged;
+    public event Action<DownloadItem>? ItemRemoving;        // any property of any item
 
     readonly HashSet<string> _notifiedPlaylistGroups = new(StringComparer.Ordinal);
     readonly Dictionary<Guid, CancellationTokenSource> _running = new();
@@ -454,6 +455,7 @@ public class DownloadManager
     {
         foreach (var it in items.ToList())
         {
+            ItemRemoving?.Invoke(it);
             it.WantsStart = false;
             if (_running.TryGetValue(it.Id, out var c)) c.Cancel();
             if (deleteFiles && !string.IsNullOrEmpty(it.FilePath))
