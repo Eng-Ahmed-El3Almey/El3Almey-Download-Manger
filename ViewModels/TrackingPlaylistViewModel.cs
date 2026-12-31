@@ -85,10 +85,66 @@ public partial class TrackedPlaylistViewModel : ObservableObject
     public TrackedPlaylistViewModel(DownloadManager manager)
     {
         _manager = manager;
+        _manager.ItemRemoving += RestoreRemovedPlaylistVideo;
         foreach (var item in TrackingPlaylistStore.Load()) { _records.Add(item); Playlists.Add(item); }
         RefreshVisiblePlaylists();
         if (Playlists.Count > 0) SelectedPlaylist = Playlists[0];
         Loc.Changed += RefreshLabels;
+    }
+
+    void RestoreRemovedPlaylistVideo(DownloadItem download)
+    {
+        // A completed video remains known even when its history row is removed.
+        // Only unfinished playlist videos should return to the tracking inbox.
+        if (download.Status == DownloadStatus.Completed
+            || string.IsNullOrWhiteSpace(download.VideoId)
+            || string.IsNullOrWhiteSpace(download.PlaylistUrl))
+            return;
+
+        var playlist = _records.FirstOrDefault(x =>
+            x.Url.Equals(download.PlaylistUrl, StringComparison.OrdinalIgnoreCase));
+        if (playlist == null) return;
+
+        // Do not re-offer a video if another retained download record already completed it.
+        bool completedElsewhere = _manager.Items.Any(x =>
+            !ReferenceEquals(x, download)
+            && x.VideoId.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase)
+            && x.Status == DownloadStatus.Completed);
+        if (completedElsewhere) return;
+
+        playlist.KnownVideoIds.RemoveAll(x =>
+            x.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase));
+        if (!playlist.PendingNewVideoIds.Contains(download.VideoId, StringComparer.OrdinalIgnoreCase))
+            playlist.PendingNewVideoIds.Add(download.VideoId);
+
+        if (!playlist.PendingNewVideos.Any(x => x.Id.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase)))
+        {
+            playlist.PendingNewVideos.Add(new EntryInfo
+            {
+                Index = Math.Max(1, download.PlaylistIndex),
+                Id = download.VideoId,
+                Title = string.IsNullOrWhiteSpace(download.Title) ? "Video " + download.PlaylistIndex : download.Title,
+                Channel = playlist.Channel,
+                Duration = download.Duration,
+                QualityText = download.IsAudio ? $"{download.Kbps} kbps" : $"{download.Height}p",
+                SizeText = download.TotalBytes > 0 ? Fmt.Bytes(download.TotalBytes) : "—",
+                Thumb = string.IsNullOrWhiteSpace(download.Thumbnail)
+                    ? YouTubeService.Thumb(download.VideoId, "mqdefault") : download.Thumbnail
+            });
+        }
+
+        playlist.PendingNewVideos = playlist.PendingNewVideos
+            .OrderBy(x => x.Index).ToList();
+        playlist.NewVideoCount = playlist.PendingNewVideoIds.Count;
+        TrackingPlaylistStore.Save(_records);
+
+        if (ReferenceEquals(SelectedPlaylist, playlist))
+        {
+            RestorePendingRows(playlist);
+            StatusMessage = Loc.Language == "ar"
+                ? "تمت إعادة الفيديو المحذوف إلى فيديوهات قائمة التشغيل الجديدة."
+                : "The removed video was restored to the playlist's new videos.";
+        }
     }
 
     void RefreshLabels()
