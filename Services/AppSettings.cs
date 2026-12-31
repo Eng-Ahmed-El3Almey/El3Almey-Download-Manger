@@ -5,6 +5,8 @@ namespace El3Almey.Services;
 public class AppSettings
 {
     public string Language { get; set; } = "en";
+    public string AppearanceMode { get; set; } = "Dark";
+    public string AccentColorName { get; set; } = "Blue";
     public string DownloadFolder { get; set; } = WindowsLibraryPaths.VideoFolder;
     public string AudioDownloadFolder { get; set; } = WindowsLibraryPaths.AudioFolder;
     public bool DefaultIsAudio { get; set; } = false;
