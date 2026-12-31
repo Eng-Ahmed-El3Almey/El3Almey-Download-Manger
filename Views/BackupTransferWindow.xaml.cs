@@ -1,12 +1,11 @@
 using System.Windows;
-using System.Windows.Input;
 using Microsoft.Win32;
 using El3Almey.Services;
 using El3Almey.ViewModels;
 
 namespace El3Almey.Wpf.Views;
 
-public partial class BackupTransferWindow : Window
+public partial class BackupTransferWindow : UserControl
 {
     readonly DownloadManager _manager;
     readonly Action _restartRequested;
@@ -34,11 +33,11 @@ public partial class BackupTransferWindow : Window
             AddExtension = true,
             FileName = $"El3AlmeyBackup_{DateTime.Now:yyyyMMdd_HHmm}.elbackup"
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
 
         if (PartialCheck.IsChecked == true && DatabaseCheck.IsChecked != true)
         {
-            MessageBox.Show(this, Loc.T("S.BackupPartialNeedsDatabase"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), Loc.T("S.BackupPartialNeedsDatabase"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -87,7 +86,7 @@ public partial class BackupTransferWindow : Window
             Filter = "El3Almey Backup (*.elbackup)|*.elbackup|ZIP archive (*.zip)|*.zip",
             CheckFileExists = true
         };
-        if (open.ShowDialog(this) != true) return;
+        if (open.ShowDialog(Window.GetWindow(this)) != true) return;
         if (string.IsNullOrWhiteSpace(DestinationBox.Text))
         {
             MessageBox.Show(this, Loc.T("S.BackupChooseDestination"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -111,7 +110,6 @@ public partial class BackupTransferWindow : Window
             restoreCompleted = true;
             StatusText.Text = Loc.T("S.BackupRestoreSuccess");
             MessageBox.Show(this, Loc.T("S.BackupRestartNotice"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-            Close();
             _restartRequested();
         }
         catch (Exception ex)
@@ -147,34 +145,5 @@ public partial class BackupTransferWindow : Window
         StatusText.Text = message ?? "";
     }
 
-    void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton != MouseButton.Left) return;
-        if (e.ClickCount == 2)
-        {
-            ToggleMaximize();
-            return;
-        }
 
-        try { DragMove(); }
-        catch (InvalidOperationException) { }
-    }
-
-    void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    void Maximize_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
-
-    void ToggleMaximize()
-    {
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        UpdateMaximizeGlyph();
-    }
-
-    void UpdateMaximizeGlyph()
-    {
-        if (MaximizeGlyph != null)
-            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
-    }
-
-    void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
