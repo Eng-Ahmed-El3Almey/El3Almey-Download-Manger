@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     readonly BrowserIntegrationView _browserIntegrationView;
     readonly ErrorLogView _errorLogView;
     readonly ShortcutsView _shortcutsView;
+    readonly BackupTransferWindow _backupView;
     readonly YouTubeBrowserView _youtubeView;
     readonly MediaPlayerView _mediaPlayerView;
 
@@ -107,6 +108,7 @@ public partial class MainWindow : Window
         _browserIntegrationView = new BrowserIntegrationView { DataContext = _settings };
         _errorLogView = new ErrorLogView();
         _shortcutsView = new ShortcutsView();
+        _backupView = new BackupTransferWindow(_manager, RestartAfterRestore);
         _youtubeView = new YouTubeBrowserView();
         _youtubeView.DownloadRequested += YouTubeDownloadRequested;
         _youtubeView.FullScreenChanged += SetBrowserFullScreen;
@@ -378,6 +380,7 @@ public partial class MainWindow : Window
     void ShowBrowserIntegration() => Navigate(_browserIntegrationView, NavBrowserIntegration, false);
     void ShowErrors() { _errorLogView.Refresh(); Navigate(_errorLogView, NavErrors, false); }
     void ShowShortcuts() => Navigate(_shortcutsView, NavShortcuts, false);
+    void ShowBackup() => Navigate(_backupView, NavBackup, false);
 
     void Manager_DownloadCompleted(DownloadItem item)
     {
@@ -437,16 +440,7 @@ public partial class MainWindow : Window
     void NavErrors_Click(object s, RoutedEventArgs e) => ShowErrors();
     void NavShortcuts_Click(object s, RoutedEventArgs e) => ShowShortcuts();
 
-    void ExportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
-    void ImportBackup_Click(object s, RoutedEventArgs e) => OpenBackupTransfer();
-
-    void OpenBackupTransfer()
-    {
-        _trackingAutoCheckTimer.Stop();
-        var window = new BackupTransferWindow(_manager, RestartAfterRestore) { Owner = this };
-        window.Closed += (_, _) => { if (!_restartingForRestore) ConfigureTrackingAutoCheck(); };
-        window.ShowDialog();
-    }
+    void NavBackup_Click(object s, RoutedEventArgs e) => ShowBackup();
 
     void RestartAfterRestore()
     {
