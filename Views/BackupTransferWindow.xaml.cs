@@ -59,12 +59,12 @@ public partial class BackupTransferWindow : UserControl
             _manager.Save();
             await BackupService.ExportAsync(dialog.FileName, selection, _manager.CreateBackupSnapshot());
             StatusText.Text = Loc.T("S.BackupExportSuccess") + " " + dialog.FileName;
-            MessageBox.Show(this, Loc.T("S.BackupExportSuccess"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), Loc.T("S.BackupExportSuccess"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             StatusText.Text = ex.GetBaseException().Message;
-            MessageBox.Show(this, ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -89,13 +89,13 @@ public partial class BackupTransferWindow : UserControl
         if (open.ShowDialog(Window.GetWindow(this)) != true) return;
         if (string.IsNullOrWhiteSpace(DestinationBox.Text))
         {
-            MessageBox.Show(this, Loc.T("S.BackupChooseDestination"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), Loc.T("S.BackupChooseDestination"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var mode = ReplaceRadio.IsChecked == true ? BackupImportMode.Replace : BackupImportMode.Merge;
         var warning = mode == BackupImportMode.Replace ? Loc.T("S.BackupReplaceWarning") : Loc.T("S.BackupMergeWarning");
-        if (MessageBox.Show(this, warning, Loc.T("S.BackupConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(Window.GetWindow(this), warning, Loc.T("S.BackupConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
         var resumeAfterFailure = _manager.Items
             .Where(item => item.WantsStart && (item.Status is DownloadStatus.Downloading or DownloadStatus.Queued))
@@ -109,13 +109,13 @@ public partial class BackupTransferWindow : UserControl
             await BackupService.ImportAsync(open.FileName, DestinationBox.Text.Trim(), mode);
             restoreCompleted = true;
             StatusText.Text = Loc.T("S.BackupRestoreSuccess");
-            MessageBox.Show(this, Loc.T("S.BackupRestartNotice"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), Loc.T("S.BackupRestartNotice"), Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             _restartRequested();
         }
         catch (Exception ex)
         {
             StatusText.Text = ex.GetBaseException().Message;
-            MessageBox.Show(this, ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.GetBaseException().Message, Loc.T("S.BackupTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -134,7 +134,7 @@ public partial class BackupTransferWindow : UserControl
         var dialog = new OpenFolderDialog { Title = Loc.T("S.BackupDestination") };
         if (!string.IsNullOrWhiteSpace(DestinationBox.Text) && Directory.Exists(DestinationBox.Text))
             dialog.InitialDirectory = DestinationBox.Text;
-        if (dialog.ShowDialog(this) == true) DestinationBox.Text = dialog.FolderName;
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) DestinationBox.Text = dialog.FolderName;
     }
 
     void SetBusy(bool busy, string? message = null)
