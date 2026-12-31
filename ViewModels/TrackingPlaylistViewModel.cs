@@ -298,6 +298,26 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
         var known = new HashSet<string>(item.KnownVideoIds, StringComparer.OrdinalIgnoreCase);
         var pending = new HashSet<string>(item.PendingNewVideoIds, StringComparer.OrdinalIgnoreCase);
+
+        // Recover legacy entries that were marked known when queued but later permanently
+        // removed from Downloads before this restoration logic existed. A retained completed
+        // record always wins, so completed videos are not offered again.
+        foreach (var entry in result.Entries)
+        {
+            if (!known.Contains(entry.Id)) continue;
+            bool retainedRecord = _manager.Items.Any(x =>
+                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase));
+            bool completedRecord = _manager.Items.Any(x =>
+                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
+                && x.Status == DownloadStatus.Completed);
+            if (!retainedRecord && !completedRecord)
+            {
+                known.Remove(entry.Id);
+                pending.Add(entry.Id);
+            }
+        }
+
+        item.KnownVideoIds = known.ToList();
         foreach (var entry in result.Entries)
         {
             if (!known.Contains(entry.Id))
