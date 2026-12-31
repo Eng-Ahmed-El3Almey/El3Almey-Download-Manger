@@ -52,6 +52,7 @@ public class DownloadManager
     public event Action<DownloadItem>? ItemRemoving;                // raised before an item is permanently removed
 
     readonly HashSet<string> _notifiedPlaylistGroups = new(StringComparer.Ordinal);
+    readonly Dictionary<string, long> _lastPlaylistProgressSummary = new(StringComparer.Ordinal);
     readonly Dictionary<Guid, CancellationTokenSource> _running = new();
     static string StorePath => Path.Combine(SettingsStore.DataDir, "downloads.json");
     static AppSettings S => SettingsStore.Current;
@@ -226,8 +227,18 @@ public class DownloadManager
         // notifications here would recursively call UpdatePlaylistSummary until the app crashes.
         if (it.IsPlaylist && e.PropertyName is nameof(DownloadItem.Status) or nameof(DownloadItem.Progress))
         {
-            var children = Items.Where(x => x.IsPlaylist && x.PlaylistGroupId == it.PlaylistGroupId).ToList();
-            children.FirstOrDefault(x => x.IsPlaylistRepresentative)?.UpdatePlaylistSummary(children);
+            // A playlist summary scans all its children. Throttle progress-only refreshes;
+            // status transitions still refresh immediately so pause/completion stays responsive.
+            bool isProgressOnly = e.PropertyName == nameof(DownloadItem.Progress);
+            long now = Environment.TickCount64;
+            if (!isProgressOnly
+                || !_lastPlaylistProgressSummary.TryGetValue(it.PlaylistGroupId, out long last)
+                || now - last >= 350)
+            {
+                _lastPlaylistProgressSummary[it.PlaylistGroupId] = now;
+                var children = Items.Where(x => x.IsPlaylist && x.PlaylistGroupId == it.PlaylistGroupId).ToList();
+                children.FirstOrDefault(x => x.IsPlaylistRepresentative)?.UpdatePlaylistSummary(children);
+            }
         }
         if (e.PropertyName == nameof(DownloadItem.Status)) { ScheduleSave(); Changed?.Invoke(); }
         else if (e.PropertyName == nameof(DownloadItem.Progress) || e.PropertyName == nameof(DownloadItem.DownloadedSubtitleLanguages)) ScheduleSave();
