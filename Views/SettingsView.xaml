@@ -226,7 +226,7 @@
 
 
 </StackPanel></ScrollViewer></TabItem>
-<TabItem><TabItem.Header><StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Playlists & Channels" FontSize="13"/></StackPanel></TabItem.Header><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Playlist behavior -->
+<TabItem><TabItem.Header><StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Playlists &amp; Channels" FontSize="13"/></StackPanel></TabItem.Header><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Playlist behavior -->
       <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -265,7 +265,7 @@
       </Border>
 
 </StackPanel></ScrollViewer></TabItem>
-<TabItem><TabItem.Header><StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Media & Subtitles" FontSize="13"/></StackPanel></TabItem.Header><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Media and metadata -->
+<TabItem><TabItem.Header><StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Media &amp; Subtitles" FontSize="13"/></StackPanel></TabItem.Header><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Media and metadata -->
       <Border Style="{StaticResource SectionCard}">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
