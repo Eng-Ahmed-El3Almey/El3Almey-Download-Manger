@@ -26,6 +26,13 @@ public class QualityChoice
     public override string ToString() => Label;
 }
 
+public class AccentColorOption
+{
+    public string Name { get; init; } = "";
+    public string Hex { get; init; } = "#0070C0";
+    public override string ToString() => Name;
+}
+
 public partial class SettingsViewModel : ObservableObject
 {
     readonly bool _loading;
@@ -51,7 +58,19 @@ public partial class SettingsViewModel : ObservableObject
     };
     public int[] ConcurrentChoices { get; } = { 1, 2, 3, 4, 5, 6 };
     public string[] AppearanceModes { get; } = { "Dark", "Light" };
-    public string[] AccentColors { get; } = { "Dark Red", "Red", "Orange", "Yellow", "Light Green", "Green", "Light Blue", "Blue", "Dark Blue", "Purple" };
+    public AccentColorOption[] AccentColors { get; } =
+    {
+        new() { Name = "Dark Red", Hex = "#C00000" },
+        new() { Name = "Red", Hex = "#FF0000" },
+        new() { Name = "Orange", Hex = "#FFC000" },
+        new() { Name = "Yellow", Hex = "#FFFF00" },
+        new() { Name = "Light Green", Hex = "#92D050" },
+        new() { Name = "Green", Hex = "#00B050" },
+        new() { Name = "Light Blue", Hex = "#00B0F0" },
+        new() { Name = "Blue", Hex = "#0070C0" },
+        new() { Name = "Dark Blue", Hex = "#002060" },
+        new() { Name = "Purple", Hex = "#7030A0" }
+    };
     public IntervalChoice[] TrackingIntervals { get; } =
     {
         new() { Minutes = 5, Label = "Every 5 minutes" },
@@ -67,7 +86,7 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private LanguageOption _selectedLanguage;
     [ObservableProperty] private string _selectedAppearanceMode;
-    [ObservableProperty] private string _selectedAccentColor;
+    [ObservableProperty] private AccentColorOption _selectedAccentColor;
     [ObservableProperty] private string _downloadFolder;
     [ObservableProperty] private string _audioDownloadFolder;
     [ObservableProperty] private bool _defaultIsAudio;
@@ -111,7 +130,7 @@ public partial class SettingsViewModel : ObservableObject
         _loading = true;
         _selectedLanguage = Languages.First(l => l.Code == S.Language);
         _selectedAppearanceMode = AppearanceModes.Contains(S.AppearanceMode) ? S.AppearanceMode : "Dark";
-        _selectedAccentColor = AccentColors.Contains(S.AccentColorName) ? S.AccentColorName : "Blue";
+        _selectedAccentColor = AccentColors.FirstOrDefault(c => c.Name == S.AccentColorName) ?? AccentColors.First(c => c.Name == "Blue");
         _downloadFolder = S.DownloadFolder;
         _audioDownloadFolder = S.AudioDownloadFolder;
         _defaultIsAudio = S.DefaultIsAudio;
@@ -157,9 +176,10 @@ public partial class SettingsViewModel : ObservableObject
         Commit(() => S.AppearanceMode = value);
         El3Almey.Wpf.App.ApplyTheme(S.AppearanceMode, S.AccentColorName);
     }
-    partial void OnSelectedAccentColorChanged(string value)
+    partial void OnSelectedAccentColorChanged(AccentColorOption value)
     {
-        Commit(() => S.AccentColorName = value);
+        if (value == null) return;
+        Commit(() => S.AccentColorName = value.Name);
         El3Almey.Wpf.App.ApplyTheme(S.AppearanceMode, S.AccentColorName);
     }
     partial void OnDownloadFolderChanged(string value) => Commit(() => S.DownloadFolder = value);

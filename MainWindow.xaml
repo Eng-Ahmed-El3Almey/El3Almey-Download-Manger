@@ -48,6 +48,24 @@
         </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+          <StackPanel x:Name="ThemeControls" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE793;" Foreground="{StaticResource Primary}" FontSize="16" Margin="0,0,7,0" ToolTip="Appearance"/>
+            <ComboBox Width="88" Height="30" Margin="0,0,7,0" Padding="8,0"
+                      ItemsSource="{Binding AppearanceModes}" SelectedItem="{Binding SelectedAppearanceMode, Mode=TwoWay}"
+                      ToolTip="Switch between Dark and Light themes"/>
+            <ComboBox Width="132" Height="30" Padding="8,0"
+                      ItemsSource="{Binding AccentColors}" SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}"
+                      IsEnabled="{Binding IsLightMode}" ToolTip="Choose the Light theme accent color">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="13" Height="13" CornerRadius="3" Background="{Binding Hex}" BorderBrush="#66758D" BorderThickness="0.5" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="12"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
           <Button Style="{StaticResource WindowControlBtn}" Click="Min_Click"><TextBlock Style="{StaticResource Icon}" Text="&#xE921;" FontSize="11"/></Button>
           <Button Style="{StaticResource WindowControlBtn}" Click="Max_Click"><TextBlock Style="{StaticResource Icon}" Text="&#xE922;" FontSize="11"/></Button>
           <Button Style="{StaticResource CloseWinBtn}" Click="Close_Click"><TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="11"/></Button>
