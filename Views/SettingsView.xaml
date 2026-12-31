@@ -171,7 +171,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE790;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Appearance" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12"><Border Style="{StaticResource SectionCard}"><StackPanel><TextBlock Text="Appearance" Style="{StaticResource SectionTitle}"/><TextBlock Text="Choose the application theme and accent color." Style="{StaticResource SectionSubtitle}"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Theme" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding AppearanceModes}" SelectedItem="{Binding SelectedAppearanceMode, Mode=TwoWay}" Style="{StaticResource SettingCombo}"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Accent color" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding AccentColors}" SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}" IsEnabled="{Binding IsLightMode}" Style="{StaticResource SettingCombo}"><ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Hex}" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel></Grid></StackPanel></Border></StackPanel></ScrollViewer>
       </Border>
     </Expander>
@@ -179,7 +179,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Download Defaults" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Defaults -->
           <Border Style="{StaticResource SectionCard}">
             <Grid>
@@ -237,7 +237,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Downloads" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Download queue -->
           <Border Style="{StaticResource SectionCard}">
             <Grid>
@@ -297,7 +297,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Playlists &amp; Channels" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Playlist behavior -->
           <Border Style="{StaticResource SectionCard}">
             <Grid>
@@ -343,7 +343,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Media &amp; Subtitles" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Media and metadata -->
           <Border Style="{StaticResource SectionCard}">
             <Grid>
@@ -393,7 +393,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="Tools" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- Media tools -->
           <Border Style="{StaticResource SectionCard}" Margin="0,0,0,4">
             <Grid>
