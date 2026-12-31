@@ -57,7 +57,7 @@ public static class SmoothScrollBehavior
         if (sender is not ScrollViewer scrollViewer || e.Delta == 0 || !scrollViewer.IsEnabled)
             return;
 
-        var state = States.GetOrCreateValue(scrollViewer);
+        var state = States.GetValue(scrollViewer, _ => new AnimationState());
         var currentTarget = state.IsAnimating ? state.TargetOffset : scrollViewer.VerticalOffset;
         var requestedTarget = currentTarget - (e.Delta / 120d * WheelStep);
         var target = Math.Clamp(requestedTarget, 0d, scrollViewer.ScrollableHeight);
