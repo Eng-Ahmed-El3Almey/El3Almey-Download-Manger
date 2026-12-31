@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
 using El3Almey.Services;
 using El3Almey.ViewModels;
@@ -18,8 +19,6 @@ public partial class BackupTransferWindow : UserControl
         _restartRequested = restartRequested;
         DestinationBox.Text = Directory.Exists(SettingsStore.Current.DownloadFolder) ? SettingsStore.Current.DownloadFolder : WindowsLibraryPaths.VideoFolder;
         FlowDirection = Loc.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        StateChanged += (_, _) => UpdateMaximizeGlyph();
-        UpdateMaximizeGlyph();
     }
 
     async void Export_Click(object sender, RoutedEventArgs e)
