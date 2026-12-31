@@ -109,7 +109,7 @@
       <Expander.Header>
     <StackPanel Orientation="Horizontal" MinWidth="148"><TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="16" Margin="0,0,10,0"/><TextBlock Text="General" FontSize="13"/></StackPanel>
       </Expander.Header>
-      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" BorderTopThickness="0" CornerRadius="0,0,12,12" Padding="14,8,14,14">
+      <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" Padding="14,8,14,14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22,4,10,12">      <!-- General -->
           <Border Style="{StaticResource SectionCard}">
             <Grid>
