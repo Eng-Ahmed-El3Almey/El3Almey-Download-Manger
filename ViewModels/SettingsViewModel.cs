@@ -50,6 +50,8 @@ public partial class SettingsViewModel : ObservableObject
         new() { Value = 192, Label = "192 kbps" }, new() { Value = 128, Label = "128 kbps" }
     };
     public int[] ConcurrentChoices { get; } = { 1, 2, 3, 4, 5, 6 };
+    public string[] AppearanceModes { get; } = { "Dark", "Light" };
+    public string[] AccentColors { get; } = { "Dark Red", "Red", "Orange", "Yellow", "Light Green", "Green", "Light Blue", "Blue", "Dark Blue", "Purple" };
     public IntervalChoice[] TrackingIntervals { get; } =
     {
         new() { Minutes = 5, Label = "Every 5 minutes" },
@@ -64,6 +66,8 @@ public partial class SettingsViewModel : ObservableObject
     };
 
     [ObservableProperty] private LanguageOption _selectedLanguage;
+    [ObservableProperty] private string _selectedAppearanceMode;
+    [ObservableProperty] private string _selectedAccentColor;
     [ObservableProperty] private string _downloadFolder;
     [ObservableProperty] private string _audioDownloadFolder;
     [ObservableProperty] private bool _defaultIsAudio;
@@ -90,6 +94,8 @@ public partial class SettingsViewModel : ObservableObject
     public Func<string?>? PickFolder { get; set; }
     public Func<string?>? PickFile { get; set; }
 
+    public bool IsLightMode => SelectedAppearanceMode == "Light";
+
     public bool DefaultIsVideo
     {
         get => !DefaultIsAudio;
@@ -104,6 +110,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         _loading = true;
         _selectedLanguage = Languages.First(l => l.Code == S.Language);
+        _selectedAppearanceMode = AppearanceModes.Contains(S.AppearanceMode) ? S.AppearanceMode : "Dark";
+        _selectedAccentColor = AccentColors.Contains(S.AccentColorName) ? S.AccentColorName : "Blue";
         _downloadFolder = S.DownloadFolder;
         _audioDownloadFolder = S.AudioDownloadFolder;
         _defaultIsAudio = S.DefaultIsAudio;
@@ -143,6 +151,17 @@ public partial class SettingsViewModel : ObservableObject
     void Commit(Action set) { if (_loading) return; set(); SettingsStore.Save(); }
 
     partial void OnSelectedLanguageChanged(LanguageOption value) => Commit(() => { S.Language = value.Code; Loc.Apply(value.Code); });
+    partial void OnSelectedAppearanceModeChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsLightMode));
+        Commit(() => S.AppearanceMode = value);
+        El3Almey.Wpf.App.ApplyTheme(S.AppearanceMode, S.AccentColorName);
+    }
+    partial void OnSelectedAccentColorChanged(string value)
+    {
+        Commit(() => S.AccentColorName = value);
+        El3Almey.Wpf.App.ApplyTheme(S.AppearanceMode, S.AccentColorName);
+    }
     partial void OnDownloadFolderChanged(string value) => Commit(() => S.DownloadFolder = value);
     partial void OnAudioDownloadFolderChanged(string value) => Commit(() => S.AudioDownloadFolder = value);
     partial void OnDefaultIsAudioChanged(bool value) { OnPropertyChanged(nameof(DefaultIsVideo)); Commit(() => S.DefaultIsAudio = value); }
