@@ -466,7 +466,7 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             bool reverse = modifiers.HasFlag(ModifierKeys.Shift);
-            var pages = new Action[] { ShowYouTube, ShowVideoPlayer, ShowAudioPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowThumbnailEmbedder, ShowErrors, ShowSettings, ShowShortcuts };
+            var pages = new Action[] { ShowYouTube, ShowVideoPlayer, ShowAudioPlayer, ShowAdd, ShowDownloads, ShowHistory, ShowTrackingPlaylist, ShowThumbnailEmbedder, ShowErrors, ShowSettings, ShowShortcuts, ShowBackup };
             int current = NavYouTube.IsChecked == true ? 0
                 : NavVideoPlayer.IsChecked == true ? 1
                 : NavAudioPlayer.IsChecked == true ? 2
@@ -475,7 +475,7 @@ public partial class MainWindow : Window
                 : NavHistory.IsChecked == true ? 5
                 : NavTrackingPlaylist.IsChecked == true ? 6
                 : NavThumbnailEmbedder.IsChecked == true ? 7
-                : NavErrors.IsChecked == true ? 8 : NavSettings.IsChecked == true ? 9 : 10;
+                : NavErrors.IsChecked == true ? 8 : NavSettings.IsChecked == true ? 9 : NavShortcuts.IsChecked == true ? 10 : 11;
             int next = (current + (reverse ? pages.Length - 1 : 1)) % pages.Length;
             pages[next]();
             return;
