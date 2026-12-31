@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using El3Almey.Services;
 using El3Almey.Wpf.Services;
@@ -44,6 +45,7 @@ public partial class App : Application
 
         SettingsStore.Load();
         Loc.Apply(SettingsStore.Current.Language);
+        ApplyTheme(SettingsStore.Current.AppearanceMode, SettingsStore.Current.AccentColorName);
         DwmWindowShadow.Register();
 
         if (startupRequest != null)
@@ -55,6 +57,39 @@ public partial class App : Application
         var startupWindow = new StartupWindow();
         MainWindow = startupWindow;
         startupWindow.Show();
+    }
+
+
+    public static void ApplyTheme(string mode, string accentName)
+    {
+        if (Current == null) return;
+        var palette = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Dark Red"] = "#C00000", ["Red"] = "#FF0000", ["Orange"] = "#FFC000",
+            ["Yellow"] = "#FFFF00", ["Light Green"] = "#92D050", ["Green"] = "#00B050",
+            ["Light Blue"] = "#00B0F0", ["Blue"] = "#0070C0", ["Dark Blue"] = "#002060",
+            ["Purple"] = "#7030A0"
+        };
+        string accent = palette.TryGetValue(accentName, out var selected) ? selected : "#0070C0";
+        bool light = string.Equals(mode, "Light", StringComparison.OrdinalIgnoreCase);
+        var colors = light
+            ? new Dictionary<string, string>
+            {
+                ["WindowBg"] = "#F3F6FC", ["SidebarBg"] = "#E8EEF8", ["CardBg"] = "#FFFFFF",
+                ["InputBg"] = "#F7F9FD", ["CardBorder"] = "#D5DEEC", ["SelectedBg"] = "#DCEAFF",
+                ["SelectedCardBg"] = "#EAF2FF", ["Primary"] = accent, ["TextMain"] = "#17243A",
+                ["TextMuted"] = "#66758D", ["Danger"] = "#C62828", ["Success"] = "#16834A"
+            }
+            : new Dictionary<string, string>
+            {
+                ["WindowBg"] = "#0A1225", ["SidebarBg"] = "#0B1530", ["CardBg"] = "#0E1A35",
+                ["InputBg"] = "#0B1630", ["CardBorder"] = "#1C2F55", ["SelectedBg"] = "#16336B",
+                ["SelectedCardBg"] = "#10285A", ["Primary"] = "#1F7BFF", ["TextMain"] = "#EAF0FB",
+                ["TextMuted"] = "#8DA0C3", ["Danger"] = "#FF4D5E", ["Success"] = "#2FD27A"
+            };
+        foreach (var item in colors)
+            if (Current.Resources[item.Key] is SolidColorBrush brush && !brush.IsFrozen)
+                brush.Color = (Color)ColorConverter.ConvertFromString(item.Value);
     }
 
     public void ProcessPendingBrowserRequest()
