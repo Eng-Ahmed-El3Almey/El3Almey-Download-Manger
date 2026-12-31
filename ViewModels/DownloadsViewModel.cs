@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Windows.Threading;
 using El3Almey.Services;
 
 namespace El3Almey.ViewModels;
@@ -57,12 +58,24 @@ public partial class DownloadsViewModel : ObservableObject
     public string CompletedLabel => L("S.St.Completed", Count(DownloadStatus.Completed));
     public string FailedLabel => L("S.St.Failed", Count(DownloadStatus.Failed));
     public string QueuedLabel => L("S.St.Queued", Count(DownloadStatus.Queued));
-    IEnumerable<DownloadItem> AggregateItems => _mgr.Items.Where(i =>
-        !i.IsPlaylist
-            ? i.Status != DownloadStatus.Completed
-            : _mgr.Items.Any(child => child.PlaylistGroupId == i.PlaylistGroupId && child.Status != DownloadStatus.Completed));
-    public long AggregateTotalBytes => AggregateItems.Sum(i => Math.Max(0, i.TotalBytes));
-    public long AggregateDownloadedBytes => AggregateItems.Sum(GetDownloadedBytes);
+    // Aggregate progress is cached and refreshed on a short UI timer. Re-scanning every
+    // download for every progress notification made large playlists increasingly expensive.
+    long _aggregateTotalBytes;
+    long _aggregateDownloadedBytes;
+    int _aggregateFilesCount;
+    readonly DispatcherTimer _aggregateTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromMilliseconds(350)
+    };
+    public long AggregateTotalBytes => _aggregateTotalBytes;
+    public long AggregateDownloadedBytes => _aggregateDownloadedBytes;
+    public double AggregateProgress => _aggregateTotalBytes > 0
+        ? Math.Clamp(_aggregateDownloadedBytes * 100.0 / _aggregateTotalBytes, 0, 100) : 0;
+    public string AggregateSizeText => _aggregateTotalBytes > 0
+        ? $"{Fmt.Bytes(_aggregateDownloadedBytes)} / {Fmt.Bytes(_aggregateTotalBytes)} downloaded"
+        : "Calculating total size...";
+    public string AggregatePercentText => _aggregateTotalBytes > 0 ? $"{AggregateProgress:0.0}%" : "—";
+    public string AggregateFilesText => $"{_aggregateFilesCount} files in queue";
 
     static long GetDownloadedBytes(DownloadItem item)
     {
@@ -72,13 +85,6 @@ public partial class DownloadsViewModel : ObservableObject
         double downloadedRatio = Math.Clamp(item.Progress / downloadScale, 0, 1);
         return (long)(item.TotalBytes * downloadedRatio);
     }
-    public double AggregateProgress => AggregateTotalBytes > 0
-        ? Math.Clamp(AggregateDownloadedBytes * 100.0 / AggregateTotalBytes, 0, 100) : 0;
-    public string AggregateSizeText => AggregateTotalBytes > 0
-        ? $"{Fmt.Bytes(AggregateDownloadedBytes)} / {Fmt.Bytes(AggregateTotalBytes)} downloaded"
-        : "Calculating total size...";
-    public string AggregatePercentText => AggregateTotalBytes > 0 ? $"{AggregateProgress:0.0}%" : "—";
-    public string AggregateFilesText => $"{AggregateItems.Count()} files in queue";
 
     public string FooterText =>
         $"{AllCount} {Loc.T("S.Items")}  •  {Count(DownloadStatus.Downloading)} {Loc.T("S.St.Downloading")}  •  " +
@@ -90,10 +96,21 @@ public partial class DownloadsViewModel : ObservableObject
         _mgr = mgr;
         _selectedSort = SortOptions[0];
         _mgr.Changed += Refresh;
+        _aggregateTimer.Tick += (_, _) =>
+        {
+            _aggregateTimer.Stop();
+            RaiseAggregateProgress();
+        };
         _mgr.ItemChanged += (_, p) =>
         {
-            if (p == nameof(DownloadItem.IsSelected)) SelectedCount = _mgr.Items.Count(i => i.IsSelected);
-            RaiseAggregateProgress();
+            if (p == nameof(DownloadItem.IsSelected))
+                SelectedCount = _mgr.Items.Count(i => i.IsSelected);
+
+            if (p is nameof(DownloadItem.Progress) or nameof(DownloadItem.TotalBytes)
+                or nameof(DownloadItem.Status))
+            {
+                if (!_aggregateTimer.IsEnabled) _aggregateTimer.Start();
+            }
         };
         Loc.Changed += () =>
         {
@@ -112,6 +129,31 @@ public partial class DownloadsViewModel : ObservableObject
 
     void RaiseAggregateProgress()
     {
+        // Build the active playlist-group set once, avoiding a nested Any() scan per item.
+        var activePlaylistGroups = _mgr.Items
+            .Where(i => i.IsPlaylist && i.Status != DownloadStatus.Completed)
+            .Select(i => i.PlaylistGroupId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        long total = 0;
+        long downloaded = 0;
+        int count = 0;
+        foreach (var item in _mgr.Items)
+        {
+            bool include = item.IsPlaylist
+                ? activePlaylistGroups.Contains(item.PlaylistGroupId)
+                : item.Status != DownloadStatus.Completed;
+            if (!include) continue;
+
+            total += Math.Max(0, item.TotalBytes);
+            downloaded += GetDownloadedBytes(item);
+            count++;
+        }
+
+        _aggregateTotalBytes = total;
+        _aggregateDownloadedBytes = downloaded;
+        _aggregateFilesCount = count;
+
         OnPropertyChanged(nameof(AggregateTotalBytes));
         OnPropertyChanged(nameof(AggregateDownloadedBytes));
         OnPropertyChanged(nameof(AggregateProgress));
