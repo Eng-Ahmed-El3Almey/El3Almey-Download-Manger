@@ -439,9 +439,10 @@
             <TextBlock Text="Power behavior after downloads finish is controlled by the existing option in the Downloads section." Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,10"/>
             <CheckBox Style="{StaticResource SettingToggle}" IsEnabled="False"><StackPanel><TextBlock Text="Monitor clipboard for YouTube links" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="Offer to add a copied YouTube link to the download queue." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,3,0,0"/></StackPanel></CheckBox>
             <Grid Margin="0,12,0,0">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <StackPanel><TextBlock Text="Keep download history for" Style="{StaticResource Label}"/><ComboBox IsEnabled="False" Style="{StaticResource SettingCombo}" SelectedIndex="2"><ComboBoxItem Content="Forever"/><ComboBoxItem Content="30 days"/><ComboBoxItem Content="90 days"/><ComboBoxItem Content="1 year"/></ComboBox></StackPanel>
-              <StackPanel Grid.Column="2"><TextBlock Text="Appearance" Style="{StaticResource Label}"/><ComboBox IsEnabled="False" Style="{StaticResource SettingCombo}" SelectedIndex="0"><ComboBoxItem Content="Dark blue"/><ComboBoxItem Content="Dark"/><ComboBoxItem Content="Light"/><ComboBoxItem Content="System default"/></ComboBox></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Text="Appearance" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding AppearanceModes}" SelectedItem="{Binding SelectedAppearanceMode, Mode=TwoWay}" Style="{StaticResource SettingCombo}"/></StackPanel>
+              <StackPanel Grid.Column="4"><TextBlock Text="Light theme color" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding AccentColors}" SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}" IsEnabled="{Binding IsLightMode}" Style="{StaticResource SettingCombo}"/></StackPanel>
             </Grid>
           </StackPanel>
         </Grid>
