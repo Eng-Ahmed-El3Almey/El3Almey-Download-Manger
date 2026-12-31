@@ -138,18 +138,22 @@ public static class DownloadEngine
     // ObservableObject bound to WPF directly from those threads.
     static void ReportProgress(DownloadItem item, double value)
     {
-        // yt-dlp may emit many progress lines per second. Limit bound-property updates to
-        // at most one update per whole percentage point to avoid flooding the WPF Dispatcher.
+        // Download callbacks can arrive on multiple worker threads. Atomically accept only
+        // increasing whole-percent buckets before posting anything to the WPF Dispatcher.
         int bucket = (int)Math.Clamp(Math.Floor(value), 0, 100);
-        int previous = LastProgressBucket.GetOrAdd(item.Id, -1);
-        if (bucket == previous) return;
-        LastProgressBucket[item.Id] = bucket;
+        while (true)
+        {
+            if (LastProgressBucket.TryGetValue(item.Id, out int previous))
+            {
+                if (bucket <= previous) return;
+                if (LastProgressBucket.TryUpdate(item.Id, bucket, previous)) break;
+            }
+            else if (LastProgressBucket.TryAdd(item.Id, bucket)) break;
+        }
 
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher == null || dispatcher.CheckAccess())
         {
-            // Progress is monotonic for a single download item. yt-dlp may report a fresh
-            // per-process percentage after Resume; never let that reset the saved UI progress.
             if (value > item.Progress) item.Progress = value;
             return;
         }
@@ -244,8 +248,18 @@ public static class DownloadEngine
     }
 
     // ---------------------------------------------------------------- helpers
+    // Progress<T> captures the current WPF SynchronizationContext and posts every
+    // network progress callback to the UI thread. Use an inline reporter instead; ReportProgress
+    // performs the throttling and dispatches only meaningful updates.
+    sealed class InlineProgress<T> : IProgress<T>
+    {
+        readonly Action<T> _report;
+        public InlineProgress(Action<T> report) => _report = report;
+        public void Report(T value) => _report(value);
+    }
+
     static Task Dl(IStreamInfo s, string path, Action<double> cb, CancellationToken ct) =>
-        Yt.Videos.Streams.DownloadAsync(s, path, new Progress<double>(cb), ct).AsTask();
+        Yt.Videos.Streams.DownloadAsync(s, path, new InlineProgress<double>(cb), ct).AsTask();
 
     static async Task RunFfmpeg(string exe, string args, CancellationToken ct)
     {
