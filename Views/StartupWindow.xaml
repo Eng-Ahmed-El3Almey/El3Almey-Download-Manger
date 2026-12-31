@@ -127,14 +127,6 @@
                                      StrokeThickness="2" Opacity="0.75"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Border Width="104" Height="104" CornerRadius="52" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center"><Image Source="{StaticResource AppIcon}" Stretch="Fill"/></Border>
-                            <Border Width="42" Height="42" CornerRadius="21"
-                                    Background="#0A91FF" BorderBrush="#8AD8FF"
-                                    BorderThickness="2" HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom" Margin="0,0,22,15">
-                                <TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets"
-                                           FontSize="19" Foreground="White"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
                         </Grid>
                         <TextBlock Text="El3Almey" FontSize="34" FontWeight="Bold"
                                    Foreground="#F4F8FF" HorizontalAlignment="Center"
