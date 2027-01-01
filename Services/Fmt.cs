@@ -31,12 +31,18 @@ public static class Fmt
     public static string Sanitize(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "video";
-        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
+
+        // Windows forbids these characters in file and directory names.
+        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\\\', '|', '?', '*' })
             name = name.Replace(c, '_');
-        name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray()).Trim().TrimEnd('.', ' ');
-        if (name.Length > 100) name = name[..100].TrimEnd('.', ' ');
+
+        name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray());
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"\\s+", " ").Trim();
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"_+", "_").Trim(' ', '.', '_');
+
+        if (name.Length > 80) name = name[..80].TrimEnd(' ', '.', '_');
         if (string.IsNullOrWhiteSpace(name)) return "video";
+
         var stem = name.Split('.')[0].Trim();
         bool reserved = new[] { "CON", "PRN", "AUX", "NUL" }.Contains(stem, StringComparer.OrdinalIgnoreCase)
             || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
