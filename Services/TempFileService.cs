@@ -8,13 +8,24 @@ internal static class TempFileService
 {
     public static string CreateWorkspace(string destinationFolder, Guid itemId)
     {
-        Directory.CreateDirectory(destinationFolder);
-        var root = Path.Combine(destinationFolder, ".temp");
+        if (string.IsNullOrWhiteSpace(destinationFolder))
+            throw new DirectoryNotFoundException("The download destination folder is empty.");
+
+        var destination = Path.GetFullPath(destinationFolder);
+        Directory.CreateDirectory(destination);
+        if (!Directory.Exists(destination))
+            throw new DirectoryNotFoundException("The download destination folder could not be created: " + destination);
+
+        // Keep temporary paths short and unique to reduce Windows path-length failures.
+        var root = Path.Combine(destination, ".temp");
         Directory.CreateDirectory(root);
         TryHide(root);
 
         var workspace = Path.Combine(root, itemId.ToString("N"));
         Directory.CreateDirectory(workspace);
+        if (!Directory.Exists(workspace))
+            throw new DirectoryNotFoundException("The temporary download workspace could not be created: " + workspace);
+
         TryHide(workspace);
         return workspace;
     }
