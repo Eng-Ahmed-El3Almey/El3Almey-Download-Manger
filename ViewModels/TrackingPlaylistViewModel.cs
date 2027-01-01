@@ -297,10 +297,10 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
         var known = new HashSet<string>(item.KnownVideoIds, StringComparer.OrdinalIgnoreCase);
         var pending = new HashSet<string>(item.PendingNewVideoIds, StringComparer.OrdinalIgnoreCase);
+        var recoveredIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Recover legacy entries that were marked known when queued but later permanently
-        // removed from Downloads before this restoration logic existed. A retained completed
-        // record always wins, so completed videos are not offered again.
+        // Recover videos that were previously queued, then accidentally removed from Downloads.
+        // A completed record always wins; only genuinely missing unfinished entries are restored.
         foreach (var entry in result.Entries)
         {
             if (!known.Contains(entry.Id)) continue;
@@ -313,6 +313,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             {
                 known.Remove(entry.Id);
                 pending.Add(entry.Id);
+                recoveredIds.Add(entry.Id);
             }
         }
 
@@ -347,6 +348,18 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         item.PendingNewVideos = pendingRows;
         item.NewVideoCount = item.PendingNewVideoIds.Count;
         item.LastCheckedAt = DateTime.Now;
+
+        // Automatically put only recovered, previously queued videos back into Downloads.
+        // Truly new playlist entries remain in the Tracking inbox for the user's selection.
+        if (recoveredIds.Count > 0)
+        {
+            var recoveredRows = pendingRows
+                .Where(x => recoveredIds.Contains(x.Id))
+                .ToList();
+            if (recoveredRows.Count > 0)
+                QueueNewVideos(item, recoveredRows);
+        }
+
         if (populateSelected && ReferenceEquals(item, SelectedPlaylist))
         {
             NewVideos.Clear();
