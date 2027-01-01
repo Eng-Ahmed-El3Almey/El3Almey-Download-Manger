@@ -117,6 +117,8 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             x.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase));
         if (!playlist.PendingNewVideoIds.Contains(download.VideoId, StringComparer.OrdinalIgnoreCase))
             playlist.PendingNewVideoIds.Add(download.VideoId);
+        if (!playlist.RestorePendingVideoIds.Contains(download.VideoId, StringComparer.OrdinalIgnoreCase))
+            playlist.RestorePendingVideoIds.Add(download.VideoId);
 
         if (!playlist.PendingNewVideos.Any(x => x.Id.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase)))
         {
@@ -298,18 +300,38 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
         var known = new HashSet<string>(item.KnownVideoIds, StringComparer.OrdinalIgnoreCase);
         var pending = new HashSet<string>(item.PendingNewVideoIds, StringComparer.OrdinalIgnoreCase);
+        var restorePending = new HashSet<string>(item.RestorePendingVideoIds, StringComparer.OrdinalIgnoreCase);
         var recoveredIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Recover videos that were previously queued, then accidentally removed from Downloads.
-        // A completed record always wins; only genuinely missing unfinished entries are restored.
+        // Restore videos explicitly marked when an unfinished download was removed.
+        // Truly new playlist entries remain in the Tracking inbox.
         foreach (var entry in result.Entries)
         {
-            if (!known.Contains(entry.Id)) continue;
             bool retainedRecord = _manager.Items.Any(x =>
                 x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase));
             bool completedRecord = _manager.Items.Any(x =>
                 x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
                 && x.Status == DownloadStatus.Completed);
+
+            if (restorePending.Contains(entry.Id))
+            {
+                if (retainedRecord || completedRecord)
+                {
+                    restorePending.Remove(entry.Id);
+                    pending.Remove(entry.Id);
+                    known.Add(entry.Id);
+                }
+                else
+                {
+                    known.Remove(entry.Id);
+                    pending.Add(entry.Id);
+                    recoveredIds.Add(entry.Id);
+                }
+                continue;
+            }
+
+            // Backward compatibility for older tracking records created before this marker existed.
+            if (!known.Contains(entry.Id)) continue;
             if (!retainedRecord && !completedRecord)
             {
                 known.Remove(entry.Id);
@@ -318,6 +340,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             }
         }
 
+        item.RestorePendingVideoIds = restorePending.ToList();
         item.KnownVideoIds = known.ToList();
         foreach (var entry in result.Entries)
         {
@@ -511,6 +534,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         item.KnownVideoIds.AddRange(queuedIds.Where(id =>
             !item.KnownVideoIds.Contains(id, StringComparer.OrdinalIgnoreCase)));
         item.PendingNewVideoIds.RemoveAll(id => queuedIds.Contains(id));
+        item.RestorePendingVideoIds.RemoveAll(id => queuedIds.Contains(id));
         item.PendingNewVideos.RemoveAll(video => queuedIds.Contains(video.Id));
         item.NewVideoCount = item.PendingNewVideoIds.Count;
         return downloads.Count;
