@@ -33,11 +33,11 @@ public static class Fmt
         if (string.IsNullOrWhiteSpace(name)) return "video";
 
         // Windows forbids these characters in file and directory names.
-        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\\\', '|', '?', '*' })
+        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
             name = name.Replace(c, '_');
 
         name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray());
-        name = System.Text.RegularExpressions.Regex.Replace(name, @"\\s+", " ").Trim();
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ").Trim();
         name = System.Text.RegularExpressions.Regex.Replace(name, @"_+", "_").Trim(' ', '.', '_');
 
         if (name.Length > 80) name = name[..80].TrimEnd(' ', '.', '_');
