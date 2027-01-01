@@ -310,6 +310,11 @@ public class DownloadManager
         await Task.Yield();
         try
         {
+            // Fail fast when the selected destination is already critically low on space.
+            // This prevents every queued playlist item from starting a doomed write.
+            var diskSpaceError = GetDiskSpaceError(it.OutputFolder);
+            if (diskSpaceError != null) throw new IOException(diskSpaceError);
+
             // Keep the async engine on the WPF synchronization context. Its progress callbacks
             // update bound DownloadItem properties; moving the whole engine to Task.Run causes
             // WPF DependencySource cross-thread exceptions and can terminate the app.
@@ -344,7 +349,7 @@ public class DownloadManager
         }
         catch (Exception ex)
         {
-            it.Error = ex.GetBaseException().Message;
+            it.Error = NormalizeDownloadError(ex);
             try
             {
                 var logDir = Path.Combine(SettingsStore.DataDir, "logs");
@@ -383,12 +388,55 @@ public class DownloadManager
         }
     }
 
+    static string? GetDiskSpaceError(string outputFolder)
+    {
+        try
+        {
+            var fullPath = Path.GetFullPath(outputFolder);
+            var root = Path.GetPathRoot(fullPath);
+            if (string.IsNullOrWhiteSpace(root)) return null;
+
+            var drive = new DriveInfo(root);
+            if (!drive.IsReady) return null;
+
+            const long minimumFreeBytes = 512L * 1024 * 1024;
+            if (drive.AvailableFreeSpace >= minimumFreeBytes) return null;
+
+            return $"Not enough free space on drive {drive.Name}. At least 512 MB must be available before starting a download. Free up storage and retry.";
+        }
+        catch
+        {
+            // Do not block downloads for unusual/network destination paths that DriveInfo
+            // cannot inspect; real write failures are translated below.
+            return null;
+        }
+    }
+
+    static string NormalizeDownloadError(Exception ex)
+    {
+        var message = ex.GetBaseException().Message;
+        var lower = message.ToLowerInvariant();
+
+        if (lower.Contains("no space left on device") || lower.Contains("not enough space")
+            || lower.Contains("disk full") || lower.Contains("there is not enough space")
+            || lower.Contains("insufficient disk space"))
+            return "The destination drive is out of free space. Free up storage, then retry the download.";
+
+        if (lower.Contains("http error 403") || lower.Contains("403: forbidden"))
+            return "YouTube refused the download request (HTTP 403). Check that the video opens in your browser, then retry later. If the problem continues, update yt-dlp and try again.";
+
+        if (lower.Contains("no such file or directory") || lower.Contains("could not find a part of the path"))
+            return "A download file or folder could not be found. Check that the destination folder is available and writable, then retry.";
+
+        return message;
+    }
+
     static bool IsTransientDownloadError(Exception ex)
     {
         var message = ex.GetBaseException().Message.ToLowerInvariant();
         return new[]
         {
-            "http error 403", "http error 408", "http error 429", "http error 500", "http error 502",
+            "http error 408", "http error 429", "http error 500", "http error 502",
             "http error 503", "http error 504", "timed out", "timeout", "connection reset",
             "connection refused", "connection aborted", "temporary failure", "temporarily unavailable",
             "network is unreachable", "unable to download webpage", "remote end closed", "tls",
