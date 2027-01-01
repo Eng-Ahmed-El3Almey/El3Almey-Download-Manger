@@ -120,6 +120,51 @@ public partial class MainWindow : Window
         _manager.Pump();
     }
 
+    public async Task FactoryResetAsync()
+    {
+        bool arabic = Loc.Language == "ar";
+        var answer = MessageBox.Show(this,
+            arabic
+                ? "سيتم حذف إعدادات البرنامج وسجل التنزيلات والتتبع والسجلات وربط المتصفحات، وإرجاع البرنامج لحالة أول تشغيل.\n\nملفات الفيديو والصوت التي تم تنزيلها لن يتم حذفها.\n\nهل تريد المتابعة؟"
+                : "This will erase application settings, Downloads, History, tracked playlists, logs, and browser integration, then restore first-run defaults.\n\nYour downloaded video and audio files will NOT be deleted.\n\nDo you want to continue?",
+            "Factory Reset", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+
+        try
+        {
+            _trackingAutoCheckTimer.Stop();
+            await _manager.PauseAndWaitForIdleAsync();
+            _manager.Save();
+            try { BrowserIntegrationService.Disconnect("chrome"); } catch { }
+            try { BrowserIntegrationService.Disconnect("edge"); } catch { }
+
+            string dataDirectory = SettingsStore.DataDir;
+            string localDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager");
+            string executable = Environment.ProcessPath ?? throw new InvalidOperationException("The application executable path could not be determined.");
+            string logsDirectory = Path.Combine(localDirectory, "Logs");
+            string browserConnectionsDirectory = Path.Combine(localDirectory, "BrowserConnections");
+            string command =
+                "timeout /t 3 /nobreak >nul & " +
+                "if exist \"" + dataDirectory + "\" rmdir /s /q \"" + dataDirectory + "\" & " +
+                "if exist \"" + logsDirectory + "\" rmdir /s /q \"" + logsDirectory + "\" & " +
+                "if exist \"" + browserConnectionsDirectory + "\" rmdir /s /q \"" + browserConnectionsDirectory + "\" & " +
+                "start \"\" \"" + executable + "\"";
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe", Arguments = "/c " + command,
+                CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden
+            });
+            _restartingForRestore = true;
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, (arabic ? "تعذرت إعادة ضبط البرنامج: " : "Factory Reset could not be completed: ") + ex.Message,
+                "Factory Reset", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void ConfigureTrackingAutoCheck()
     {
         _trackingAutoCheckTimer.Stop();
