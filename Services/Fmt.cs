@@ -30,9 +30,23 @@ public static class Fmt
 
     public static string Sanitize(string name)
     {
+        if (string.IsNullOrWhiteSpace(name)) return "video";
+
+        // Apply Windows filename rules even when this helper is exercised by tests
+        // or tooling on a non-Windows host.
         foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-        name = name.Trim().TrimEnd('.');
-        if (name.Length > 120) name = name[..120].TrimEnd();
-        return string.IsNullOrWhiteSpace(name) ? "video" : name;
+        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
+            name = name.Replace(c, '_');
+        name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray()).Trim().TrimEnd('.', ' ');
+
+        if (name.Length > 100) name = name[..100].TrimEnd('.', ' ');
+        if (string.IsNullOrWhiteSpace(name)) return "video";
+
+        var stem = name.Split('.')[0].Trim();
+        bool reserved = new[] { "CON", "PRN", "AUX", "NUL" }.Contains(stem, StringComparer.OrdinalIgnoreCase)
+            || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
+                || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase))
+                && stem[3] >= '1' && stem[3] <= '9');
+        return reserved ? "_" + name : name;
     }
 }
