@@ -35,22 +35,62 @@ public partial class HistoryViewModel : ObservableObject
 
     public void Refresh()
     {
-        var q = _mgr.Items.Where(i => (!i.IsPlaylist || i.IsPlaylistRepresentative) && (i.Status is DownloadStatus.Completed or DownloadStatus.Failed));
-        q = SelectedFilter switch
+        var history = _mgr.Items.Where(i => i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
+        var regular = history.Where(i => !i.IsPlaylist);
+        var playlistGroups = history.Where(i => i.IsPlaylist)
+            .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
+            .Where(g => !string.IsNullOrWhiteSpace(g.Key));
+
+        IEnumerable<DownloadItem> query = SelectedFilter switch
         {
-            "Video" => q.Where(i => !i.IsAudio && !i.IsPlaylist && !IsChannelUrl(i.Url)),
-            "Audio" => q.Where(i => i.IsAudio && !i.IsPlaylist),
-            "Playlist" => q.Where(i => i.IsPlaylistRepresentative),
-            "Channel" => q.Where(i => IsChannelUrl(i.Url)),
-            _ => q
+            "Video" => regular.Where(i => !i.IsAudio && !IsChannelUrl(i.Url)),
+            "Audio" => regular.Where(i => i.IsAudio),
+            "Playlist" => Array.Empty<DownloadItem>(),
+            "Channel" => regular.Where(i => IsChannelUrl(i.Url)),
+            _ => regular
         };
+
+        var rows = query.ToList();
+        if (SelectedFilter is "All" or "Playlist")
+        {
+            foreach (var group in playlistGroups)
+            {
+                var children = group.ToList();
+                var representative = children
+                    .Where(i => i.IsPlaylistRepresentative)
+                    .OrderByDescending(i => i.FinishedAt ?? i.AddedAt)
+                    .FirstOrDefault()
+                    ?? children.OrderByDescending(i => i.FinishedAt ?? i.AddedAt).First();
+
+                // One History row represents every download batch for this playlist.
+                representative.UpdatePlaylistSummary(children);
+                representative.PlaylistCount = children.Count;
+                rows.Add(representative);
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(SearchText))
-            q = q.Where(i => (i.IsPlaylistRepresentative ? i.PlaylistTitle : i.Title).Contains(SearchText, StringComparison.OrdinalIgnoreCase));
-        var list = q.OrderByDescending(i => i.FinishedAt ?? i.AddedAt).ToList();
+            rows = rows.Where(i => (i.IsPlaylist ? i.PlaylistTitle : i.Title)
+                .Contains(SearchText, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var list = rows.OrderByDescending(i => i.FinishedAt ?? i.AddedAt).ToList();
         Items.Clear();
         foreach (var i in list) Items.Add(i);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CountText));
+    }
+
+    static string NormalizePlaylistUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return "";
+        if (Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+        {
+            var listId = System.Web.HttpUtility.ParseQueryString(uri.Query)["list"];
+            if (!string.IsNullOrWhiteSpace(listId))
+                return "youtube-playlist:" + listId.Trim();
+            return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+        }
+        return url.Trim().TrimEnd('/');
     }
 
     static bool IsChannelUrl(string? url)
@@ -68,8 +108,10 @@ public partial class HistoryViewModel : ObservableObject
     void OpenPlaylistDetails(DownloadItem item)
     {
         if (!item.IsPlaylistRepresentative) return;
-        var children = _mgr.Items.Where(i => i.IsPlaylist && i.PlaylistGroupId == item.PlaylistGroupId)
-            .OrderBy(i => i.PlaylistIndex).ToList();
+        var playlistKey = NormalizePlaylistUrl(item.PlaylistUrl);
+        var children = _mgr.Items.Where(i => i.IsPlaylist
+                && NormalizePlaylistUrl(i.PlaylistUrl).Equals(playlistKey, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(i => i.PlaylistIndex).ThenBy(i => i.AddedAt).ToList();
         PlaylistItems.Clear();
         foreach (var child in children) PlaylistItems.Add(child);
         PlaylistDetailTitle = item.PlaylistTitle;
@@ -94,8 +136,10 @@ public partial class HistoryViewModel : ObservableObject
     void TrackPlaylist(DownloadItem item)
     {
         if (!item.CanTrackPlaylist) return;
-        var children = _mgr.Items.Where(x => x.IsPlaylist && x.PlaylistGroupId == item.PlaylistGroupId)
-            .OrderBy(x => x.PlaylistIndex).ToList();
+        var playlistKey = NormalizePlaylistUrl(item.PlaylistUrl);
+        var children = _mgr.Items.Where(x => x.IsPlaylist
+                && NormalizePlaylistUrl(x.PlaylistUrl).Equals(playlistKey, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.PlaylistIndex).ThenBy(x => x.AddedAt).ToList();
         if (children.Count == 0) return;
         var first = children[0];
         var record = new TrackedPlaylist
@@ -124,12 +168,26 @@ public partial class HistoryViewModel : ObservableObject
     }
 
 
-    [RelayCommand] void Remove(DownloadItem i) => _mgr.Remove(new[] { i }, false);
+    [RelayCommand]
+    void Remove(DownloadItem item)
+    {
+        if (item.IsPlaylist)
+        {
+            var key = NormalizePlaylistUrl(item.PlaylistUrl);
+            var records = _mgr.Items.Where(x => x.IsPlaylist
+                    && NormalizePlaylistUrl(x.PlaylistUrl).Equals(key, StringComparison.OrdinalIgnoreCase)
+                    && (x.Status is DownloadStatus.Completed or DownloadStatus.Failed))
+                .ToList();
+            _mgr.Remove(records, false);
+            return;
+        }
+        _mgr.Remove(new[] { item }, false);
+    }
 
     [RelayCommand]
     void ClearAll()
     {
-        var allHistory = _mgr.Items.Where(i => (!i.IsPlaylist || i.IsPlaylistRepresentative) && (i.Status is DownloadStatus.Completed or DownloadStatus.Failed)).ToList();
+        var allHistory = _mgr.Items.Where(i => i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
         if (allHistory.Count == 0) return;
         if (Confirm != null && !Confirm(Loc.T("S.ClearConfirm"))) return;
         _mgr.Remove(allHistory, false);
