@@ -109,11 +109,9 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         if (matches.Count != 1) return;
         var playlist = matches[0];
 
-        // Completed and failed records are retained in History. Removing an active
-        // queued/paused item should make it eligible for restoration on the next check.
-        if (download.Status is DownloadStatus.Completed or DownloadStatus.Failed)
-            return;
-
+        // A removed record must no longer suppress this video in Tracking, regardless
+        // of whether it came from Downloads or History. Keep it known only when another
+        // download/history record for the same video still exists.
         bool alreadyTracked = _manager.Items.Any(x =>
             !ReferenceEquals(x, download)
             && x.VideoId.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase));
@@ -532,7 +530,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                 OutputFolder = folder, FileBaseName = name,
                 Details = item.IsAudio ? $"{item.Format} • {item.Kbps}kbps" : $"{item.Format} • {item.Height}p",
                 TotalBytes = bytes, PlaylistGroupId = groupId, PlaylistUrl = item.Url, PlaylistTitle = item.Title,
-                PlaylistIndex = ++nextPlaylistIndex, PlaylistCount = existingChildren.Count + entries.Count
+                PlaylistIndex = index, PlaylistCount = existingChildren.Count + entries.Count
             });
         }
 
