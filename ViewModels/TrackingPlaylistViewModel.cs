@@ -93,24 +93,37 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         Loc.Changed += RefreshLabels;
     }
 
+    static bool HasDownloadedFile(DownloadItem item)
+    {
+        return !string.IsNullOrWhiteSpace(item.FilePath)
+            && File.Exists(item.FilePath);
+    }
+
     void RestoreRemovedPlaylistVideo(DownloadItem download)
     {
-        // A completed video remains known even when its history row is removed.
-        // Only unfinished playlist videos should return to the tracking inbox.
-        if (download.Status == DownloadStatus.Completed
-            || string.IsNullOrWhiteSpace(download.VideoId)
-            || string.IsNullOrWhiteSpace(download.PlaylistUrl))
+        if (string.IsNullOrWhiteSpace(download.VideoId)) return;
+
+        // Older download records may have an empty PlaylistUrl. Use the saved
+        // playlist title as a safe fallback when it identifies one tracked playlist.
+        var matches = _records.Where(x =>
+            (!string.IsNullOrWhiteSpace(download.PlaylistUrl)
+                && x.Url.Equals(download.PlaylistUrl, StringComparison.OrdinalIgnoreCase))
+            || (string.IsNullOrWhiteSpace(download.PlaylistUrl)
+                && !string.IsNullOrWhiteSpace(download.PlaylistTitle)
+                && x.Title.Equals(download.PlaylistTitle, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (matches.Count != 1) return;
+        var playlist = matches[0];
+
+        // A completed status is not proof that the media still exists on disk.
+        if (download.Status == DownloadStatus.Completed && HasDownloadedFile(download))
             return;
 
-        var playlist = _records.FirstOrDefault(x =>
-            x.Url.Equals(download.PlaylistUrl, StringComparison.OrdinalIgnoreCase));
-        if (playlist == null) return;
-
-        // Do not re-offer a video if another retained download record already completed it.
         bool completedElsewhere = _manager.Items.Any(x =>
             !ReferenceEquals(x, download)
             && x.VideoId.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase)
-            && x.Status == DownloadStatus.Completed);
+            && x.Status == DownloadStatus.Completed
+            && HasDownloadedFile(x));
         if (completedElsewhere) return;
 
         playlist.KnownVideoIds.RemoveAll(x =>
@@ -307,11 +320,16 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         // Truly new playlist entries remain in the Tracking inbox.
         foreach (var entry in result.Entries)
         {
+            // Keep active/unfinished records, and completed records only while
+            // their actual output file still exists. A stale Completed row must not
+            // prevent Tracking from restoring a deleted media file.
             bool retainedRecord = _manager.Items.Any(x =>
-                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase));
+                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
+                && (x.Status != DownloadStatus.Completed || HasDownloadedFile(x)));
             bool completedRecord = _manager.Items.Any(x =>
                 x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
-                && x.Status == DownloadStatus.Completed);
+                && x.Status == DownloadStatus.Completed
+                && HasDownloadedFile(x));
 
             if (restorePending.Contains(entry.Id))
             {
