@@ -92,12 +92,6 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         Loc.Changed += RefreshLabels;
     }
 
-    static bool HasDownloadedFile(DownloadItem item)
-    {
-        return !string.IsNullOrWhiteSpace(item.FilePath)
-            && File.Exists(item.FilePath);
-    }
-
     void RestoreRemovedPlaylistVideo(DownloadItem download)
     {
         if (string.IsNullOrWhiteSpace(download.VideoId)) return;
@@ -114,16 +108,15 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         if (matches.Count != 1) return;
         var playlist = matches[0];
 
-        // A completed status is not proof that the media still exists on disk.
-        if (download.Status == DownloadStatus.Completed && HasDownloadedFile(download))
+        // Completed and failed records are retained in History. Removing an active
+        // queued/paused item should make it eligible for restoration on the next check.
+        if (download.Status is DownloadStatus.Completed or DownloadStatus.Failed)
             return;
 
-        bool completedElsewhere = _manager.Items.Any(x =>
+        bool alreadyTracked = _manager.Items.Any(x =>
             !ReferenceEquals(x, download)
-            && x.VideoId.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase)
-            && x.Status == DownloadStatus.Completed
-            && HasDownloadedFile(x));
-        if (completedElsewhere) return;
+            && x.VideoId.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase));
+        if (alreadyTracked) return;
 
         playlist.KnownVideoIds.RemoveAll(x =>
             x.Equals(download.VideoId, StringComparison.OrdinalIgnoreCase));
@@ -319,20 +312,15 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         // Truly new playlist entries remain in the Tracking inbox.
         foreach (var entry in result.Entries)
         {
-            // Keep active/unfinished records, and completed records only while
-            // their actual output file still exists. A stale Completed row must not
-            // prevent Tracking from restoring a deleted media file.
-            bool retainedRecord = _manager.Items.Any(x =>
-                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
-                && (x.Status != DownloadStatus.Completed || HasDownloadedFile(x)));
-            bool completedRecord = _manager.Items.Any(x =>
-                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
-                && x.Status == DownloadStatus.Completed
-                && HasDownloadedFile(x));
+            // DownloadManager.Items is the persisted source for both Downloads and
+            // History. Any existing record means the video is already accounted for;
+            // never inspect FilePath because users may move/delete completed files.
+            bool existingRecord = _manager.Items.Any(x =>
+                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase));
 
             if (restorePending.Contains(entry.Id))
             {
-                if (retainedRecord || completedRecord)
+                if (existingRecord)
                 {
                     restorePending.Remove(entry.Id);
                     pending.Remove(entry.Id);
@@ -349,7 +337,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
             // Backward compatibility for older tracking records created before this marker existed.
             if (!known.Contains(entry.Id)) continue;
-            if (!retainedRecord && !completedRecord)
+            if (!existingRecord)
             {
                 known.Remove(entry.Id);
                 pending.Add(entry.Id);
