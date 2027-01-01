@@ -57,6 +57,10 @@ public static class YtDlpService
         {
             args.Add("--js-runtimes");
             args.Add("deno:" + deno);
+            // YouTube's current player challenge flow needs yt-dlp's external EJS
+            // challenge solver scripts. Keep them updated from the official repository.
+            args.Add("--remote-components");
+            args.Add("ejs:github");
         }
     }
 
