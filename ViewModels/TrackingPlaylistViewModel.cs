@@ -381,16 +381,8 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         item.NewVideoCount = item.PendingNewVideoIds.Count;
         item.LastCheckedAt = DateTime.Now;
 
-        // Automatically put only recovered, previously queued videos back into Downloads.
-        // Truly new playlist entries remain in the Tracking inbox for the user's selection.
-        if (recoveredIds.Count > 0)
-        {
-            var recoveredRows = pendingRows
-                .Where(x => recoveredIds.Contains(x.Id))
-                .ToList();
-            if (recoveredRows.Count > 0)
-                QueueNewVideos(item, recoveredRows);
-        }
+        // All recovered and newly discovered videos stay in the Tracking inbox.
+        // Nothing is queued until the user explicitly chooses Download or Download All.
 
         if (populateSelected && ReferenceEquals(item, SelectedPlaylist))
         {
