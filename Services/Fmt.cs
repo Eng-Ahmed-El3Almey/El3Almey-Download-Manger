@@ -32,14 +32,15 @@ public static class Fmt
     {
         if (string.IsNullOrWhiteSpace(name)) return "video";
 
-        // Apply Windows filename rules even when this helper is exercised by tests
-        // or tooling on a non-Windows host.
-        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
+        // Windows forbids these characters in file and directory names.
+        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\\\', '|', '?', '*' })
             name = name.Replace(c, '_');
-        name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray()).Trim().TrimEnd('.', ' ');
 
-        if (name.Length > 100) name = name[..100].TrimEnd('.', ' ');
+        name = new string(name.Select(c => char.IsControl(c) ? '_' : c).ToArray());
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"\\s+", " ").Trim();
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"_+", "_").Trim(' ', '.', '_');
+
+        if (name.Length > 80) name = name[..80].TrimEnd(' ', '.', '_');
         if (string.IsNullOrWhiteSpace(name)) return "video";
 
         var stem = name.Split('.')[0].Trim();
