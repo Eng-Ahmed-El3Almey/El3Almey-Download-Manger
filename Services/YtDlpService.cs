@@ -35,6 +35,7 @@ public static class YtDlpService
 {
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(5) };
     static readonly SemaphoreSlim Gate = new(1, 1);
+    static bool _updateChecked;
     static string ToolDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "El3AlmeyDownloadManager", "Tools");
     static string ExePath => Path.Combine(ToolDir, "yt-dlp.exe");
     static string? FindJavaScriptRuntime()
@@ -66,18 +67,45 @@ public static class YtDlpService
 
     public static async Task<string> EnsureAsync(CancellationToken ct)
     {
-        if (File.Exists(ExePath)) return ExePath;
         await Gate.WaitAsync(ct);
         try
         {
-            if (File.Exists(ExePath)) return ExePath;
             Directory.CreateDirectory(ToolDir);
-            using var response = await Http.GetAsync("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe", HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
-            var tmp = ExePath + ".download";
-            await using (var input = await response.Content.ReadAsStreamAsync(ct))
-            await using (var output = File.Create(tmp)) await input.CopyToAsync(output, ct);
-            File.Move(tmp, ExePath, true);
+            if (!File.Exists(ExePath))
+            {
+                using var response = await Http.GetAsync("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe", HttpCompletionOption.ResponseHeadersRead, ct);
+                response.EnsureSuccessStatusCode();
+                var tmp = ExePath + ".download";
+                await using (var input = await response.Content.ReadAsStreamAsync(ct))
+                await using (var output = File.Create(tmp)) await input.CopyToAsync(output, ct);
+                File.Move(tmp, ExePath, true);
+            }
+            else if (!_updateChecked)
+            {
+                // Refresh the bundled standalone executable once per app session.
+                // A temporary network/update failure must not block otherwise valid downloads.
+                try
+                {
+                    var psi = new ProcessStartInfo(ExePath, "-U")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    using var process = Process.Start(psi);
+                    if (process != null)
+                    {
+                        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+                        var stderrTask = process.StandardError.ReadToEndAsync(ct);
+                        await process.WaitForExitAsync(ct);
+                        await Task.WhenAll(stdoutTask, stderrTask);
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch { /* Keep the installed yt-dlp usable when update checks are offline. */ }
+                _updateChecked = true;
+            }
             return ExePath;
         }
         finally { Gate.Release(); }
