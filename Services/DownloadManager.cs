@@ -312,7 +312,7 @@ public class DownloadManager
         {
             // Fail fast when the selected destination is already critically low on space.
             // This prevents every queued playlist item from starting a doomed write.
-            var diskSpaceError = GetDiskSpaceError(it.OutputFolder);
+            var diskSpaceError = GetDiskSpaceError(it.OutputFolder, it.TotalBytes);
             if (diskSpaceError != null) throw new IOException(diskSpaceError);
 
             // Keep the async engine on the WPF synchronization context. Its progress callbacks
@@ -388,28 +388,33 @@ public class DownloadManager
         }
     }
 
-    static string? GetDiskSpaceError(string outputFolder)
+    static string? GetDiskSpaceError(string outputFolder, long estimatedBytes)
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(outputFolder))
+                return "The download destination folder is empty. Choose a valid folder and retry.";
+
             var fullPath = Path.GetFullPath(outputFolder);
             var root = Path.GetPathRoot(fullPath);
             if (string.IsNullOrWhiteSpace(root)) return null;
-
             var drive = new DriveInfo(root);
             if (!drive.IsReady) return null;
 
-            const long minimumFreeBytes = 512L * 1024 * 1024;
-            if (drive.AvailableFreeSpace >= minimumFreeBytes) return null;
+            const long safetyBufferBytes = 512L * 1024 * 1024;
+            // Reserve the estimated media size plus a safety buffer. If the estimate is
+            // unavailable, retain the minimum free-space guard as a fallback.
+            long requiredBytes = safetyBufferBytes;
+            if (estimatedBytes > 0)
+                requiredBytes = estimatedBytes > long.MaxValue - safetyBufferBytes
+                    ? long.MaxValue : estimatedBytes + safetyBufferBytes;
 
-            return $"Not enough free space on drive {drive.Name}. At least 512 MB must be available before starting a download. Free up storage and retry.";
+            if (drive.AvailableFreeSpace >= requiredBytes) return null;
+            var requiredMb = Math.Ceiling(requiredBytes / 1048576d);
+            var availableMb = Math.Floor(drive.AvailableFreeSpace / 1048576d);
+            return $"Not enough free space on drive {drive.Name}. This download needs approximately {requiredMb:0} MB free (including a 512 MB safety buffer); {availableMb:0} MB is available. Free up storage and retry.";
         }
-        catch
-        {
-            // Do not block downloads for unusual/network destination paths that DriveInfo
-            // cannot inspect; real write failures are translated below.
-            return null;
-        }
+        catch { return null; }
     }
 
     static string NormalizeDownloadError(Exception ex)
