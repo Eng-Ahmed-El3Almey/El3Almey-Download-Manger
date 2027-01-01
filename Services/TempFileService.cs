@@ -42,9 +42,12 @@ internal static class TempFileService
             File.Move(sourcePath, uniquePath);
             return uniquePath;
         }
-        catch (IOException) when (File.Exists(sourcePath))
+        catch (IOException) when (File.Exists(sourcePath)
+            && !string.Equals(Path.GetPathRoot(Path.GetFullPath(sourcePath)),
+                Path.GetPathRoot(Path.GetFullPath(uniquePath)), StringComparison.OrdinalIgnoreCase))
         {
-            // Keep this fallback for destinations that resolve to different volumes.
+            // Copy only across volumes. On the same volume, preserve the original I/O
+            // exception (especially disk-full errors) instead of retrying with a second write.
             File.Copy(sourcePath, uniquePath, false);
             File.Delete(sourcePath);
             return uniquePath;
