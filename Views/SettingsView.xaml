@@ -417,5 +417,19 @@
     </StackPanel></ScrollViewer>
       </Border>
     </Expander>
+    <Border Background="{StaticResource CardBg}" BorderBrush="#8B2635" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,12,0,8">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Border Width="38" Height="38" CornerRadius="11" Background="#48202B" VerticalAlignment="Top">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" Foreground="#FF6878" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="8,0,14,0">
+          <TextBlock Text="Factory Reset" Style="{StaticResource SectionTitle}"/>
+          <TextBlock Text="Restore the application to its first-run state. Your downloaded video and audio files will not be deleted." Foreground="{StaticResource TextMuted}" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Button Grid.Column="2" Content="Factory Reset" Click="FactoryReset_Click" VerticalAlignment="Center"
+                Background="#8B2635" Foreground="White" BorderThickness="0" Padding="16,10" Cursor="Hand"/>
+      </Grid>
+    </Border>
   </StackPanel>
 </ScrollViewer></Grid></UserControl>
