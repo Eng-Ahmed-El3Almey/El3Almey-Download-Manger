@@ -294,6 +294,10 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         var result = await YtDlpService.GetPlaylistMetadataAsync(item.Url, 1000, CancellationToken.None);
         if (result.Entries.Count == 0)
             throw new InvalidOperationException("No available videos were returned for this playlist.");
+        
+        // Keep the saved numbering aligned with the current playlist position.
+        // Older versions could increment this value once per queued entry and drift.
+        item.LastPlaylistIndex = result.Entries.Count;
 
         if (!string.IsNullOrWhiteSpace(result.Title)) item.Title = result.Title;
         if (!string.IsNullOrWhiteSpace(result.Channel)) item.Channel = result.Channel;
@@ -488,7 +492,8 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         var downloads = new List<DownloadItem>();
         foreach (var entry in entries)
         {
-            int index = Math.Max(++item.LastPlaylistIndex, entry.Index);
+            int index = Math.Max(1, entry.Index);
+            item.LastPlaylistIndex = Math.Max(item.LastPlaylistIndex, index);
             string name = item.NumberItems ? $"{index.ToString().PadLeft(width, '0')} - {entry.Title}" : entry.Title;
             long bytes = item.IsAudio
                 ? (long)((entry.Duration?.TotalSeconds ?? 0) * item.Kbps * 125)
