@@ -60,7 +60,11 @@ public partial class HistoryViewModel : ObservableObject
         {
             foreach (var group in playlistGroups)
             {
-                var children = group.ToList();
+                var allChildren = group.ToList();
+                // A playlist can be downloaded in multiple batches. Keep one visible
+                // record per YouTube video ID, preferring a completed record with a
+                // real file over stale paused/queued records from an earlier attempt.
+                var children = GetBestPlaylistRecords(allChildren);
                 // Show one grouped playlist row as soon as at least one child
                 // reaches History. Active/queued children stay inside the playlist
                 // details and are not exposed as separate History rows.
@@ -68,7 +72,7 @@ public partial class HistoryViewModel : ObservableObject
                     i.Status is DownloadStatus.Completed or DownloadStatus.Failed))
                     continue;
 
-                var representative = children
+                var representative = allChildren
                     .Where(i => i.IsPlaylistRepresentative)
                     .OrderByDescending(i => i.FinishedAt ?? i.AddedAt)
                     .FirstOrDefault()
@@ -89,6 +93,24 @@ public partial class HistoryViewModel : ObservableObject
         foreach (var i in list) Items.Add(i);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CountText));
+    }
+
+    static List<DownloadItem> GetBestPlaylistRecords(IEnumerable<DownloadItem> records)
+    {
+        return records
+            .GroupBy(item => !string.IsNullOrWhiteSpace(item.VideoId)
+                ? item.VideoId.Trim()
+                : item.Id.ToString("N"), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group
+                .OrderByDescending(item => item.Status == DownloadStatus.Completed
+                    && !string.IsNullOrWhiteSpace(item.FilePath)
+                    && File.Exists(item.FilePath))
+                .ThenByDescending(item => item.Status == DownloadStatus.Completed)
+                .ThenByDescending(item => item.Status == DownloadStatus.Downloading)
+                .ThenByDescending(item => item.Status == DownloadStatus.Queued)
+                .ThenByDescending(item => item.FinishedAt ?? item.AddedAt)
+                .First())
+            .ToList();
     }
 
     static string NormalizePlaylistUrl(string? url)
@@ -120,8 +142,10 @@ public partial class HistoryViewModel : ObservableObject
     {
         if (!item.IsPlaylistRepresentative) return;
         var playlistKey = NormalizePlaylistUrl(item.PlaylistUrl);
-        var children = _mgr.Items.Where(i => i.IsPlaylist
+        var allChildren = _mgr.Items.Where(i => i.IsPlaylist
                 && NormalizePlaylistUrl(i.PlaylistUrl).Equals(playlistKey, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var children = GetBestPlaylistRecords(allChildren)
             .OrderBy(i => i.PlaylistIndex).ThenBy(i => i.AddedAt).ToList();
         PlaylistItems.Clear();
         foreach (var child in children) PlaylistItems.Add(child);
