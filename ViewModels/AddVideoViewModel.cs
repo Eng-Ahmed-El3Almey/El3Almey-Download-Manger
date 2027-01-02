@@ -513,10 +513,13 @@ public partial class AddVideoViewModel : ObservableObject
                     string fileStem = Path.GetFileNameWithoutExtension(path);
                     if (string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase)) return true;
 
-                    // Match original playlist numbering such as "056 - Title".
+                    // In a dedicated playlist folder, the original numeric position
+                    // identifies the existing item even if YouTube has since changed its title.
+                    // Compare the parsed number so 56, 056, and 0056 are equivalent.
                     int separator = fileStem.IndexOf(" - ", StringComparison.Ordinal);
-                    if (separator > 0 && int.TryParse(fileStem[..separator], out _)
-                        && string.Equals(fileStem[(separator + 3)..], stem, StringComparison.OrdinalIgnoreCase))
+                    if (NumberItems && separator > 0
+                        && int.TryParse(fileStem[..separator], out int fileIndex)
+                        && fileIndex == entry.Index)
                         return true;
                 }
             }
