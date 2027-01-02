@@ -376,10 +376,9 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
         item.PendingNewVideoIds = pending.ToList();
         var pendingRows = new List<EntryInfo>();
-        int index = 0;
         foreach (var entry in result.Entries)
         {
-            index++;
+            int index = entry.Index;
             if (!pending.Contains(entry.Id)) continue;
             pendingRows.Add(new EntryInfo
             {
