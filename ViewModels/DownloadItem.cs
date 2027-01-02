@@ -30,8 +30,11 @@ public partial class DownloadItem : ObservableObject
     public string PlaylistTitle { get; set; } = "";
     public int PlaylistIndex { get; set; }
     public int PlaylistCount { get; set; }
+    // PlaylistIndex is the original YouTube position. The first item in a resumed
+    // batch may therefore be 56, so representative identity must be stored separately.
+    public bool IsPlaylistGroupRepresentative { get; set; }
     public bool IsPlaylist => !string.IsNullOrWhiteSpace(PlaylistGroupId);
-    public bool IsPlaylistRepresentative => IsPlaylist && PlaylistIndex == 1;
+    public bool IsPlaylistRepresentative => IsPlaylist && (IsPlaylistGroupRepresentative || PlaylistIndex == 1);
     public bool CanOpenPlaylist => IsPlaylistRepresentative;
     public bool CanTrackPlaylist => IsPlaylistRepresentative;
     public bool CanShowPrimaryAction => IsPlaylistRepresentative
