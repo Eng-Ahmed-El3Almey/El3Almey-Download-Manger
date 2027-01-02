@@ -148,7 +148,9 @@ public partial class DownloadItem : ObservableObject
     public string DurationText => Duration.HasValue ? Fmt.Duration(Duration.Value) : "Duration unavailable";
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
-    public bool IsCompleted => Status == DownloadStatus.Completed;
+    public bool IsCompleted => IsPlaylistRepresentative
+        ? PlaylistFileCount > 0 && PlaylistCompletedCount == PlaylistCount
+        : Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
     public bool CanRetry => Status == DownloadStatus.Failed;
