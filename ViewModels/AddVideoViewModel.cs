@@ -457,6 +457,14 @@ public partial class AddVideoViewModel : ObservableObject
     {
         try
         {
+            // A matching media file recorded in History remains downloaded even if the
+            // user has since changed the destination folder.
+            var matchingRecords = _mgr.Items
+                .Where(old => old.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (matchingRecords.Any(old => !string.IsNullOrWhiteSpace(old.FilePath) && File.Exists(old.FilePath)))
+                return true;
+
             string root = SaveFolder;
             if (string.IsNullOrWhiteSpace(root))
                 root = IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
@@ -467,32 +475,50 @@ public partial class AddVideoViewModel : ObservableObject
                 ? Path.Combine(root, Fmt.Sanitize(effectivePlaylistName))
                 : root;
 
-            // A completed history record is useful only when its media file still exists
-            // in the selected destination. The filesystem remains the source of truth.
-            if (_mgr.Items.Any(old => old.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
-                && old.Status == DownloadStatus.Completed
-                && string.Equals(Path.GetFullPath(old.OutputFolder), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrWhiteSpace(old.FilePath) && File.Exists(old.FilePath)))
-                return true;
+            var candidateFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void AddFolder(string? path)
+            {
+                if (string.IsNullOrWhiteSpace(path)) return;
+                try { candidateFolders.Add(Path.GetFullPath(path)); } catch { }
+            }
 
-            if (!Directory.Exists(folder)) return false;
+            AddFolder(folder);
+            foreach (var old in matchingRecords) AddFolder(old.OutputFolder);
+
+            // Search the playlist's previously saved destinations as well. This keeps
+            // existing files recognized after changing the download path in Settings.
+            foreach (var tracked in TrackingPlaylistStore.Load().Where(x =>
+                string.Equals(x.Title, playlistTitle, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.PlaylistFolderName, effectivePlaylistName, StringComparison.OrdinalIgnoreCase)))
+            {
+                string trackedFolder = tracked.CreateSubfolder
+                    ? Path.Combine(tracked.OutputFolder, Fmt.Sanitize(string.IsNullOrWhiteSpace(tracked.PlaylistFolderName)
+                        ? tracked.Title : tracked.PlaylistFolderName))
+                    : tracked.OutputFolder;
+                AddFolder(trackedFolder);
+                foreach (var previousFolder in tracked.PreviousMediaFolders ?? new List<string>())
+                    AddFolder(previousFolder);
+            }
 
             string stem = Fmt.Sanitize(entry.Title);
             var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { ".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".opus", ".aac" };
+                { ".mp4", ".mkv", ".webm", ".mov", ".mp3", ".m4a", ".opus", ".aac", ".wav", ".flac" };
 
-            foreach (string path in Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly))
+            foreach (var candidateFolder in candidateFolders)
             {
-                if (!extensions.Contains(Path.GetExtension(path))) continue;
+                if (!Directory.Exists(candidateFolder)) continue;
+                foreach (string path in Directory.EnumerateFiles(candidateFolder, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (!extensions.Contains(Path.GetExtension(path))) continue;
+                    string fileStem = Path.GetFileNameWithoutExtension(path);
+                    if (string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase)) return true;
 
-                string fileStem = Path.GetFileNameWithoutExtension(path);
-                if (string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase)) return true;
-
-                // Match numbered names like "02 - Title" regardless of current numbering settings.
-                int separator = fileStem.IndexOf(" - ", StringComparison.Ordinal);
-                if (separator > 0 && int.TryParse(fileStem[..separator], out _)
-                    && string.Equals(fileStem[(separator + 3)..], stem, StringComparison.OrdinalIgnoreCase))
-                    return true;
+                    // Match original playlist numbering such as "056 - Title".
+                    int separator = fileStem.IndexOf(" - ", StringComparison.Ordinal);
+                    if (separator > 0 && int.TryParse(fileStem[..separator], out _)
+                        && string.Equals(fileStem[(separator + 3)..], stem, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
             }
         }
         catch { /* A failed filesystem probe should not prevent adding the playlist. */ }
@@ -796,6 +822,19 @@ public partial class AddVideoViewModel : ObservableObject
             existing.SubtitleTrackLanguage = record.SubtitleTrackLanguage;
             existing.IncludeChapters = record.IncludeChapters;
             existing.AddThumbnail = record.AddThumbnail;
+            string oldMediaFolder = existing.CreateSubfolder
+                ? Path.Combine(existing.OutputFolder, Fmt.Sanitize(string.IsNullOrWhiteSpace(existing.PlaylistFolderName)
+                    ? existing.Title : existing.PlaylistFolderName))
+                : existing.OutputFolder;
+            existing.PreviousMediaFolders ??= new List<string>();
+            if (!string.IsNullOrWhiteSpace(oldMediaFolder)
+                && !string.Equals(Path.GetFullPath(oldMediaFolder), Path.GetFullPath(record.CreateSubfolder
+                    ? Path.Combine(record.OutputFolder, Fmt.Sanitize(record.PlaylistFolderName))
+                    : record.OutputFolder), StringComparison.OrdinalIgnoreCase)
+                && !existing.PreviousMediaFolders.Contains(oldMediaFolder, StringComparer.OrdinalIgnoreCase))
+                existing.PreviousMediaFolders.Add(oldMediaFolder);
+            existing.PreviousMediaFolders.AddRange(record.PreviousMediaFolders ?? new List<string>()
+                .Where(path => !existing.PreviousMediaFolders.Contains(path, StringComparer.OrdinalIgnoreCase)));
             existing.OutputFolder = record.OutputFolder;
             existing.CreateSubfolder = record.CreateSubfolder;
             existing.NumberItems = record.NumberItems;
