@@ -32,6 +32,8 @@ public sealed class TrackedPlaylist : INotifyPropertyChanged
     public string OutputFolder { get; set; } = "";
     public bool CreateSubfolder { get; set; } = true;
     public bool NumberItems { get; set; }
+    public string PlaylistFolderName { get; set; } = "";
+    public string SubtitleFormats { get; set; } = "SRT";
     public int NumberWidth { get; set; } = 2;
     public int LastPlaylistIndex { get; set; }
 
