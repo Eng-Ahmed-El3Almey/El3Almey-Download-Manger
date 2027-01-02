@@ -181,19 +181,30 @@ public partial class HistoryViewModel : ObservableObject
         {
             var key = NormalizePlaylistUrl(item.PlaylistUrl);
             var records = _mgr.Items.Where(x => x.IsPlaylist
-                    && NormalizePlaylistUrl(x.PlaylistUrl).Equals(key, StringComparison.OrdinalIgnoreCase)
-                    && (x.Status is DownloadStatus.Completed or DownloadStatus.Failed))
+                    && NormalizePlaylistUrl(x.PlaylistUrl).Equals(key, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            if (records.Count == 0 || records.Any(x =>
+                x.Status is not (DownloadStatus.Completed or DownloadStatus.Failed)))
+                return;
             _mgr.Remove(records, false);
             return;
         }
-        _mgr.Remove(new[] { item }, false);
+        if (item.Status is DownloadStatus.Completed or DownloadStatus.Failed)
+            _mgr.Remove(new[] { item }, false);
     }
 
     [RelayCommand]
     void ClearAll()
     {
-        var allHistory = _mgr.Items.Where(i => i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
+        var regularHistory = _mgr.Items.Where(i => !i.IsPlaylist
+            && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
+        var completedPlaylistGroups = _mgr.Items.Where(i => i.IsPlaylist)
+            .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
+            .Where(g => !string.IsNullOrWhiteSpace(g.Key)
+                && g.All(x => x.Status is DownloadStatus.Completed or DownloadStatus.Failed))
+            .SelectMany(g => g)
+            .ToList();
+        var allHistory = regularHistory.Concat(completedPlaylistGroups).Distinct().ToList();
         if (allHistory.Count == 0) return;
         if (Confirm != null && !Confirm(Loc.T("S.ClearConfirm"))) return;
         _mgr.Remove(allHistory, false);
