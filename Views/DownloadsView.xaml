@@ -25,6 +25,20 @@
       <!-- header -->
       <Grid Margin="0,0,0,16">
         <TextBlock Text="{DynamicResource S.Downloads}" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Style="{StaticResource GhostBtn}" Command="{Binding PauseAllCommand}" Height="42" MinWidth="142" Margin="0,0,12,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE769;" FontSize="15"/>
+              <TextBlock Text="{DynamicResource S.PauseAll}" FontSize="14" Margin="10,0,0,0"/>
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource PrimaryBtn}" Command="{Binding ResumeAllCommand}" Height="42" MinWidth="142">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="15"/>
+              <TextBlock Text="{DynamicResource S.ResumeAll}" FontSize="14" Margin="10,0,0,0"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
       </Grid>
 
       <!-- filters and aggregate progress toggle -->
