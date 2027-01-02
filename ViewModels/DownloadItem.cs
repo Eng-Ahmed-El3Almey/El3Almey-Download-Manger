@@ -123,7 +123,7 @@ public partial class DownloadItem : ObservableObject
         OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText));
         OnPropertyChanged(nameof(DisplayStatusText)); OnPropertyChanged(nameof(DisplayStatusFg));
         OnPropertyChanged(nameof(PlaylistTotalSizeText)); OnPropertyChanged(nameof(HistorySizeText)); OnPropertyChanged(nameof(CanOpenPlaylist)); OnPropertyChanged(nameof(HoverInfo));
-        OnPropertyChanged(nameof(PlaylistUnfinishedCount)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip)); OnPropertyChanged(nameof(PrimaryActionLabel));
+        OnPropertyChanged(nameof(IsCompleted)); OnPropertyChanged(nameof(PlaylistUnfinishedCount)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip)); OnPropertyChanged(nameof(PrimaryActionLabel));
     }
     public bool WantsStart { get; set; }
     public DateTime AddedAt { get; set; } = DateTime.Now;
@@ -149,7 +149,7 @@ public partial class DownloadItem : ObservableObject
     public string HistorySizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? Fmt.Bytes(PlaylistTotalBytes) : TotalSizeText;
     public string DateText => (FinishedAt ?? AddedAt).ToString("g");
     public bool IsCompleted => IsPlaylistRepresentative
-        ? PlaylistFileCount > 0 && PlaylistCompletedCount == PlaylistCount
+        ? PlaylistFileCount > 0 && PlaylistCompletedCount == PlaylistFileCount
         : Status == DownloadStatus.Completed;
     // Per-video Retry appears only on the exact failed video. The representative row gets
     // a separate playlist-level action when any child has failed.
