@@ -467,14 +467,15 @@ public static class YtDlpService
             return (process.ExitCode, stdoutBuilder.ToString(), stderrBuilder.ToString());
         }
 
-        var attempt = await RunDownloadAttemptAsync(args);
+        var attemptArgs = args;
+        var attempt = await RunDownloadAttemptAsync(attemptArgs);
         string details = attempt.Error.Trim();
         if (details.Length == 0) details = attempt.Output.Trim();
 
         if (attempt.ExitCode != 0 && details.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase))
         {
             // Retry the normal client once. yt-dlp re-extracts the media URL on each run.
-            attempt = await RunDownloadAttemptAsync(args);
+            attempt = await RunDownloadAttemptAsync(attemptArgs);
             details = attempt.Error.Trim();
             if (details.Length == 0) details = attempt.Output.Trim();
 
@@ -490,7 +491,32 @@ public static class YtDlpService
                 if (outputIndex >= 0 && outputIndex + 1 < fallbackArgs.Count)
                     fallbackArgs[outputIndex + 1] = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName) + ".fallback.%(ext)s");
 
-                attempt = await RunDownloadAttemptAsync(fallbackArgs);
+                attemptArgs = fallbackArgs;
+                attempt = await RunDownloadAttemptAsync(attemptArgs);
+                details = attempt.Error.Trim();
+                if (details.Length == 0) details = attempt.Output.Trim();
+            }
+        }
+
+        // If the selected format is unavailable for this video (common when a requested
+        // language/audio track or a client exposes a limited format set), retry with a
+        // compatibility selector. Keep the requested height as the first preference,
+        // then allow a progressive format and finally the best available format.
+        if (attempt.ExitCode != 0
+            && !item.IsAudio
+            && (details.Contains("Requested format is not available", StringComparison.OrdinalIgnoreCase)
+                || details.Contains("requested format not available", StringComparison.OrdinalIgnoreCase)))
+        {
+            var compatibleArgs = new List<string>(attemptArgs);
+            int formatIndex = compatibleArgs.IndexOf("-f");
+            if (formatIndex >= 0 && formatIndex + 1 < compatibleArgs.Count)
+            {
+                string heightLimit = Math.Clamp(item.Height, 144, 4320).ToString(CultureInfo.InvariantCulture);
+                string compatibleSelector = string.IsNullOrEmpty(audioLang)
+                    ? $"bestvideo[height<={heightLimit}]+bestaudio/best[height<={heightLimit}]/bestvideo+bestaudio/best"
+                    : $"bestvideo[height<={heightLimit}]+bestaudio[language^={audioLang.Split('-', '_')[0]}]/bestvideo[height<={heightLimit}]+bestaudio/best[height<={heightLimit}]/bestvideo+bestaudio/best";
+                compatibleArgs[formatIndex + 1] = compatibleSelector;
+                attempt = await RunDownloadAttemptAsync(compatibleArgs);
                 details = attempt.Error.Trim();
                 if (details.Length == 0) details = attempt.Output.Trim();
             }
@@ -504,7 +530,7 @@ public static class YtDlpService
                 // Discard potentially invalid merge intermediates after postprocessing failure.
                 TempFileService.TryDeleteWorkspace(workspace);
             }
-            throw new InvalidOperationException("yt-dlp download failed after automatic 403 recovery attempts: " + details);
+            throw new InvalidOperationException("yt-dlp download failed after automatic recovery and format fallback attempts: " + details);
         }
         var expected = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName));
         var file = Directory.GetFiles(workspace, Fmt.Sanitize(item.FileBaseName) + ".*", SearchOption.TopDirectoryOnly)
