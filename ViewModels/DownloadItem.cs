@@ -150,6 +150,16 @@ public partial class DownloadItem : ObservableObject
     public bool CanRetry => Status == DownloadStatus.Failed;
     public bool CanShowPlaylistItemPrimaryAction => Status != DownloadStatus.Failed;
     public bool CanRetryPlaylist => IsPlaylistRepresentative && PlaylistFailedCount > 0;
+    public string PrimaryActionLabel => IsPlaylistRepresentative
+        ? (_playlistHasActiveDownloads ? "Pause" : "Resume")
+        : Status switch
+        {
+            DownloadStatus.Downloading => "Pause",
+            DownloadStatus.Completed => "Open",
+            DownloadStatus.Paused => "Resume",
+            _ => "Start"
+        };
+
     public string PrimaryActionTooltip => IsPlaylistRepresentative
         ? (_playlistHasActiveDownloads ? "Pause playlist" : "Start / resume playlist")
         : Status switch
@@ -208,8 +218,8 @@ public partial class DownloadItem : ObservableObject
     partial void OnFilePathChanged(string value) => OnPropertyChanged(nameof(HoverInfo));
     partial void OnStatusChanged(DownloadStatus value)
     {
-        foreach (var n in new[] { nameof(StatusText), nameof(StatusFg), nameof(StatusBg), nameof(PrimaryIcon),
-                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanRetryAction), nameof(CanShowPrimaryAction), nameof(CanShowPlaylistItemPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(DisplayStatusBg), nameof(PrimaryActionTooltip) })
+        foreach (var n in new[] { nameof(StatusText), nameof(StatusFg), nameof(StatusBg), nameof(PrimaryIcon), nameof(PrimaryActionLabel),
+                                  nameof(CanOpenFolder), nameof(IsCompleted), nameof(CanRetry), nameof(CanRetryPlaylist), nameof(CanRetryAction), nameof(CanShowPrimaryAction), nameof(CanShowPlaylistItemPrimaryAction), nameof(DisplayStatusText), nameof(DisplayStatusFg), nameof(DisplayStatusBg), nameof(PrimaryActionTooltip), nameof(PrimaryActionLabel) })
             OnPropertyChanged(n);
     }
     partial void OnProgressChanged(double value) { OnPropertyChanged(nameof(ProgressText)); OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText)); }
