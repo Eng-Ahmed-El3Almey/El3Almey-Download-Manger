@@ -333,13 +333,18 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                     if (string.Equals(stem, safeTitle, StringComparison.OrdinalIgnoreCase))
                         return true;
 
-                    // Match the original playlist position regardless of whether the
-                    // existing filename uses 2, 3, or more digits (e.g. 56 / 056).
+                    // The playlist folder is dedicated to this playlist, so its
+                    // original numeric prefix is a stronger identity than the title.
+                    // YouTube titles can change while the already-downloaded file name
+                    // intentionally remains unchanged. Accept any supported zero-padding.
                     int separator = stem.IndexOf(" - ", StringComparison.Ordinal);
-                    if (separator > 0
+                    if (playlist.NumberItems && separator > 0
                         && int.TryParse(stem[..separator], out int fileIndex)
-                        && fileIndex == index
-                        && string.Equals(stem[(separator + 3)..], safeTitle, StringComparison.OrdinalIgnoreCase))
+                        && fileIndex == index)
+                        return true;
+
+                    // Also support older unnumbered files whose title still matches.
+                    if (string.Equals(stem, safeTitle, StringComparison.OrdinalIgnoreCase))
                         return true;
                 }
             }
