@@ -802,6 +802,18 @@ public partial class AddVideoViewModel : ObservableObject
         TrackingPlaylistStore.Save(records);
     }
 
+    [ObservableProperty] private string _trackingStatusText = "";
+
+    [RelayCommand]
+    void AddToTracking()
+    {
+        if (_res?.IsPlaylist != true || string.IsNullOrWhiteSpace(Url)) return;
+        SaveTrackedPlaylist();
+        TrackingStatusText = Loc.Language == "ar"
+            ? "تمت إضافة قائمة التشغيل إلى المتابعة."
+            : "Playlist added to tracking.";
+    }
+
     [RelayCommand] void AddToQueue() => Submit(false);
     [RelayCommand] void DownloadNow() => Submit(true);
     [RelayCommand] void DownloadAgain()
