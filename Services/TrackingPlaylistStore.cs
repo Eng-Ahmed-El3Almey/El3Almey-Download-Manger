@@ -30,6 +30,9 @@ public sealed class TrackedPlaylist : INotifyPropertyChanged
     public bool IncludeChapters { get; set; } = true;
     public bool AddThumbnail { get; set; } = true;
     public string OutputFolder { get; set; } = "";
+    // Previously used playlist media directories. Keep these when the user changes
+    // the destination so existing downloads remain discoverable by Tracking.
+    public List<string> PreviousMediaFolders { get; set; } = new();
     public bool CreateSubfolder { get; set; } = true;
     public bool NumberItems { get; set; }
     public string PlaylistFolderName { get; set; } = "";
