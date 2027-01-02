@@ -575,7 +575,13 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             OutputFolder = download.OutputFolder,
             CreateSubfolder = false,
             PlaylistFolderName = string.IsNullOrWhiteSpace(download.PlaylistTitle) ? download.Title : download.PlaylistTitle,
-            NumberItems = children.Any(x => x.PlaylistIndex > 0 && x.FileBaseName.StartsWith(x.PlaylistIndex.ToString("D2") + " - ", StringComparison.OrdinalIgnoreCase)),
+            NumberItems = children.Any(x =>
+            {
+                int separator = x.FileBaseName.IndexOf(" - ", StringComparison.Ordinal);
+                return separator > 0
+                    && int.TryParse(x.FileBaseName[..separator], out int number)
+                    && number == x.PlaylistIndex;
+            }),
             NumberWidth = Math.Max(2, children.Max(x => x.PlaylistIndex).ToString().Length),
             LastPlaylistIndex = children.Max(x => x.PlaylistIndex)
         };
