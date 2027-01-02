@@ -34,7 +34,7 @@ public partial class DownloadItem : ObservableObject
     public bool IsPlaylistRepresentative => IsPlaylist && PlaylistIndex == 1;
     public bool CanOpenPlaylist => IsPlaylistRepresentative;
     public bool CanTrackPlaylist => IsPlaylistRepresentative;
-    public bool CanShowPrimaryAction => IsPlaylistRepresentative ? PlaylistCompletedCount < PlaylistCount : Status != DownloadStatus.Failed;
+    public bool CanShowPrimaryAction => IsPlaylistRepresentative ? PlaylistCompletedCount < PlaylistFileCount : Status != DownloadStatus.Failed;
     public bool CanOpenFolder => Status != DownloadStatus.Failed && (!string.IsNullOrWhiteSpace(OutputFolder) || !string.IsNullOrWhiteSpace(FilePath));
     public string PlaylistTotalSizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? $"Total {Fmt.Bytes(PlaylistTotalBytes)}" : "";
     public long PlaylistTotalBytes { get; private set; }
