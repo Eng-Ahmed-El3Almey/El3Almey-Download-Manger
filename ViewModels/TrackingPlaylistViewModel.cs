@@ -315,12 +315,6 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             AddFolder(record.OutputFolder);
 
         string safeTitle = Fmt.Sanitize(title);
-        int width = Math.Max(2, playlist.NumberWidth);
-        var stems = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            safeTitle,
-            $"{index.ToString().PadLeft(width, '0')} - {safeTitle}"
-        };
         string[] extensions = playlist.IsAudio
             ? new[] { ".mp3", ".m4a", ".opus", ".aac", ".wav", ".flac" }
             : new[] { ".mp4", ".mkv", ".webm", ".mov" };
@@ -330,10 +324,24 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             if (!Directory.Exists(folder)) continue;
             try
             {
-                if (Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
-                    .Any(path => stems.Contains(Path.GetFileNameWithoutExtension(path))
-                        && extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)))
-                    return true;
+                foreach (var path in Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (!extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+                        continue;
+
+                    string stem = Path.GetFileNameWithoutExtension(path);
+                    if (string.Equals(stem, safeTitle, StringComparison.OrdinalIgnoreCase))
+                        return true;
+
+                    // Match the original playlist position regardless of whether the
+                    // existing filename uses 2, 3, or more digits (e.g. 56 / 056).
+                    int separator = stem.IndexOf(" - ", StringComparison.Ordinal);
+                    if (separator > 0
+                        && int.TryParse(stem[..separator], out int fileIndex)
+                        && fileIndex == index
+                        && string.Equals(stem[(separator + 3)..], safeTitle, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
             }
             catch { /* Continue checking other known download locations. */ }
         }
