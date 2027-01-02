@@ -308,9 +308,16 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             try { folders.Add(Path.GetFullPath(path)); } catch { }
         }
 
+        // OutputFolder can be either the parent destination or the playlist
+        // directory itself, depending on how the playlist was first added.
+        // Probe both to avoid treating every existing file as missing.
+        AddFolder(root);
         AddFolder(playlist.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(folderName)) : root);
         foreach (var previousFolder in playlist.PreviousMediaFolders ?? new List<string>())
+        {
             AddFolder(previousFolder);
+            AddFolder(Path.Combine(previousFolder, Fmt.Sanitize(folderName)));
+        }
         foreach (var record in matchingRecords)
             AddFolder(record.OutputFolder);
 
@@ -338,7 +345,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                     // YouTube titles can change while the already-downloaded file name
                     // intentionally remains unchanged. Accept any supported zero-padding.
                     int separator = stem.IndexOf(" - ", StringComparison.Ordinal);
-                    if (playlist.NumberItems && separator > 0
+                    if (separator > 0
                         && int.TryParse(stem[..separator], out int fileIndex)
                         && fileIndex == index)
                         return true;
