@@ -287,6 +287,36 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         NewVideos.Add(entry);
     }
 
+    static bool HasPhysicalPlaylistFile(TrackedPlaylist playlist, int index, string title)
+    {
+        string root = string.IsNullOrWhiteSpace(playlist.OutputFolder)
+            ? (playlist.IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder)
+            : playlist.OutputFolder;
+        string folderName = string.IsNullOrWhiteSpace(playlist.PlaylistFolderName)
+            ? playlist.Title : playlist.PlaylistFolderName;
+        string folder = playlist.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(folderName)) : root;
+        if (!Directory.Exists(folder)) return false;
+
+        string safeTitle = Fmt.Sanitize(title);
+        int width = Math.Max(2, playlist.NumberWidth);
+        var stems = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            safeTitle,
+            $"{index.ToString().PadLeft(width, '0')} - {safeTitle}"
+        };
+        string[] extensions = playlist.IsAudio
+            ? new[] { ".mp3", ".m4a", ".opus", ".aac", ".wav", ".flac" }
+            : new[] { ".mp4", ".mkv", ".webm", ".mov" };
+
+        try
+        {
+            return Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
+                .Any(path => stems.Contains(Path.GetFileNameWithoutExtension(path))
+                    && extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+        }
+        catch { return false; }
+    }
+
     async Task CheckPlaylistAsync(TrackedPlaylist item, bool populateSelected)
     {
         var result = await YtDlpService.GetPlaylistMetadataAsync(item.Url, 1000, CancellationToken.None);
@@ -308,52 +338,41 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         var known = new HashSet<string>(item.KnownVideoIds, StringComparer.OrdinalIgnoreCase);
         var pending = new HashSet<string>(item.PendingNewVideoIds, StringComparer.OrdinalIgnoreCase);
         var restorePending = new HashSet<string>(item.RestorePendingVideoIds, StringComparer.OrdinalIgnoreCase);
-        var recoveredIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var currentIds = result.Entries.Select(x => x.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A pending item must still belong to the live playlist. Removed/private entries
+        // are not retained as phantom downloads in the Tracking inbox.
+        pending.IntersectWith(currentIds);
 
-        // Restore videos explicitly marked when an unfinished download was removed.
-        // Truly new playlist entries remain in the Tracking inbox.
         foreach (var entry in result.Entries)
         {
-            // DownloadManager.Items is the persisted source for both Downloads and
-            // History. Any existing record means the video is already accounted for;
-            // never inspect FilePath because users may move/delete completed files.
-            bool existingRecord = _manager.Items.Any(x =>
-                x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase));
+            // A physical media file is authoritative even when downloads.json has no
+            // matching record (for example, files imported from an older installation).
+            bool fileExists = HasPhysicalPlaylistFile(item, entry.Index, entry.Title);
+            var records = _manager.Items
+                .Where(x => x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            bool activeRecord = records.Any(x => x.Status is DownloadStatus.Queued
+                or DownloadStatus.Downloading or DownloadStatus.Paused);
+            bool completedRecordWithFile = records.Any(x => x.Status == DownloadStatus.Completed
+                && !string.IsNullOrWhiteSpace(x.FilePath) && File.Exists(x.FilePath));
 
-            if (restorePending.Contains(entry.Id))
+            if (fileExists || activeRecord || completedRecordWithFile)
             {
-                if (existingRecord)
-                {
-                    restorePending.Remove(entry.Id);
-                    pending.Remove(entry.Id);
-                    known.Add(entry.Id);
-                }
-                else
-                {
-                    known.Remove(entry.Id);
-                    pending.Add(entry.Id);
-                    recoveredIds.Add(entry.Id);
-                }
+                known.Add(entry.Id);
+                pending.Remove(entry.Id);
+                restorePending.Remove(entry.Id);
                 continue;
             }
 
-            // Backward compatibility for older tracking records created before this marker existed.
-            if (!known.Contains(entry.Id)) continue;
-            if (!existingRecord)
-            {
-                known.Remove(entry.Id);
-                pending.Add(entry.Id);
-                recoveredIds.Add(entry.Id);
-            }
+            // A historical record without its media file is not a completed download.
+            // Re-queue it as missing, retaining its original playlist position.
+            known.Remove(entry.Id);
+            pending.Add(entry.Id);
+            restorePending.Remove(entry.Id);
         }
 
         item.RestorePendingVideoIds = restorePending.ToList();
         item.KnownVideoIds = known.ToList();
-        foreach (var entry in result.Entries)
-        {
-            if (!known.Contains(entry.Id))
-                pending.Add(entry.Id);
-        }
 
         item.PendingNewVideoIds = pending.ToList();
         var pendingRows = new List<EntryInfo>();
