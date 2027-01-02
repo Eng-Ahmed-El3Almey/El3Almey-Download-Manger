@@ -522,6 +522,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                 PlaylistIndex = index, PlaylistCount = entries.Count
             });
         }
+        if (downloads.Count > 0) downloads[0].IsPlaylistGroupRepresentative = true;
         foreach (var download in downloads) download.PlaylistCount = downloads.Count;
         _manager.Add(downloads, true, respectAutoStart: false);
 
