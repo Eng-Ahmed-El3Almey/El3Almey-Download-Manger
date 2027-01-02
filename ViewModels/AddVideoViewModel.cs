@@ -755,9 +755,9 @@ public partial class AddVideoViewModel : ObservableObject
         SettingsStore.Save();
     }
 
-    void SaveTrackedPlaylist()
+    bool SaveTrackedPlaylist()
     {
-        if (_res?.IsPlaylist != true || string.IsNullOrWhiteSpace(Url)) return;
+        if (_res?.IsPlaylist != true || string.IsNullOrWhiteSpace(Url)) return false;
         string root = string.IsNullOrWhiteSpace(SaveFolder)
             ? (IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder) : SaveFolder;
         var record = new TrackedPlaylist
@@ -773,6 +773,9 @@ public partial class AddVideoViewModel : ObservableObject
                 .Where(t => t.IsSelected).Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase)),
             IncludeChapters = !IsAudio && IncludeChapters, AddThumbnail = !IsAudio && AddThumbnail, OutputFolder = root,
             CreateSubfolder = CreateSubfolder, NumberItems = NumberItems,
+            PlaylistFolderName = SettingsStore.Current.EnableCustomNaming && UseCustomName && !string.IsNullOrWhiteSpace(CustomName)
+                ? CustomName.Trim() : _res.PlaylistTitle,
+            SubtitleFormats = string.Join(";", SubtitleFormats.Where(f => f.IsSelected).Select(f => f.Format)),
             NumberWidth = Math.Max(2, _res.Entries.Count.ToString().Length),
             LastPlaylistIndex = _res.Entries.Count
         };
@@ -796,10 +799,13 @@ public partial class AddVideoViewModel : ObservableObject
             existing.OutputFolder = record.OutputFolder;
             existing.CreateSubfolder = record.CreateSubfolder;
             existing.NumberItems = record.NumberItems;
+            existing.PlaylistFolderName = record.PlaylistFolderName;
+            existing.SubtitleFormats = record.SubtitleFormats;
             existing.NumberWidth = record.NumberWidth;
             existing.LastPlaylistIndex = record.LastPlaylistIndex;
         }
         TrackingPlaylistStore.Save(records);
+        return existing == null;
     }
 
     [ObservableProperty] private string _trackingStatusText = "";
@@ -808,10 +814,10 @@ public partial class AddVideoViewModel : ObservableObject
     void AddToTracking()
     {
         if (_res?.IsPlaylist != true || string.IsNullOrWhiteSpace(Url)) return;
-        SaveTrackedPlaylist();
-        TrackingStatusText = Loc.Language == "ar"
-            ? "تمت إضافة قائمة التشغيل إلى المتابعة."
-            : "Playlist added to tracking.";
+        bool added = SaveTrackedPlaylist();
+        TrackingStatusText = added
+            ? (Loc.Language == "ar" ? "تمت إضافة قائمة التشغيل إلى المتابعة دون بدء التحميل." : "Playlist added to tracking. No downloads were started.")
+            : (Loc.Language == "ar" ? "تم تحديث إعدادات قائمة التشغيل في المتابعة." : "Tracking settings updated. No downloads were started.");
     }
 
     [RelayCommand] void AddToQueue() => Submit(false);
