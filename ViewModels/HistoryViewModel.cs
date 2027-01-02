@@ -61,8 +61,11 @@ public partial class HistoryViewModel : ObservableObject
             foreach (var group in playlistGroups)
             {
                 var children = group.ToList();
-                if (children.Count == 0 || children.Any(i =>
-                    i.Status is not (DownloadStatus.Completed or DownloadStatus.Failed)))
+                // Show one grouped playlist row as soon as at least one child
+                // reaches History. Active/queued children stay inside the playlist
+                // details and are not exposed as separate History rows.
+                if (children.Count == 0 || !children.Any(i =>
+                    i.Status is DownloadStatus.Completed or DownloadStatus.Failed))
                     continue;
 
                 var representative = children
