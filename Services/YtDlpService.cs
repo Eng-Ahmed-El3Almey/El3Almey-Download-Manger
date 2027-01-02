@@ -124,6 +124,7 @@ public static class YtDlpService
     public sealed class PlaylistEntryMetadata
     {
         public string Id { get; init; } = "";
+        public int Index { get; init; }
         public string Title { get; init; } = "";
         public string Channel { get; init; } = "";
         public TimeSpan? Duration { get; init; }
@@ -190,10 +191,17 @@ public static class YtDlpService
                 if (item.ValueKind != JsonValueKind.Object) continue;
                 string id = Str(item, "id");
                 if (id.Length == 0) continue;
+                int fallbackIndex = entries.Count + 1;
+                int playlistIndex = item.TryGetProperty("playlist_index", out var indexElement)
+                    && indexElement.ValueKind == JsonValueKind.Number
+                    && indexElement.TryGetInt32(out int parsedIndex)
+                    && parsedIndex > 0
+                        ? parsedIndex : fallbackIndex;
                 double seconds = item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : -1;
                 entries.Add(new PlaylistEntryMetadata
                 {
                     Id = id,
+                    Index = playlistIndex,
                     Title = Str(item, "title"),
                     Channel = FirstNonEmpty(Str(item, "channel"), Str(item, "uploader")),
                     Duration = seconds >= 0 ? TimeSpan.FromSeconds(seconds) : null,
