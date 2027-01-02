@@ -67,17 +67,73 @@ internal static class TempFileService
 
     public static void TryDeleteWorkspace(string workspace)
     {
+        if (string.IsNullOrWhiteSpace(workspace)) return;
+
+        Exception? lastError = null;
+        // Windows Defender, thumbnail handlers, and media indexers can briefly keep
+        // newly-created files open after yt-dlp exits. Retry before leaving stale data.
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(workspace))
+                    Directory.Delete(workspace, recursive: true);
+
+                lastError = null;
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                lastError = ex;
+                Thread.Sleep(250);
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                break;
+            }
+        }
+
+        if (lastError != null)
+        {
+            LogCleanupFailure(workspace, lastError);
+            return;
+        }
+
+        // Only remove the shared .temp root when every parallel download workspace
+        // has finished. Never remove another item's active workspace.
         try
         {
-            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
-
             var root = Path.GetDirectoryName(workspace);
-            if (root != null && Directory.Exists(root) && !Directory.EnumerateFileSystemEntries(root).Any())
-                Directory.Delete(root);
+            if (root != null && Directory.Exists(root)
+                && !Directory.EnumerateFileSystemEntries(root).Any())
+            {
+                try { Directory.Delete(root); }
+                catch (IOException) { /* Another download may have created a workspace. */ }
+                catch (UnauthorizedAccessException) { /* Best-effort cleanup. */ }
+            }
+        }
+        catch (Exception ex)
+        {
+            LogCleanupFailure(workspace, ex);
+        }
+    }
+
+    static void LogCleanupFailure(string workspace, Exception error)
+    {
+        try
+        {
+            var logDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "El3AlmeyDownloadManager", "Logs");
+            Directory.CreateDirectory(logDirectory);
+            File.AppendAllText(
+                Path.Combine(logDirectory, "temp-cleanup.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Failed to clean temporary workspace: {workspace}{Environment.NewLine}{error}{Environment.NewLine}---{Environment.NewLine}");
         }
         catch
         {
-            // A locked partial file should not fail a completed download or shutdown.
+            // Cleanup diagnostics must never interrupt downloads or shutdown.
         }
     }
 
