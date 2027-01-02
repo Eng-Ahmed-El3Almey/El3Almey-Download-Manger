@@ -287,15 +287,32 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         NewVideos.Add(entry);
     }
 
-    static bool HasPhysicalPlaylistFile(TrackedPlaylist playlist, int index, string title)
+    bool HasPhysicalPlaylistFile(TrackedPlaylist playlist, string videoId, int index, string title)
     {
+        var matchingRecords = _manager.Items
+            .Where(x => x.VideoId.Equals(videoId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (matchingRecords.Any(x => !string.IsNullOrWhiteSpace(x.FilePath) && File.Exists(x.FilePath)))
+            return true;
+
         string root = string.IsNullOrWhiteSpace(playlist.OutputFolder)
             ? (playlist.IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder)
             : playlist.OutputFolder;
         string folderName = string.IsNullOrWhiteSpace(playlist.PlaylistFolderName)
             ? playlist.Title : playlist.PlaylistFolderName;
-        string folder = playlist.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(folderName)) : root;
-        if (!Directory.Exists(folder)) return false;
+
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void AddFolder(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            try { folders.Add(Path.GetFullPath(path)); } catch { }
+        }
+
+        AddFolder(playlist.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(folderName)) : root);
+        foreach (var previousFolder in playlist.PreviousMediaFolders ?? new List<string>())
+            AddFolder(previousFolder);
+        foreach (var record in matchingRecords)
+            AddFolder(record.OutputFolder);
 
         string safeTitle = Fmt.Sanitize(title);
         int width = Math.Max(2, playlist.NumberWidth);
@@ -308,13 +325,19 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             ? new[] { ".mp3", ".m4a", ".opus", ".aac", ".wav", ".flac" }
             : new[] { ".mp4", ".mkv", ".webm", ".mov" };
 
-        try
+        foreach (var folder in folders)
         {
-            return Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
-                .Any(path => stems.Contains(Path.GetFileNameWithoutExtension(path))
-                    && extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+            if (!Directory.Exists(folder)) continue;
+            try
+            {
+                if (Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
+                    .Any(path => stems.Contains(Path.GetFileNameWithoutExtension(path))
+                        && extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)))
+                    return true;
+            }
+            catch { /* Continue checking other known download locations. */ }
         }
-        catch { return false; }
+        return false;
     }
 
     async Task CheckPlaylistAsync(TrackedPlaylist item, bool populateSelected)
@@ -325,7 +348,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         
         // Keep the saved numbering aligned with the current playlist position.
         // Older versions could increment this value once per queued entry and drift.
-        item.LastPlaylistIndex = result.Entries.Count;
+        item.LastPlaylistIndex = result.Entries.Max(x => x.Index > 0 ? x.Index : result.Entries.IndexOf(x) + 1);
 
         if (!string.IsNullOrWhiteSpace(result.Title)) item.Title = result.Title;
         if (!string.IsNullOrWhiteSpace(result.Channel)) item.Channel = result.Channel;
@@ -347,7 +370,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         {
             // A physical media file is authoritative even when downloads.json has no
             // matching record (for example, files imported from an older installation).
-            bool fileExists = HasPhysicalPlaylistFile(item, entry.Index, entry.Title);
+            bool fileExists = HasPhysicalPlaylistFile(item, entry.Id, entry.Index, entry.Title);
             var records = _manager.Items
                 .Where(x => x.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList();
