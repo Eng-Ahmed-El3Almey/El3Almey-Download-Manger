@@ -39,8 +39,6 @@ public partial class HistoryViewModel : ObservableObject
         var history = allItems.Where(i => !i.IsPlaylist
             && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
         var regular = history;
-        var completedPlaylistVideos = allItems.Where(i => i.IsPlaylist
-            && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
         var playlistGroups = allItems.Where(i => i.IsPlaylist)
             .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
             .Where(g => !string.IsNullOrWhiteSpace(g.Key));
@@ -55,19 +53,14 @@ public partial class HistoryViewModel : ObservableObject
         };
 
         var rows = query.ToList();
-        // In the All view, show each finished playlist video as its own history row
-        // as soon as it reaches a terminal state. Keep playlist aggregation in the
-        // dedicated Playlist filter, where a group appears only when every child is terminal.
-        if (SelectedFilter == "All")
-            rows.AddRange(completedPlaylistVideos);
 
-        if (SelectedFilter == "Playlist")
+        // Keep each playlist as one History row in both All and Playlist filters.
+        // The playlist becomes visible only when every child has reached a terminal state.
+        if (SelectedFilter is "All" or "Playlist")
         {
             foreach (var group in playlistGroups)
             {
                 var children = group.ToList();
-                // A playlist enters History only after every queued child reaches a
-                // terminal state. Never build its status from only the completed subset.
                 if (children.Count == 0 || children.Any(i =>
                     i.Status is not (DownloadStatus.Completed or DownloadStatus.Failed)))
                     continue;
@@ -185,7 +178,7 @@ public partial class HistoryViewModel : ObservableObject
     [RelayCommand]
     void Remove(DownloadItem item)
     {
-        if (item.IsPlaylist && SelectedFilter == "Playlist")
+        if (item.IsPlaylist)
         {
             var key = NormalizePlaylistUrl(item.PlaylistUrl);
             var records = _mgr.Items.Where(x => x.IsPlaylist
@@ -194,6 +187,7 @@ public partial class HistoryViewModel : ObservableObject
             if (records.Count == 0 || records.Any(x =>
                 x.Status is not (DownloadStatus.Completed or DownloadStatus.Failed)))
                 return;
+            // Remove the playlist's History records as a group; keep downloaded files.
             _mgr.Remove(records, false);
             return;
         }
