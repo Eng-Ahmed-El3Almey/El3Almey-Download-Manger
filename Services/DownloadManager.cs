@@ -33,6 +33,7 @@ public class DownloadRecord
     public string PlaylistTitle { get; set; } = "";
     public int PlaylistIndex { get; set; }
     public int PlaylistCount { get; set; }
+    public bool IsPlaylistGroupRepresentative { get; set; }
     public string FilePath { get; set; } = "";
     public string Error { get; set; } = "";
     public DownloadStatus Status { get; set; }
@@ -91,7 +92,7 @@ public class DownloadManager
                     Details = r.Details, IsAudio = r.IsAudio, IsSubtitleOnly = r.IsSubtitleOnly, SubtitleFormats = r.SubtitleFormats, Height = r.Height, Kbps = r.Kbps, Format = r.Format, Duration = r.Duration,
                     AudioTrackLanguage = r.AudioTrackLanguage, SubtitleTrackLanguage = r.SubtitleTrackLanguage, DownloadedSubtitleLanguages = r.DownloadedSubtitleLanguages,
                     AddThumbnail = r.AddThumbnail, IncludeChapters = r.IncludeChapters, OutputFolder = r.OutputFolder, FileBaseName = r.FileBaseName,
-                    PlaylistGroupId = r.PlaylistGroupId, PlaylistUrl = r.PlaylistUrl, PlaylistTitle = r.PlaylistTitle, PlaylistIndex = r.PlaylistIndex, PlaylistCount = r.PlaylistCount,
+                    PlaylistGroupId = r.PlaylistGroupId, PlaylistUrl = r.PlaylistUrl, PlaylistTitle = r.PlaylistTitle, PlaylistIndex = r.PlaylistIndex, PlaylistCount = r.PlaylistCount, IsPlaylistGroupRepresentative = r.IsPlaylistGroupRepresentative,
                     FilePath = r.FilePath, Error = r.Error, TotalBytes = r.TotalBytes,
                     AddedAt = r.AddedAt, FinishedAt = r.FinishedAt,
                     Status = r.Status is DownloadStatus.Downloading or DownloadStatus.Queued
@@ -116,7 +117,7 @@ public class DownloadManager
         Details = i.Details, IsAudio = i.IsAudio, IsSubtitleOnly = i.IsSubtitleOnly, SubtitleFormats = i.SubtitleFormats, Height = i.Height, Kbps = i.Kbps, Format = i.Format, Duration = i.Duration,
         AudioTrackLanguage = i.AudioTrackLanguage, SubtitleTrackLanguage = i.SubtitleTrackLanguage, DownloadedSubtitleLanguages = i.DownloadedSubtitleLanguages,
         AddThumbnail = i.AddThumbnail, IncludeChapters = i.IncludeChapters, OutputFolder = i.OutputFolder, FileBaseName = i.FileBaseName,
-        PlaylistGroupId = i.PlaylistGroupId, PlaylistUrl = i.PlaylistUrl, PlaylistTitle = i.PlaylistTitle, PlaylistIndex = i.PlaylistIndex, PlaylistCount = i.PlaylistCount,
+        PlaylistGroupId = i.PlaylistGroupId, PlaylistUrl = i.PlaylistUrl, PlaylistTitle = i.PlaylistTitle, PlaylistIndex = i.PlaylistIndex, PlaylistCount = i.PlaylistCount, IsPlaylistGroupRepresentative = i.IsPlaylistGroupRepresentative,
         FilePath = i.FilePath, Error = i.Error, Status = i.Status, TotalBytes = i.TotalBytes, Progress = i.Progress,
         AddedAt = i.AddedAt, FinishedAt = i.FinishedAt
     }).ToList();
