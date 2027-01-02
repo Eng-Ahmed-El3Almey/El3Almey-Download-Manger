@@ -156,8 +156,15 @@ public static class YtDlpService
         DateTimeOffset? published = null;
         string uploadDate = Str(root, "release_date");
         if (uploadDate.Length == 0) uploadDate = Str(root, "upload_date");
-        if (uploadDate.Length == 8 && DateTime.TryParseExact(uploadDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date))
-            published = new DateTimeOffset(date, TimeSpan.Zero);
+        // Parse upload dates explicitly as UTC. AssumeUniversal alone can produce a
+        // DateTime with Local kind on machines outside UTC, making the zero-offset
+        // DateTimeOffset constructor throw (for example, UTC+02:00).
+        if (uploadDate.Length == 8
+            && DateTime.TryParseExact(uploadDate, "yyyyMMdd", CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date))
+        {
+            published = new DateTimeOffset(DateTime.SpecifyKind(date, DateTimeKind.Utc));
+        }
         return new VideoMetadata
         {
             Title = Str(root, "title"),
