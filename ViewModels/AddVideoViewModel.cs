@@ -833,8 +833,11 @@ public partial class AddVideoViewModel : ObservableObject
                     : record.OutputFolder), StringComparison.OrdinalIgnoreCase)
                 && !existing.PreviousMediaFolders.Contains(oldMediaFolder, StringComparer.OrdinalIgnoreCase))
                 existing.PreviousMediaFolders.Add(oldMediaFolder);
-            existing.PreviousMediaFolders.AddRange(record.PreviousMediaFolders ?? new List<string>()
-                .Where(path => !existing.PreviousMediaFolders.Contains(path, StringComparer.OrdinalIgnoreCase)));
+            foreach (var previousPath in record.PreviousMediaFolders ?? new List<string>())
+            {
+                if (!existing.PreviousMediaFolders.Contains(previousPath, StringComparer.OrdinalIgnoreCase))
+                    existing.PreviousMediaFolders.Add(previousPath);
+            }
             existing.OutputFolder = record.OutputFolder;
             existing.CreateSubfolder = record.CreateSubfolder;
             existing.NumberItems = record.NumberItems;
