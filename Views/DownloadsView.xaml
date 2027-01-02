@@ -8,7 +8,7 @@
     <GridLength x:Key="ColStatus">126</GridLength>
     <GridLength x:Key="ColProgress">160</GridLength>
     <GridLength x:Key="ColSize">130</GridLength>
-    <GridLength x:Key="ColActions">310</GridLength>
+    <GridLength x:Key="ColActions">360</GridLength>
 
     <!-- one menu row -->
     <Style x:Key="MenuRow" TargetType="Button" BasedOn="{StaticResource MenuItemBtn}">
@@ -209,19 +209,25 @@
                       <TextBlock Grid.Column="4" Text="{Binding SizeText}" FlowDirection="LeftToRight" HorizontalAlignment="Left" FontSize="14" Foreground="#C9D6EE" VerticalAlignment="Center"/>
 
                       <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource IconBtn}" Width="38" Height="38" Margin="0,0,8,0"
+                        <Button Style="{StaticResource IconBtn}" Width="76" Height="38" Margin="0,0,8,0"
                                 Visibility="{Binding CanRetryAction, Converter={StaticResource B2V}}"
                                 ToolTip="Retry download / failed playlist videos" ToolTipService.Placement="Bottom"
                                 Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
-                          <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="16"/>
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="15"/>
+                            <TextBlock Text="Retry" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0"/>
+                          </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
+                        <Button Style="{StaticResource IconBtn}" Width="88" Height="38" Margin="0,0,8,0"
                                 Visibility="{Binding CanShowPrimaryAction, Converter={StaticResource B2V}}"
                                 ToolTip="{Binding PrimaryActionTooltip}"
                                 Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
-                          <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="16"/>
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="15"/>
+                            <TextBlock Text="{Binding PrimaryActionLabel}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0"/>
+                          </StackPanel>
                         </Button>
                         <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
                                 Visibility="{Binding CanOpenFolder, Converter={StaticResource B2V}}"
