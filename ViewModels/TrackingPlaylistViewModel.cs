@@ -571,9 +571,13 @@ public partial class TrackedPlaylistViewModel : ObservableObject
             AudioTrackLanguage = download.AudioTrackLanguage,
             SubtitleTrackLanguage = download.SubtitleTrackLanguage,
             IncludeChapters = download.IncludeChapters,
+            // The download record already points at the playlist's actual media folder.
             OutputFolder = download.OutputFolder,
-            CreateSubfolder = true,
-            LastPlaylistIndex = children.Count
+            CreateSubfolder = false,
+            PlaylistFolderName = string.IsNullOrWhiteSpace(download.PlaylistTitle) ? download.Title : download.PlaylistTitle,
+            NumberItems = children.Any(x => x.PlaylistIndex > 0 && x.FileBaseName.StartsWith(x.PlaylistIndex.ToString("D2") + " - ", StringComparison.OrdinalIgnoreCase)),
+            NumberWidth = Math.Max(2, children.Max(x => x.PlaylistIndex).ToString().Length),
+            LastPlaylistIndex = children.Max(x => x.PlaylistIndex)
         };
         return Add(item);
     }
