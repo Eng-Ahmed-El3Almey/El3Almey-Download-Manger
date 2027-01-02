@@ -39,6 +39,8 @@ public partial class HistoryViewModel : ObservableObject
         var history = allItems.Where(i => !i.IsPlaylist
             && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
         var regular = history;
+        var completedPlaylistVideos = allItems.Where(i => i.IsPlaylist
+            && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
         var playlistGroups = allItems.Where(i => i.IsPlaylist)
             .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
             .Where(g => !string.IsNullOrWhiteSpace(g.Key));
@@ -53,7 +55,13 @@ public partial class HistoryViewModel : ObservableObject
         };
 
         var rows = query.ToList();
-        if (SelectedFilter is "All" or "Playlist")
+        // In the All view, show each finished playlist video as its own history row
+        // as soon as it reaches a terminal state. Keep playlist aggregation in the
+        // dedicated Playlist filter, where a group appears only when every child is terminal.
+        if (SelectedFilter == "All")
+            rows.AddRange(completedPlaylistVideos);
+
+        if (SelectedFilter == "Playlist")
         {
             foreach (var group in playlistGroups)
             {
@@ -177,7 +185,7 @@ public partial class HistoryViewModel : ObservableObject
     [RelayCommand]
     void Remove(DownloadItem item)
     {
-        if (item.IsPlaylist)
+        if (item.IsPlaylist && SelectedFilter == "Playlist")
         {
             var key = NormalizePlaylistUrl(item.PlaylistUrl);
             var records = _mgr.Items.Where(x => x.IsPlaylist
@@ -198,13 +206,9 @@ public partial class HistoryViewModel : ObservableObject
     {
         var regularHistory = _mgr.Items.Where(i => !i.IsPlaylist
             && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
-        var completedPlaylistGroups = _mgr.Items.Where(i => i.IsPlaylist)
-            .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
-            .Where(g => !string.IsNullOrWhiteSpace(g.Key)
-                && g.All(x => x.Status is DownloadStatus.Completed or DownloadStatus.Failed))
-            .SelectMany(g => g)
-            .ToList();
-        var allHistory = regularHistory.Concat(completedPlaylistGroups).Distinct().ToList();
+        var completedPlaylistVideos = _mgr.Items.Where(i => i.IsPlaylist
+            && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
+        var allHistory = regularHistory.Concat(completedPlaylistVideos).Distinct().ToList();
         if (allHistory.Count == 0) return;
         if (Confirm != null && !Confirm(Loc.T("S.ClearConfirm"))) return;
         _mgr.Remove(allHistory, false);
