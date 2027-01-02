@@ -217,8 +217,8 @@ public partial class DownloadItem : ObservableObject
 
     public void RefreshLanguage() => OnPropertyChanged(nameof(StatusText));
 
-    partial void OnTitleChanged(string value) { OnPropertyChanged(nameof(DisplayTitle)); OnPropertyChanged(nameof(PlaylistVideoDisplayTitle)); OnPropertyChanged(nameof(HoverInfo)); }
-    partial void OnDetailsChanged(string value) => OnPropertyChanged(nameof(DisplayDetails));
+    partial void OnTitleChanged(string value) { OnPropertyChanged(nameof(DisplayTitle)); OnPropertyChanged(nameof(PlaylistVideoDisplayTitle)); OnPropertyChanged(nameof(HistoryDisplayTitle)); OnPropertyChanged(nameof(HoverInfo)); }
+    partial void OnDetailsChanged(string value) { OnPropertyChanged(nameof(DisplayDetails)); OnPropertyChanged(nameof(HistoryDisplayDetails)); }
     partial void OnDownloadedSubtitleLanguagesChanged(string value)
     {
         OnPropertyChanged(nameof(SubtitleLanguagesText));
