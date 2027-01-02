@@ -147,75 +147,54 @@ public static class YouTubeService
             SingleVideoId = currentVideo?.Value
         };
 
-        int i = 0;
         TimeSpan total = TimeSpan.Zero;
         foreach (var entry in metadata.Entries)
         {
             ct.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(entry.Id)) continue;
-            i++;
+            int index = entry.Index > 0 ? entry.Index : res.Entries.Count + 1;
             var duration = entry.Duration;
             res.Entries.Add(new EntryInfo
             {
-                Index = i,
+                Index = index,
                 Id = entry.Id,
-                Title = string.IsNullOrWhiteSpace(entry.Title) ? "Video " + i : entry.Title,
+                Title = string.IsNullOrWhiteSpace(entry.Title) ? "Video " + index : entry.Title,
                 Channel = string.IsNullOrWhiteSpace(entry.Channel) ? metadata.Channel : entry.Channel,
                 Duration = duration,
                 Thumb = string.IsNullOrWhiteSpace(entry.Thumbnail) ? Thumb(entry.Id, "mqdefault") : entry.Thumbnail
             });
             if (duration != null) total += duration.Value;
-            if (i >= MaxPlaylistItems) break;
+            if (res.Entries.Count >= MaxPlaylistItems) break;
         }
 
-        if (res.Entries.Count == 0) throw new InvalidOperationException("yt-dlp returned no available playlist entries.");
+        if (res.Entries.Count == 0)
+            throw new InvalidOperationException("yt-dlp returned no available playlist entries.");
 
         res.Duration = total;
-        // Use YoutubeExplode manifests to inspect each playlist entry. This avoids
-        // launching a separate yt-dlp process for every video, which is expensive
-        // for large playlists. Keep concurrency bounded to avoid request bursts.
-        Exception? lastError = null;
-        StreamManifest? representativeManifest = null;
-        EntryInfo? representativeEntry = null;
-        using (var semaphore = new SemaphoreSlim(6, 6))
+
+        // Do not use YoutubeExplode to fetch a stream manifest for every playlist item.
+        // YouTube's cipher-manifest fallback can fail for otherwise valid public videos.
+        // yt-dlp already handles YouTube's current player challenge flow (Deno + EJS),
+        // and can return per-video format metadata in one process.
+        var estimates = await YtDlpService.GetPlaylistFormatEstimatesAsync(url, MaxPlaylistItems, ct);
+        foreach (var entry in res.Entries)
         {
-            var formatTasks = res.Entries.Select(async entry =>
-            {
-                await semaphore.WaitAsync(ct);
-                try
-                {
-                    var manifest = await Yt.Videos.Streams.GetManifestAsync(VideoId.Parse(entry.Id), ct);
-                    entry.VideoFormats = EstimateFromManifest(manifest, entry.Duration);
-                    if (representativeManifest == null && entry.VideoFormats.Count > 0)
-                    {
-                        lock (res)
-                        {
-                            if (representativeManifest == null)
-                            {
-                                representativeManifest = manifest;
-                                representativeEntry = entry;
-                            }
-                        }
-                    }
-                }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex)
-                {
-                    lock (res) lastError = ex;
-                }
-                finally { semaphore.Release(); }
-            });
-            await Task.WhenAll(formatTasks);
+            if (estimates.TryGetValue(entry.Id, out var formats))
+                entry.VideoFormats = formats;
         }
 
-        if (representativeManifest == null || representativeEntry == null)
-            throw new InvalidOperationException("Playlist entries were found, but no available video manifest could be loaded. " + lastError?.Message);
+        var representativeEntry = res.Entries.FirstOrDefault(entry => entry.VideoFormats.Count > 0)
+            ?? res.Entries.FirstOrDefault();
+        if (representativeEntry == null)
+            throw new InvalidOperationException("The playlist contains no readable video entries.");
 
         res.VideoId = representativeEntry.Id;
         res.Thumb = representativeEntry.Thumb;
         if (string.IsNullOrWhiteSpace(res.PlaylistThumbnail))
             res.PlaylistThumbnail = representativeEntry.Thumb;
-        res.Manifest = representativeManifest;
+        // Manifest is only required for single-video quality selection. Playlist quality
+        // options are built from each entry's yt-dlp format estimates.
+        res.Manifest = null!;
         res.Tracks = await YtDlpService.GetTracksAsync(
             "https://www.youtube.com/watch?v=" + representativeEntry.Id, ct);
         return res;
