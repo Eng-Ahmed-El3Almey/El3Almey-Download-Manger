@@ -75,8 +75,8 @@
                         <Border CornerRadius="6"><Border.Background><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Border.Background></Border>
                       </Border>
                       <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DisplayTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="400"/>
-                        <TextBlock Text="{Binding DisplayDetails}" FontSize="12" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding HistoryDisplayTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="400"/>
+                        <TextBlock Text="{Binding HistoryDisplayDetails}" FontSize="12" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
                       </StackPanel>
                     </StackPanel>
 
