@@ -447,6 +447,13 @@
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,6">
 
             <Button Style="{StaticResource GhostBtn}" Content="{DynamicResource S.Cancel}" Width="104" Height="46" Command="{Binding CancelCommand}" Margin="0,0,12,0"/>
+            <Button Style="{StaticResource GhostBtn}" Height="46" Padding="16,0" Command="{Binding AddToTrackingCommand}"
+                    Visibility="{Binding IsPlaylistMode, Converter={StaticResource B2V}}" Margin="0,0,12,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE7BF;" FontSize="15"/>
+                <TextBlock Text="Add to Tracking" FontSize="14" FontWeight="SemiBold" Margin="8,0,0,0"/>
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource GhostBtn}" Height="46" Padding="20,0" Command="{Binding AddToQueueCommand}" IsEnabled="{Binding CanDownload}" Margin="0,0,12,0">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="15"/>
