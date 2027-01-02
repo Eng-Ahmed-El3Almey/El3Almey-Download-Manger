@@ -475,7 +475,8 @@ public partial class TrackedPlaylistViewModel : ObservableObject
 
         string root = string.IsNullOrWhiteSpace(item.OutputFolder)
             ? (item.IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder) : item.OutputFolder;
-        string folder = item.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(item.Title)) : root;
+        string folderName = string.IsNullOrWhiteSpace(item.PlaylistFolderName) ? item.Title : item.PlaylistFolderName;
+        string folder = item.CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(folderName)) : root;
         Directory.CreateDirectory(folder);
         int width = Math.Max(item.NumberWidth, resultWidth(entries.Select(x => x.Index).DefaultIfEmpty(1).Max()));
         string groupId = Guid.NewGuid().ToString("N");
@@ -494,6 +495,7 @@ public partial class TrackedPlaylistViewModel : ObservableObject
                 Url = "https://www.youtube.com/watch?v=" + entry.Id, IsAudio = item.IsAudio,
                 Height = item.Height, Kbps = item.Kbps, Format = item.Format,
                 AudioTrackLanguage = item.AudioTrackLanguage, SubtitleTrackLanguage = item.SubtitleTrackLanguage,
+                SubtitleFormats = string.IsNullOrWhiteSpace(item.SubtitleFormats) ? "SRT" : item.SubtitleFormats,
                 IncludeChapters = item.IncludeChapters, AddThumbnail = item.IsAudio || item.AddThumbnail,
                 OutputFolder = folder, FileBaseName = name,
                 Details = item.IsAudio ? $"{item.Format} • {item.Kbps}kbps" : $"{item.Format} • {item.Height}p",
