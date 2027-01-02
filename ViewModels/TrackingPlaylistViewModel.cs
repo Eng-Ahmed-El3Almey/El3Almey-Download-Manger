@@ -441,7 +441,10 @@ public partial class TrackedPlaylistViewModel : ObservableObject
         int totalQueued = 0;
         int playlistsQueued = 0;
         var alreadyQueuedIds = _manager.Items
-            .Where(x => !string.IsNullOrWhiteSpace(x.VideoId))
+            .Where(x => !string.IsNullOrWhiteSpace(x.VideoId)
+                && (x.Status is DownloadStatus.Queued or DownloadStatus.Downloading or DownloadStatus.Paused
+                    || (x.Status == DownloadStatus.Completed
+                        && !string.IsNullOrWhiteSpace(x.FilePath) && File.Exists(x.FilePath))))
             .Select(x => x.VideoId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
