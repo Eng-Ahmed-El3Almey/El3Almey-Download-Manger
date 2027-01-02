@@ -25,16 +25,6 @@
       <!-- header -->
       <Grid Margin="0,0,0,16">
         <TextBlock Text="{DynamicResource S.Downloads}" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Style="{StaticResource GhostBtn}" Command="{Binding PauseAllCommand}" Height="50" Width="154" Margin="0,0,16,0">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE769;" FontSize="16"/>
-              <TextBlock Text="{DynamicResource S.PauseAll}" FontSize="16" Margin="12,0,0,0"/></StackPanel></Button>
-          <Button Style="{StaticResource PrimaryBtn}" Command="{Binding ResumeAllCommand}" Height="50" Width="154">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="16"/>
-              <TextBlock Text="{DynamicResource S.ResumeAll}" FontSize="16" Margin="12,0,0,0"/></StackPanel></Button>
-        </StackPanel>
       </Grid>
 
       <!-- filters and aggregate progress toggle -->
@@ -219,15 +209,12 @@
                             <TextBlock Text="Retry" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0"/>
                           </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource IconBtn}" Width="88" Height="38" Margin="0,0,8,0"
+                        <Button Style="{StaticResource IconBtn}" Width="38" Height="38" Margin="0,0,8,0"
                                 Visibility="{Binding CanShowPrimaryAction, Converter={StaticResource B2V}}"
                                 ToolTip="{Binding PrimaryActionTooltip}"
                                 Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
-                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="15"/>
-                            <TextBlock Text="{Binding PrimaryActionLabel}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0"/>
-                          </StackPanel>
+                          <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" FontSize="16"/>
                         </Button>
                         <Button Style="{StaticResource IconBtn}" Margin="0,0,8,0"
                                 Visibility="{Binding CanOpenFolder, Converter={StaticResource B2V}}"
