@@ -66,6 +66,10 @@ public partial class DownloadItem : ObservableObject
         return string.IsNullOrWhiteSpace(OutputFolder) ? name : Path.Combine(OutputFolder, name + (extension.Length > 0 ? "." + extension : ""));
     }
     public string DisplayTitle => IsPlaylistRepresentative ? PlaylistTitle : (IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title);
+    public string HistoryDisplayTitle => IsPlaylist ? PlaylistVideoDisplayTitle : DisplayTitle;
+    public string HistoryDisplayDetails => IsPlaylist
+        ? (IsPlaylist && !string.Equals(FileBaseName, Title, StringComparison.Ordinal) ? $"{Details} • {FileBaseName}" : Details)
+        : DisplayDetails;
     public string PlaylistVideoDisplayTitle => IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title;
     public string SubtitleLanguagesText => string.IsNullOrWhiteSpace(DownloadedSubtitleLanguages)
         ? ""
