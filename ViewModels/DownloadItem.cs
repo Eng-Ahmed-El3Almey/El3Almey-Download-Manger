@@ -66,10 +66,14 @@ public partial class DownloadItem : ObservableObject
         return string.IsNullOrWhiteSpace(OutputFolder) ? name : Path.Combine(OutputFolder, name + (extension.Length > 0 ? "." + extension : ""));
     }
     public string DisplayTitle => IsPlaylistRepresentative ? PlaylistTitle : (IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title);
-    public string HistoryDisplayTitle => IsPlaylist ? PlaylistVideoDisplayTitle : DisplayTitle;
-    public string HistoryDisplayDetails => IsPlaylist
-        ? (IsPlaylist && !string.Equals(FileBaseName, Title, StringComparison.Ordinal) ? $"{Details} • {FileBaseName}" : Details)
-        : DisplayDetails;
+    // A playlist representative must display the playlist title; only child rows
+    // displayed inside the playlist detail panel should use the individual video title.
+    public string HistoryDisplayTitle => IsPlaylistRepresentative ? PlaylistTitle : (IsPlaylist ? PlaylistVideoDisplayTitle : DisplayTitle);
+    public string HistoryDisplayDetails => IsPlaylistRepresentative
+        ? $"Playlist • {PlaylistCount} videos • {Details}"
+        : IsPlaylist
+            ? (!string.Equals(FileBaseName, Title, StringComparison.Ordinal) ? $"{Details} • {FileBaseName}" : Details)
+            : DisplayDetails;
     public string PlaylistVideoDisplayTitle => IsPlaylist && PlaylistIndex > 0 && !string.IsNullOrWhiteSpace(FileBaseName) ? FileBaseName : Title;
     public string SubtitleLanguagesText => string.IsNullOrWhiteSpace(DownloadedSubtitleLanguages)
         ? ""
