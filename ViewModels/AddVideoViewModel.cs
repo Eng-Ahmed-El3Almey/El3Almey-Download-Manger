@@ -68,6 +68,7 @@ public partial class AddVideoViewModel : ObservableObject
     public ICollectionView EntriesView { get; }
     string? _currentSortProperty;
     bool _currentSortDescending = false;
+    bool _applyingResolveResult;
     public ObservableCollection<MediaTrackOption> AudioTracks { get; } = new();
     public ObservableCollection<MediaTrackOption> OriginalSubtitleTracks { get; } = new();
     public ObservableCollection<MediaTrackOption> AutoTranslatedSubtitleTracks { get; } = new();
@@ -389,6 +390,7 @@ public partial class AddVideoViewModel : ObservableObject
 
     void Apply(ResolveResult r)
     {
+        _applyingResolveResult = true;
         _res = r;
         CustomName = r.IsPlaylist ? r.PlaylistTitle : r.Title;
         UseCustomName = SettingsStore.Current.EnableCustomNaming;
@@ -445,6 +447,7 @@ public partial class AddVideoViewModel : ObservableObject
         BuildQualities(r);
         UpdateEntrySizeEstimates();
         _allSelectedUpdating = true; AllSelected = Entries.Count > 0 && Entries.All(e => e.IsSelected); _allSelectedUpdating = false;
+        _applyingResolveResult = false;
         RecountEntries();
         State = r.IsPlaylist ? LinkState.Playlist : LinkState.Video;
     }
@@ -455,29 +458,55 @@ public partial class AddVideoViewModel : ObservableObject
         try
         {
             string root = SaveFolder;
-            if (string.IsNullOrWhiteSpace(root)) root = IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
+            if (string.IsNullOrWhiteSpace(root))
+                root = IsAudio ? WindowsLibraryPaths.AudioFolder : WindowsLibraryPaths.VideoFolder;
+
             string effectivePlaylistName = SettingsStore.Current.EnableCustomNaming && UseCustomName
                 && !string.IsNullOrWhiteSpace(CustomName) ? CustomName.Trim() : playlistTitle;
-            string folder = CreateSubfolder ? Path.Combine(root, Fmt.Sanitize(effectivePlaylistName)) : root;
+            string folder = CreateSubfolder
+                ? Path.Combine(root, Fmt.Sanitize(effectivePlaylistName))
+                : root;
 
-            // Determine duplicates from files in the actual destination folder only; History is not authoritative.
+            // A completed history record is useful only when its media file still exists
+            // in the selected destination. The filesystem remains the source of truth.
+            if (_mgr.Items.Any(old => old.VideoId.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)
+                && old.Status == DownloadStatus.Completed
+                && string.Equals(Path.GetFullPath(old.OutputFolder), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(old.FilePath) && File.Exists(old.FilePath)))
+                return true;
+
             if (!Directory.Exists(folder)) return false;
+
             string stem = Fmt.Sanitize(entry.Title);
             var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 { ".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".opus", ".aac" };
+
             foreach (string path in Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly))
             {
                 if (!extensions.Contains(Path.GetExtension(path))) continue;
+
                 string fileStem = Path.GetFileNameWithoutExtension(path);
                 if (string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase)) return true;
-                // Match a prior numbered name such as "01 - Video title" even if the option changed.
+
+                // Match numbered names like "02 - Title" regardless of current numbering settings.
                 int separator = fileStem.IndexOf(" - ", StringComparison.Ordinal);
-                if (separator > 0 && int.TryParse(fileStem[..separator], out _) &&
-                    string.Equals(fileStem[(separator + 3)..], stem, StringComparison.OrdinalIgnoreCase)) return true;
+                if (separator > 0 && int.TryParse(fileStem[..separator], out _)
+                    && string.Equals(fileStem[(separator + 3)..], stem, StringComparison.OrdinalIgnoreCase))
+                    return true;
             }
         }
         catch { /* A failed filesystem probe should not prevent adding the playlist. */ }
         return false;
+    }
+
+    void RefreshExistingFileSelection()
+    {
+        if (_applyingResolveResult || _res?.IsPlaylist != true || Entries.Count == 0) return;
+
+        foreach (var entry in Entries)
+            entry.IsSelected = !IsEntryAlreadyDownloaded(entry, _res.PlaylistTitle);
+
+        RecountEntries();
     }
 
     void BuildQualities(ResolveResult r)
@@ -585,6 +614,11 @@ public partial class AddVideoViewModel : ObservableObject
         OnPropertyChanged(nameof(IsVideo));
         Totals();
     }
+    partial void OnSaveFolderChanged(string value) => RefreshExistingFileSelection();
+    partial void OnCreateSubfolderChanged(bool value) => RefreshExistingFileSelection();
+    partial void OnUseCustomNameChanged(bool value) => RefreshExistingFileSelection();
+    partial void OnCustomNameChanged(string value) => RefreshExistingFileSelection();
+
     partial void OnSelectedVideoQualityChanged(QualityOption? value) { OnPropertyChanged(nameof(CanDownloadAgain)); Totals(); }
     partial void OnSelectedAudioQualityChanged(QualityOption? value) { OnPropertyChanged(nameof(CanDownloadAgain)); Totals(); }
     partial void OnSelectedVideoFormatChanged(string value) { OnPropertyChanged(nameof(TotalSizeFor)); }
@@ -917,7 +951,7 @@ public partial class AddVideoViewModel : ObservableObject
                 && string.Equals(Path.GetFullPath(old.OutputFolder), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(old.FilePath) && File.Exists(old.FilePath));
             string proposedName = NumberItems ? $"{e.Index.ToString().PadLeft(width, '0')} - {e.Title}" : e.Title;
-            bool fileExists = HasExistingMediaFile(folder, proposedName);
+            bool fileExists = IsEntryAlreadyDownloaded(e, r.PlaylistTitle);
             if (!IsSubtitleOnly && (alreadyCompleted || fileExists) && !downloadAgain) continue;
             if (!IsSubtitleOnly && downloadAgain && (alreadyCompleted || fileExists))
                 proposedName = NextAvailableBaseName(folder, proposedName, IsAudio ? SelectedAudioFormat : SelectedVideoFormat);
