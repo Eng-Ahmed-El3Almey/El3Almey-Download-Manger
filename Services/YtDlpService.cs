@@ -237,7 +237,7 @@ public static class YtDlpService
         // A single yt-dlp process replaces one process per playlist entry.
         var output = await RunCaptureAsync(exe, new[]
         {
-            "--dump-json", "--no-warnings", "--skip-download",
+            "--dump-json", "--no-warnings", "--ignore-errors", "--skip-download",
             "--playlist-end", Math.Max(1, maxItems).ToString(CultureInfo.InvariantCulture),
             playlistUrl
         }, ct);
