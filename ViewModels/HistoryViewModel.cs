@@ -35,9 +35,11 @@ public partial class HistoryViewModel : ObservableObject
 
     public void Refresh()
     {
-        var history = _mgr.Items.Where(i => i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
-        var regular = history.Where(i => !i.IsPlaylist);
-        var playlistGroups = history.Where(i => i.IsPlaylist)
+        var allItems = _mgr.Items.ToList();
+        var history = allItems.Where(i => !i.IsPlaylist
+            && i.Status is DownloadStatus.Completed or DownloadStatus.Failed).ToList();
+        var regular = history;
+        var playlistGroups = allItems.Where(i => i.IsPlaylist)
             .GroupBy(i => NormalizePlaylistUrl(i.PlaylistUrl), StringComparer.OrdinalIgnoreCase)
             .Where(g => !string.IsNullOrWhiteSpace(g.Key));
 
@@ -56,13 +58,18 @@ public partial class HistoryViewModel : ObservableObject
             foreach (var group in playlistGroups)
             {
                 var children = group.ToList();
+                // A playlist enters History only after every queued child reaches a
+                // terminal state. Never build its status from only the completed subset.
+                if (children.Count == 0 || children.Any(i =>
+                    i.Status is not (DownloadStatus.Completed or DownloadStatus.Failed)))
+                    continue;
+
                 var representative = children
                     .Where(i => i.IsPlaylistRepresentative)
                     .OrderByDescending(i => i.FinishedAt ?? i.AddedAt)
                     .FirstOrDefault()
                     ?? children.OrderByDescending(i => i.FinishedAt ?? i.AddedAt).First();
 
-                // One History row represents every download batch for this playlist.
                 representative.UpdatePlaylistSummary(children);
                 representative.PlaylistCount = children.Count;
                 rows.Add(representative);
