@@ -138,7 +138,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
 
       <!-- ===================== main column ===================== -->
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" IsDeferredScrollingEnabled="False" PanningMode="VerticalOnly">
+      <ScrollViewer x:Name="MainContentScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" IsDeferredScrollingEnabled="False" PanningMode="VerticalOnly">
         <StackPanel Margin="0,0,10,0">
 
           <TextBlock Text="{DynamicResource S.AddVideo}" FontSize="28" FontWeight="SemiBold"/>
@@ -314,7 +314,7 @@
                 </Grid>
 
                 <!-- Row 2: playlist entries only. -->
-                <ListBox Grid.Row="2" ItemsSource="{Binding EntriesView}" ItemTemplate="{StaticResource EntryRow}" SelectionMode="Multiple" MaxHeight="330"
+                <ListBox x:Name="PlaylistEntriesList" PreviewMouseWheel="PlaylistEntries_PreviewMouseWheel" Grid.Row="2" ItemsSource="{Binding EntriesView}" ItemTemplate="{StaticResource EntryRow}" SelectionMode="Multiple" MaxHeight="330"
                          Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
                          ScrollViewer.CanContentScroll="False" VirtualizingPanel.IsVirtualizing="True">
