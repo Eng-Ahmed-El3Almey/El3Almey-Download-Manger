@@ -961,7 +961,6 @@ public partial class AddVideoViewModel : ObservableObject
 
         string folder = CreateSubfolder ? Path.Combine(actualSaveFolder, Fmt.Sanitize(playlistName)) : actualSaveFolder;
         int width = Math.Max(2, Entries.Count.ToString().Length);
-        int playlistIndex = 0;
         foreach (var e in Entries.Where(e => e.IsSelected))
         {
             // Do not queue a completed video again when its file still exists in this exact path.
@@ -973,14 +972,14 @@ public partial class AddVideoViewModel : ObservableObject
             if (!IsSubtitleOnly && (alreadyCompleted || fileExists) && !downloadAgain) continue;
             if (!IsSubtitleOnly && downloadAgain && (alreadyCompleted || fileExists))
                 proposedName = NextAvailableBaseName(folder, proposedName, IsAudio ? SelectedAudioFormat : SelectedVideoFormat);
-            playlistIndex++;
             long total = IsAudio ? (long)((e.Duration?.TotalSeconds ?? 0) * k * 125) : EstimateVideoBytes(e.Duration, h, e);
             var item = Make(e.Id, e.Title, folder, proposedName, total, e.Duration);
-            item.PlaylistIndex = playlistIndex;
+            item.PlaylistIndex = e.Index;
             item.PlaylistCount = Entries.Count(e => e.IsSelected);
             list.Add(item);
         }
-        // Keep the representative playlist's title and item count in sync with what will be queued.
+        // The first queued item represents this batch, while every child keeps its original YouTube index.
+        if (list.Count > 0) list[0].IsPlaylistGroupRepresentative = true;
         foreach (var item in list) item.PlaylistCount = list.Count;
         return list;
     }
