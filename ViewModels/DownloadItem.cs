@@ -34,7 +34,9 @@ public partial class DownloadItem : ObservableObject
     public bool IsPlaylistRepresentative => IsPlaylist && PlaylistIndex == 1;
     public bool CanOpenPlaylist => IsPlaylistRepresentative;
     public bool CanTrackPlaylist => IsPlaylistRepresentative;
-    public bool CanShowPrimaryAction => IsPlaylistRepresentative ? PlaylistCompletedCount < PlaylistFileCount : Status != DownloadStatus.Failed;
+    public bool CanShowPrimaryAction => IsPlaylistRepresentative
+        ? PlaylistUnfinishedCount > 0 || PlaylistFileCount < Math.Max(0, PlaylistCount)
+        : Status != DownloadStatus.Failed;
     public bool CanOpenFolder => Status != DownloadStatus.Failed && (!string.IsNullOrWhiteSpace(OutputFolder) || !string.IsNullOrWhiteSpace(FilePath));
     public string PlaylistTotalSizeText => IsPlaylistRepresentative && PlaylistTotalBytes > 0 ? $"Total {Fmt.Bytes(PlaylistTotalBytes)}" : "";
     public long PlaylistTotalBytes { get; private set; }
@@ -88,6 +90,7 @@ public partial class DownloadItem : ObservableObject
     public string DisplayProgressText => IsPlaylistRepresentative ? $"{DisplayProgress:0}% • {PlaylistCompletedCount}/{PlaylistCount}" : ProgressText;
     public int PlaylistCompletedCount { get; private set; }
     public int PlaylistFailedCount { get; private set; }
+    public int PlaylistUnfinishedCount { get; private set; }
     public string DisplayStatusText => IsPlaylistRepresentative ? _displayStatusText : StatusText;
     public Brush DisplayStatusFg => IsPlaylistRepresentative ? _displayStatusFg : StatusFg;
     public Brush DisplayStatusBg => IsPlaylistRepresentative ? _displayStatusBg : StatusBg;
@@ -100,6 +103,7 @@ public partial class DownloadItem : ObservableObject
         _playlistHasActiveDownloads = children.Any(x => x.Status == DownloadStatus.Downloading);
         PlaylistCompletedCount = children.Count(x => x.Status == DownloadStatus.Completed);
         PlaylistFailedCount = children.Count(x => x.Status == DownloadStatus.Failed);
+        PlaylistUnfinishedCount = children.Count(x => x.Status != DownloadStatus.Completed);
         PlaylistTotalBytes = children.Sum(x => Math.Max(0, x.TotalBytes));
         PlaylistTotalDuration = children.Any(x => x.Duration.HasValue) ? TimeSpan.FromSeconds(children.Sum(x => x.Duration?.TotalSeconds ?? 0)) : null;
         PlaylistFileCount = children.Count;
@@ -119,7 +123,7 @@ public partial class DownloadItem : ObservableObject
         OnPropertyChanged(nameof(DisplayProgress)); OnPropertyChanged(nameof(DisplayProgressText));
         OnPropertyChanged(nameof(DisplayStatusText)); OnPropertyChanged(nameof(DisplayStatusFg));
         OnPropertyChanged(nameof(PlaylistTotalSizeText)); OnPropertyChanged(nameof(HistorySizeText)); OnPropertyChanged(nameof(CanOpenPlaylist)); OnPropertyChanged(nameof(HoverInfo));
-        OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip)); OnPropertyChanged(nameof(PrimaryActionLabel));
+        OnPropertyChanged(nameof(PlaylistUnfinishedCount)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanRetryPlaylist)); OnPropertyChanged(nameof(CanRetryAction)); OnPropertyChanged(nameof(CanShowPrimaryAction)); OnPropertyChanged(nameof(PrimaryIcon)); OnPropertyChanged(nameof(PrimaryActionTooltip)); OnPropertyChanged(nameof(PrimaryActionLabel));
     }
     public bool WantsStart { get; set; }
     public DateTime AddedAt { get; set; } = DateTime.Now;
