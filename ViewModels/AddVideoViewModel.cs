@@ -482,6 +482,9 @@ public partial class AddVideoViewModel : ObservableObject
                 try { candidateFolders.Add(Path.GetFullPath(path)); } catch { }
             }
 
+            // The folder picker may point either to the parent destination or
+            // directly to the existing playlist directory. Check both layouts.
+            AddFolder(root);
             AddFolder(folder);
             foreach (var old in matchingRecords) AddFolder(old.OutputFolder);
 
@@ -517,7 +520,7 @@ public partial class AddVideoViewModel : ObservableObject
                     // identifies the existing item even if YouTube has since changed its title.
                     // Compare the parsed number so 56, 056, and 0056 are equivalent.
                     int separator = fileStem.IndexOf(" - ", StringComparison.Ordinal);
-                    if (NumberItems && separator > 0
+                    if (separator > 0
                         && int.TryParse(fileStem[..separator], out int fileIndex)
                         && fileIndex == entry.Index)
                         return true;
