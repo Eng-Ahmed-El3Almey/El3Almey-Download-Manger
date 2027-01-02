@@ -446,30 +446,65 @@ public static class YtDlpService
             if (item.IncludeChapters) args.Add("--embed-chapters");
         }
         args.Add(item.Url);
-        var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
-        foreach (var arg in args) psi.ArgumentList.Add(arg);
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp could not start.");
-        var stderrBuilder = new System.Text.StringBuilder();
-        var stdoutBuilder = new System.Text.StringBuilder();
-        // yt-dlp normally writes progress to stderr, but versions/builds may route it
-        // differently. Parse both redirected streams so the UI never jumps straight to 100%.
-        var errTask = ReadProgressAsync(process.StandardError, progress, stderrBuilder, ct);
-        var outTask = ReadProgressAsync(process.StandardOutput, progress, stdoutBuilder, ct);
-        try { await process.WaitForExitAsync(ct); }
-        catch (OperationCanceledException) { try { process.Kill(true); } catch { } throw; }
-        await Task.WhenAll(errTask, outTask);
-        var stdout = stdoutBuilder.ToString();
-        if (process.ExitCode != 0)
+        // A 403 can be caused by a stale signed media URL. Re-run extraction once so
+        // yt-dlp obtains fresh URLs, then try YouTube's Safari HLS client as a compatibility
+        // fallback. HLS may have lower maximum quality than DASH, but avoids some GVS PO-token
+        // requirements documented by yt-dlp.
+        async Task<(int ExitCode, string Output, string Error)> RunDownloadAttemptAsync(List<string> attemptArgs)
         {
-            var details = stderrBuilder.ToString().Trim();
-            if (details.Length == 0) details = stdout.Trim();
+            var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
+            foreach (var arg in attemptArgs) psi.ArgumentList.Add(arg);
+            using var process = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp could not start.");
+            var stderrBuilder = new System.Text.StringBuilder();
+            var stdoutBuilder = new System.Text.StringBuilder();
+            // yt-dlp normally writes progress to stderr, but versions/builds may route it
+            // differently. Parse both redirected streams so the UI never jumps straight to 100%.
+            var errTask = ReadProgressAsync(process.StandardError, progress, stderrBuilder, ct);
+            var outTask = ReadProgressAsync(process.StandardOutput, progress, stdoutBuilder, ct);
+            try { await process.WaitForExitAsync(ct); }
+            catch (OperationCanceledException) { try { process.Kill(true); } catch { } throw; }
+            await Task.WhenAll(errTask, outTask);
+            return (process.ExitCode, stdoutBuilder.ToString(), stderrBuilder.ToString());
+        }
+
+        var attempt = await RunDownloadAttemptAsync(args);
+        string details = attempt.Error.Trim();
+        if (details.Length == 0) details = attempt.Output.Trim();
+
+        if (attempt.ExitCode != 0 && details.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase))
+        {
+            // Retry the normal client once. yt-dlp re-extracts the media URL on each run.
+            attempt = await RunDownloadAttemptAsync(args);
+            details = attempt.Error.Trim();
+            if (details.Length == 0) details = attempt.Output.Trim();
+
+            if (attempt.ExitCode != 0 && details.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase))
+            {
+                // Last-resort compatibility path: Safari exposes HLS formats that may not
+                // require a GVS PO Token. Keep this output separate from the DASH attempt.
+                var fallbackArgs = new List<string>(args);
+                int urlIndex = fallbackArgs.Count - 1;
+                fallbackArgs.Insert(urlIndex, "--extractor-args");
+                fallbackArgs.Insert(urlIndex + 1, "youtube:player_client=web_safari");
+                int outputIndex = fallbackArgs.IndexOf("--output");
+                if (outputIndex >= 0 && outputIndex + 1 < fallbackArgs.Count)
+                    fallbackArgs[outputIndex + 1] = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName) + ".fallback.%(ext)s");
+
+                attempt = await RunDownloadAttemptAsync(fallbackArgs);
+                details = attempt.Error.Trim();
+                if (details.Length == 0) details = attempt.Output.Trim();
+            }
+        }
+
+        if (attempt.ExitCode != 0)
+        {
             if (details.Contains("Postprocessing", StringComparison.OrdinalIgnoreCase)
                 || details.Contains("Error opening output files", StringComparison.OrdinalIgnoreCase))
             {
                 // Discard potentially invalid merge intermediates after postprocessing failure.
                 TempFileService.TryDeleteWorkspace(workspace);
             }
-            throw new InvalidOperationException("yt-dlp download failed: " + details);
+            throw new InvalidOperationException("yt-dlp download failed after automatic 403 recovery attempts: " + details);
         }
         var expected = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName));
         var file = Directory.GetFiles(workspace, Fmt.Sanitize(item.FileBaseName) + ".*", SearchOption.TopDirectoryOnly)
