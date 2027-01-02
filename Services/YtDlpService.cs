@@ -519,6 +519,29 @@ public static class YtDlpService
                 attempt = await RunDownloadAttemptAsync(compatibleArgs);
                 details = attempt.Error.Trim();
                 if (details.Length == 0) details = attempt.Output.Trim();
+
+                // Some YouTube videos expose only a single combined format (or a
+                // client-specific format list). Make one final request without height
+                // or language constraints so yt-dlp can select any actually available
+                // progressive format instead of repeating an unavailable selection.
+                if (attempt.ExitCode != 0
+                    && (details.Contains("Requested format is not available", StringComparison.OrdinalIgnoreCase)
+                        || details.Contains("requested format not available", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var universalArgs = new List<string>(compatibleArgs);
+                    int universalFormatIndex = universalArgs.IndexOf("-f");
+                    if (universalFormatIndex >= 0 && universalFormatIndex + 1 < universalArgs.Count)
+                    {
+                        universalArgs[universalFormatIndex + 1] = "best";
+                        int outputArgIndex = universalArgs.IndexOf("--output");
+                        if (outputArgIndex >= 0 && outputArgIndex + 1 < universalArgs.Count)
+                            universalArgs[outputArgIndex + 1] = Path.Combine(workspace, Fmt.Sanitize(item.FileBaseName) + ".universal.%(ext)s");
+
+                        attempt = await RunDownloadAttemptAsync(universalArgs);
+                        details = attempt.Error.Trim();
+                        if (details.Length == 0) details = attempt.Output.Trim();
+                    }
+                }
             }
         }
 
